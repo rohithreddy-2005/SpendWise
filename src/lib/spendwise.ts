@@ -1,0 +1,225 @@
+import type { Database } from "@/integrations/supabase/types";
+
+export type CategoryKind = Database["public"]["Enums"]["category_kind"];
+export type ShareLevel = Database["public"]["Enums"]["share_level"];
+export type FriendStatus = Database["public"]["Enums"]["friend_status"];
+
+export type Category = Database["public"]["Tables"]["categories"]["Row"];
+export type Expense = Database["public"]["Tables"]["expenses"]["Row"];
+export type Budget = Database["public"]["Tables"]["budgets"]["Row"];
+export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+export type Friendship = Database["public"]["Tables"]["friendships"]["Row"];
+export type PointsRow = Database["public"]["Tables"]["points_log"]["Row"];
+export type Group = Database["public"]["Tables"]["groups"]["Row"];
+
+export const KIND_LABEL: Record<CategoryKind, string> = {
+  essential: "Essential",
+  discretionary: "Discretionary",
+  health_risk: "Health-risk",
+};
+
+/* ------------------------------- dates ---------------------------------- */
+
+export function toISODate(d: Date): string {
+  const y = d.getFullYear();
+  const m = `${d.getMonth() + 1}`.padStart(2, "0");
+  const day = `${d.getDate()}`.padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function monthStart(d: Date = new Date()): Date {
+  return new Date(d.getFullYear(), d.getMonth(), 1);
+}
+
+export function monthKey(d: Date = new Date()): string {
+  return toISODate(monthStart(d));
+}
+
+export function addMonths(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth() + n, 1);
+}
+
+export function monthEnd(d: Date = new Date()): Date {
+  return new Date(d.getFullYear(), d.getMonth() + 1, 0);
+}
+
+export function monthLabel(d: Date): string {
+  return d.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+}
+
+/** Monday-based week start. */
+export function weekStart(d: Date = new Date()): Date {
+  const base = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const shift = (base.getDay() + 6) % 7;
+  base.setDate(base.getDate() - shift);
+  return base;
+}
+
+export function addDays(d: Date, n: number): Date {
+  const c = new Date(d);
+  c.setDate(c.getDate() + n);
+  return c;
+}
+
+export function daysInMonth(d: Date): number {
+  return monthEnd(d).getDate();
+}
+
+/* ------------------------------- money ---------------------------------- */
+
+export function formatMoney(value: number, currency = "USD", compact = false): string {
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+    maximumFractionDigits: compact || Number.isInteger(value) ? 0 : 2,
+    minimumFractionDigits: compact || Number.isInteger(value) ? 0 : 2,
+    notation: compact ? "compact" : "standard",
+  }).format(value);
+}
+
+export function pct(part: number, whole: number): number {
+  if (whole <= 0) return part > 0 ? 100 : 0;
+  return (part / whole) * 100;
+}
+
+export type BudgetTone = "good" | "warn" | "bad" | "neutral";
+
+export function budgetTone(spent: number, limit: number): BudgetTone {
+  if (limit <= 0) return "neutral";
+  const p = pct(spent, limit);
+  if (p >= 100) return "bad";
+  if (p >= 80) return "warn";
+  return "good";
+}
+
+export const TONE_BAR: Record<BudgetTone, string> = {
+  good: "bg-good",
+  warn: "bg-warn",
+  bad: "bg-bad",
+  neutral: "bg-muted-foreground/40",
+};
+
+export const TONE_TEXT: Record<BudgetTone, string> = {
+  good: "text-good",
+  warn: "text-warn",
+  bad: "text-bad",
+  neutral: "text-muted-foreground",
+};
+
+/* ------------------------------- points --------------------------------- */
+
+export type Tier = { name: "Bronze" | "Silver" | "Gold"; next: number | null };
+
+export function tierFor(points: number): Tier {
+  if (points >= 2000) return { name: "Gold", next: null };
+  if (points >= 750) return { name: "Silver", next: 2000 };
+  return { name: "Bronze", next: 750 };
+}
+
+export const TIER_CLASS: Record<Tier["name"], string> = {
+  Bronze: "bg-primary/12 text-primary",
+  Silver: "bg-muted text-foreground",
+  Gold: "bg-warn/20 text-warn",
+};
+
+/**
+ * Points for staying under a category budget: reward is proportional to how
+ * far under the limit the user finished, capped at 100 per category.
+ */
+export function underBudgetPoints(spent: number, limit: number): number {
+  if (limit <= 0 || spent >= limit) return 0;
+  return Math.round(((limit - spent) / limit) * 100);
+}
+
+/** Points for spending less than the previous month overall. */
+export function improvementPoints(thisMonth: number, lastMonth: number): number {
+  if (lastMonth <= 0 || thisMonth >= lastMonth) return 0;
+  return Math.round(((lastMonth - thisMonth) / lastMonth) * 150);
+}
+
+/** Longest run of consecutive days ending today (or yesterday) with a log. */
+export function loggingStreak(dates: string[]): number {
+  const set = new Set(dates);
+  const today = new Date();
+  let cursor = set.has(toISODate(today)) ? today : addDays(today, -1);
+  if (!set.has(toISODate(cursor))) return 0;
+  let streak = 0;
+  while (set.has(toISODate(cursor))) {
+    streak += 1;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
+
+/* ------------------------------- insights -------------------------------- */
+
+export type Insight = {
+  id: string;
+  tone: "positive" | "watch" | "info";
+  title: string;
+  body: string;
+  category?: string;
+};
+
+type PeriodTotals = { name: string; kind: CategoryKind; now: number; before: number; count: number };
+
+export function buildInsights(rows: PeriodTotals[]): Insight[] {
+  const out: Insight[] = [];
+
+  for (const r of rows) {
+    const delta = r.now - r.before;
+    const change = r.before > 0 ? (delta / r.before) * 100 : r.now > 0 ? 100 : 0;
+
+    if (r.kind === "health_risk") {
+      if (r.before > 0 && change >= 20) {
+        out.push({
+          id: `hr-up-${r.name}`,
+          tone: "watch",
+          category: r.name,
+          title: `${r.name} is up ${Math.round(change)}% this month`,
+          body: `You've logged ${r.count} ${r.name.toLowerCase()} purchases so far. Swapping two of them for something else would put roughly ${Math.round(delta)} back in your pocket — and your body notices the change before your balance does.`,
+        });
+      } else if (r.before > 0 && change <= -15) {
+        out.push({
+          id: `hr-down-${r.name}`,
+          tone: "positive",
+          category: r.name,
+          title: `${r.name} spending is down ${Math.abs(Math.round(change))}%`,
+          body: `That's a real reduction versus last month. Keep the pace and it compounds — both in savings and in how you feel.`,
+        });
+      }
+      continue;
+    }
+
+    if (r.kind === "discretionary" && r.before > 0 && change >= 35) {
+      out.push({
+        id: `disc-up-${r.name}`,
+        tone: "watch",
+        category: r.name,
+        title: `${r.name} spiked ${Math.round(change)}% vs last month`,
+        body: `One small change: set a weekly cap for ${r.name.toLowerCase()} and log it first thing. Most spikes come from three or four purchases, not thirty.`,
+      });
+    }
+
+    if (r.before > 0 && change <= -20 && r.kind !== "essential") {
+      out.push({
+        id: `disc-down-${r.name}`,
+        tone: "positive",
+        category: r.name,
+        title: `Nice work on ${r.name}`,
+        body: `Down ${Math.abs(Math.round(change))}% from last month. That's the kind of change that sticks because you barely noticed it.`,
+      });
+    }
+  }
+
+  if (out.length === 0) {
+    out.push({
+      id: "steady",
+      tone: "info",
+      title: "Everything is holding steady",
+      body: "No notable swings between this month and last. Steady is underrated — keep logging and the picture will keep getting sharper.",
+    });
+  }
+
+  return out.slice(0, 6);
+}

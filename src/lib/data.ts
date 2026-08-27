@@ -1,0 +1,375 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  addMonths,
+  monthKey,
+  monthStart,
+  toISODate,
+  type CategoryKind,
+  type ShareLevel,
+} from "./spendwise";
+
+export type ExpenseWithCategory = {
+  id: string;
+  user_id: string;
+  amount: number;
+  note: string | null;
+  spent_on: string;
+  group_id: string | null;
+  category_id: string;
+  created_at: string;
+  categories: { id: string; name: string; icon: string; kind: CategoryKind } | null;
+};
+
+/* ------------------------------- reads ---------------------------------- */
+
+export function useProfile(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["profile", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useCategories() {
+  return useQuery({
+    queryKey: ["categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("categories")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+/** All of the current user's expenses since the given date (inclusive). */
+export function useExpensesSince(userId: string | undefined, since: string) {
+  return useQuery({
+    queryKey: ["expenses", userId, since],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("expenses")
+        .select("*, categories(id,name,icon,kind)")
+        .eq("user_id", userId!)
+        .gte("spent_on", since)
+        .order("spent_on", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as ExpenseWithCategory[];
+    },
+  });
+}
+
+/** Convenience: this month + the two previous months, for trends and insights. */
+export function useRecentExpenses(userId: string | undefined) {
+  const since = toISODate(addMonths(monthStart(), -2));
+  return useExpensesSince(userId, since);
+}
+
+export function useBudgets(userId: string | undefined, month: string = monthKey()) {
+  return useQuery({
+    queryKey: ["budgets", userId, month],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("budgets")
+        .select("*")
+        .eq("user_id", userId!)
+        .eq("month", month);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function usePoints(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["points", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("points_log")
+        .select("*")
+        .eq("user_id", userId!)
+        .order("earned_on", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export type FriendEdge = {
+  id: string;
+  status: string;
+  otherId: string;
+  incoming: boolean;
+  myShare: ShareLevel;
+  theirShare: ShareLevel;
+  profile: { id: string; display_name: string; avatar_url: string | null } | null;
+};
+
+export function useFriends(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["friends", userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<FriendEdge[]> => {
+      const { data, error } = await supabase.from("friendships").select("*");
+      if (error) throw error;
+      const rows = data ?? [];
+      const ids = rows.map((r) => (r.requester_id === userId ? r.addressee_id : r.requester_id));
+      let profiles: { id: string; display_name: string; avatar_url: string | null }[] = [];
+      if (ids.length) {
+        const { data: p, error: pe } = await supabase
+          .from("profiles")
+          .select("id,display_name,avatar_url")
+          .in("id", ids);
+        if (pe) throw pe;
+        profiles = p ?? [];
+      }
+      return rows.map((r) => {
+        const outgoing = r.requester_id === userId;
+        const otherId = outgoing ? r.addressee_id : r.requester_id;
+        return {
+          id: r.id,
+          status: r.status,
+          otherId,
+          incoming: !outgoing,
+          myShare: (outgoing ? r.requester_share : r.addressee_share) as ShareLevel,
+          theirShare: (outgoing ? r.addressee_share : r.requester_share) as ShareLevel,
+          profile: profiles.find((p) => p.id === otherId) ?? null,
+        };
+      });
+    },
+  });
+}
+
+export function useLeaderboard(period: "weekly" | "monthly") {
+  return useQuery({
+    queryKey: ["leaderboard", period],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("friends_leaderboard", { period });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useGroups(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["groups", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("groups")
+        .select("*, group_members(user_id, share)")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+/* ------------------------------ mutations -------------------------------- */
+
+function useInvalidate() {
+  const qc = useQueryClient();
+  return (keys: string[]) => keys.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+}
+
+export function useAddExpense(userId: string | undefined) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (input: {
+      amount: number;
+      category_id: string;
+      note?: string | null;
+      spent_on: string;
+      group_id?: string | null;
+    }) => {
+      const { data, error } = await supabase
+        .from("expenses")
+        .insert({ ...input, user_id: userId! })
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => invalidate(["expenses", "points"]),
+  });
+}
+
+export function useDeleteExpense() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("expenses").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => invalidate(["expenses"]),
+  });
+}
+
+export function useUpsertBudget(userId: string | undefined) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (input: { category_id: string; month: string; limit_amount: number }) => {
+      const { error } = await supabase
+        .from("budgets")
+        .upsert({ ...input, user_id: userId! }, { onConflict: "user_id,category_id,month" });
+      if (error) throw error;
+    },
+    onSuccess: () => invalidate(["budgets"]),
+  });
+}
+
+export function useAddCategory(userId: string | undefined) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (input: { name: string; icon: string; kind: CategoryKind }) => {
+      const { error } = await supabase.from("categories").insert({ ...input, user_id: userId! });
+      if (error) throw error;
+    },
+    onSuccess: () => invalidate(["categories"]),
+  });
+}
+
+export function useAwardPoints(userId: string | undefined) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (input: { points: number; reason: string; earned_on?: string }) => {
+      const { error } = await supabase.from("points_log").insert({ ...input, user_id: userId! });
+      if (error) throw error;
+    },
+    onSuccess: () => invalidate(["points", "leaderboard"]),
+  });
+}
+
+export function useUpdateProfile(userId: string | undefined) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (patch: {
+      display_name?: string;
+      avatar_url?: string | null;
+      anonymous_leaderboard?: boolean;
+      currency?: string;
+    }) => {
+      const { error } = await supabase.from("profiles").update(patch).eq("id", userId!);
+      if (error) throw error;
+    },
+    onSuccess: () => invalidate(["profile", "leaderboard"]),
+  });
+}
+
+export function useFriendActions(userId: string | undefined) {
+  const invalidate = useInvalidate();
+
+  const send = useMutation({
+    mutationFn: async (addresseeId: string) => {
+      const { error } = await supabase
+        .from("friendships")
+        .insert({ requester_id: userId!, addressee_id: addresseeId });
+      if (error) throw error;
+    },
+    onSuccess: () => invalidate(["friends", "leaderboard"]),
+  });
+
+  const respond = useMutation({
+    mutationFn: async ({ id, accept }: { id: string; accept: boolean }) => {
+      const { error } = await supabase
+        .from("friendships")
+        .update({ status: accept ? "accepted" : "declined" })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => invalidate(["friends", "leaderboard"]),
+  });
+
+  const setPrivacy = useMutation({
+    mutationFn: async ({
+      id,
+      incoming,
+      level,
+    }: {
+      id: string;
+      incoming: boolean;
+      level: ShareLevel;
+    }) => {
+      const patch = incoming ? { addressee_share: level } : { requester_share: level };
+      const { error } = await supabase.from("friendships").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => invalidate(["friends"]),
+  });
+
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("friendships").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => invalidate(["friends", "leaderboard"]),
+  });
+
+  const cheer = useMutation({
+    mutationFn: async ({ to, kind }: { to: string; kind: string }) => {
+      const { error } = await supabase
+        .from("reactions")
+        .insert({ from_user: userId!, to_user: to, kind });
+      if (error) throw error;
+    },
+  });
+
+  return { send, respond, setPrivacy, remove, cheer };
+}
+
+export function useCreateGroup(userId: string | undefined) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (input: {
+      name: string;
+      category_id: string | null;
+      limit_amount: number;
+      split_mode: string;
+      members: string[];
+    }) => {
+      const { data, error } = await supabase
+        .from("groups")
+        .insert({
+          owner_id: userId!,
+          name: input.name,
+          category_id: input.category_id,
+          limit_amount: input.limit_amount,
+          split_mode: input.split_mode,
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      const members = Array.from(new Set([userId!, ...input.members]));
+      const { error: me } = await supabase
+        .from("group_members")
+        .insert(members.map((m) => ({ group_id: data.id, user_id: m, share: 1 })));
+      if (me) throw me;
+      return data.id;
+    },
+    onSuccess: () => invalidate(["groups"]),
+  });
+}
+
+export async function searchPeople(q: string) {
+  const { data, error } = await supabase.rpc("search_people", { q });
+  if (error) throw error;
+  return data ?? [];
+}
