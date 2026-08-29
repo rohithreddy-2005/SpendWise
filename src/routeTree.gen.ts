@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BudgetsRouteImport } from './routes/budgets'
 import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as InsightsRouteImport } from './routes/insights'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ReportsRouteImport } from './routes/reports'
 
 const IndexRoute = IndexRouteImport.update({
@@ -47,6 +48,11 @@ const InsightsRoute = InsightsRouteImport.update({
   path: '/insights',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/budgets': typeof BudgetsRoute
   '/friends': typeof FriendsRoute
   '/insights': typeof InsightsRoute
+  '/profile': typeof ProfileRoute
   '/reports': typeof ReportsRoute
 }
 export interface FileRoutesByTo {
@@ -69,6 +76,7 @@ export interface FileRoutesByTo {
   '/budgets': typeof BudgetsRoute
   '/friends': typeof FriendsRoute
   '/insights': typeof InsightsRoute
+  '/profile': typeof ProfileRoute
   '/reports': typeof ReportsRoute
 }
 export interface FileRoutesById {
@@ -79,15 +87,30 @@ export interface FileRoutesById {
   '/budgets': typeof BudgetsRoute
   '/friends': typeof FriendsRoute
   '/insights': typeof InsightsRoute
+  '/profile': typeof ProfileRoute
   '/reports': typeof ReportsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/add' | '/auth' | '/budgets' | '/friends' | '/insights' | '/reports'
+    | '/'
+    | '/add'
+    | '/auth'
+    | '/budgets'
+    | '/friends'
+    | '/insights'
+    | '/profile'
+    | '/reports'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/add' | '/auth' | '/budgets' | '/friends' | '/insights' | '/reports'
+    | '/'
+    | '/add'
+    | '/auth'
+    | '/budgets'
+    | '/friends'
+    | '/insights'
+    | '/profile'
+    | '/reports'
   id:
     | '__root__'
     | '/'
@@ -96,6 +119,7 @@ export interface FileRouteTypes {
     | '/budgets'
     | '/friends'
     | '/insights'
+    | '/profile'
     | '/reports'
   fileRoutesById: FileRoutesById
 }
@@ -106,6 +130,7 @@ export interface RootRouteChildren {
   BudgetsRoute: typeof BudgetsRoute
   FriendsRoute: typeof FriendsRoute
   InsightsRoute: typeof InsightsRoute
+  ProfileRoute: typeof ProfileRoute
   ReportsRoute: typeof ReportsRoute
 }
 
@@ -153,6 +178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InsightsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reports': {
       id: '/reports'
       path: '/reports'
@@ -170,6 +202,7 @@ const rootRouteChildren: RootRouteChildren = {
   BudgetsRoute: BudgetsRoute,
   FriendsRoute: FriendsRoute,
   InsightsRoute: InsightsRoute,
+  ProfileRoute: ProfileRoute,
   ReportsRoute: ReportsRoute,
 }
 export const routeTree = rootRouteImport
