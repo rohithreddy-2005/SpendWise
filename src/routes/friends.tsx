@@ -294,7 +294,7 @@ function Friends() {
   );
 }
 
-function Avatar({ name, url }: { name: string; url?: string | null }) {
+function Avatar({ name, url }: { name: string; url?: string | null | undefined }) {
   if (url) {
     return <img src={url} alt="" className="size-9 shrink-0 rounded-full object-cover" />;
   }
