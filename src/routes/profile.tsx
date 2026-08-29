@@ -1,0 +1,304 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { LogOut, Monitor, Moon, Sparkles, Sun } from "lucide-react";
+import { toast } from "sonner";
+import { AppShell, PageTitle } from "@/components/AppShell";
+import { useSession } from "@/hooks/useSession";
+import { supabase } from "@/integrations/supabase/client";
+import { useCategories, usePoints, useProfile, useRecentExpenses, useUpdateProfile } from "@/lib/data";
+import {
+  addDays,
+  formatMoney,
+  monthKey,
+  TIER_CLASS,
+  tierFor,
+  toISODate,
+} from "@/lib/spendwise";
+import { applyTheme, readTheme, type ThemeMode } from "@/lib/theme";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/profile")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Profile & settings — SpendWise" },
+      {
+        name: "description",
+        content:
+          "Set your display name and currency, choose light or dark mode, control leaderboard anonymity and load demo data to explore the app.",
+      },
+      { property: "og:title", content: "Profile & settings — SpendWise" },
+      {
+        property: "og:description",
+        content: "Display name, currency, theme, privacy and demo data in one place.",
+      },
+    ],
+  }),
+  component: () => (
+    <AppShell title="Profile">
+      <ProfilePage />
+    </AppShell>
+  ),
+});
+
+const CURRENCIES = ["USD", "EUR", "GBP", "INR", "AUD", "CAD", "SEK", "BRL"];
+
+function ProfilePage() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { user } = useSession();
+  const { data: profile } = useProfile(user?.id);
+  const { data: points = [] } = usePoints(user?.id);
+  const { data: categories = [] } = useCategories();
+  const { data: expenses = [] } = useRecentExpenses(user?.id);
+  const update = useUpdateProfile(user?.id);
+
+  const [name, setName] = useState("");
+  const [theme, setTheme] = useState<ThemeMode>("system");
+  const [seeding, setSeeding] = useState(false);
+
+  useEffect(() => setTheme(readTheme()), []);
+  useEffect(() => {
+    if (profile?.display_name) setName(profile.display_name);
+  }, [profile?.display_name]);
+
+  const currency = profile?.currency ?? "USD";
+  const totalPoints = points.reduce((s, p) => s + p.points, 0);
+  const tier = tierFor(totalPoints);
+  const lifetime = useMemo(
+    () => expenses.reduce((s, e) => s + Number(e.amount), 0),
+    [expenses],
+  );
+
+  function pickTheme(mode: ThemeMode) {
+    setTheme(mode);
+    applyTheme(mode);
+  }
+
+  async function saveName() {
+    const trimmed = name.trim();
+    if (trimmed.length < 2 || trimmed.length > 40) {
+      toast.error("Display name should be 2–40 characters");
+      return;
+    }
+    await update.mutateAsync({ display_name: trimmed });
+    toast.success("Profile updated");
+  }
+
+  async function seedDemo() {
+    if (!user || categories.length === 0) return;
+    setSeeding(true);
+    try {
+      const pick = (n: string) => categories.find((c) => c.name === n) ?? categories[0]!;
+      const plan: { name: string; amount: number; note: string; daysAgo: number }[] = [
+        { name: "Food", amount: 14.5, note: "Lunch bowl", daysAgo: 0 },
+        { name: "Transport", amount: 3.2, note: "Metro", daysAgo: 0 },
+        { name: "Food", amount: 42.8, note: "Weekly groceries", daysAgo: 1 },
+        { name: "Entertainment", amount: 18, note: "Cinema", daysAgo: 2 },
+        { name: "Alcohol", amount: 27.4, note: "Friday round", daysAgo: 3 },
+        { name: "Food", amount: 11.9, note: "Coffee + pastry", daysAgo: 4 },
+        { name: "Shopping", amount: 64, note: "Running shoes", daysAgo: 6 },
+        { name: "Subscriptions", amount: 12.99, note: "Streaming", daysAgo: 8 },
+        { name: "Transport", amount: 22.5, note: "Cab home", daysAgo: 9 },
+        { name: "Health", amount: 35, note: "Pharmacy", daysAgo: 12 },
+        { name: "Food", amount: 38.2, note: "Groceries", daysAgo: 14 },
+        { name: "Alcohol", amount: 19.5, note: "Bar tab", daysAgo: 18 },
+      ];
+
+      const rows = plan.map((p) => ({
+        user_id: user.id,
+        category_id: pick(p.name).id,
+        amount: p.amount,
+        note: p.note,
+        spent_on: toISODate(addDays(new Date(), -p.daysAgo)),
+      }));
+      const { error } = await supabase.from("expenses").insert(rows);
+      if (error) throw error;
+
+      const budgetPlan: Record<string, number> = {
+        Food: 400,
+        Transport: 120,
+        Entertainment: 100,
+        Shopping: 150,
+        Alcohol: 80,
+        Subscriptions: 40,
+      };
+      const budgets = Object.entries(budgetPlan).map(([n, limit]) => ({
+        user_id: user.id,
+        category_id: pick(n).id,
+        month: monthKey(),
+        limit_amount: limit,
+      }));
+      const { error: be } = await supabase
+        .from("budgets")
+        .upsert(budgets, { onConflict: "user_id,category_id,month" });
+      if (be) throw be;
+
+      await supabase
+        .from("points_log")
+        .insert([
+          { user_id: user.id, points: 40, reason: "Stayed under budget last month" },
+          { user_id: user.id, points: 25, reason: "Cut discretionary spending" },
+          { user_id: user.id, points: 10, reason: "Logged an expense today" },
+        ]);
+
+      await qc.invalidateQueries();
+      toast.success("Demo data loaded — take a look at Home and Reports");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not load demo data");
+    } finally {
+      setSeeding(false);
+    }
+  }
+
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageTitle title="Profile" subtitle={user?.email ?? undefined} />
+
+      <section className="rounded-2xl border border-border bg-surface p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium",
+              TIER_CLASS[tier.name],
+            )}
+          >
+            <Sparkles className="size-3.5" />
+            {totalPoints} pts · {tier.name}
+          </span>
+          {tier.next ? (
+            <span className="font-mono text-[11px] text-faint">
+              {tier.next - totalPoints} pts to the next tier
+            </span>
+          ) : (
+            <span className="font-mono text-[11px] text-faint">Top tier reached</span>
+          )}
+          <span className="ml-auto font-mono text-[11px] text-faint">
+            {formatMoney(lifetime, currency)} tracked
+          </span>
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">
+        <h2 className="label-meta text-muted-foreground">Account</h2>
+
+        <div>
+          <label className="mb-1.5 block text-sm font-medium" htmlFor="display-name">
+            Display name
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="display-name"
+              value={name}
+              maxLength={40}
+              onChange={(e) => setName(e.target.value)}
+              className="min-w-0 flex-1 rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+            />
+            <button
+              onClick={saveName}
+              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground"
+            >
+              Save
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-sm font-medium" htmlFor="currency">
+            Currency
+          </label>
+          <select
+            id="currency"
+            value={currency}
+            onChange={(e) => {
+              update.mutate(
+                { currency: e.target.value },
+                { onSuccess: () => toast.success("Currency updated") },
+              );
+            }}
+            className="w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <label className="flex items-center justify-between gap-4 pt-1">
+          <span>
+            <span className="block text-sm font-medium">Anonymous on leaderboards</span>
+            <span className="block text-xs text-muted-foreground">
+              Friends see your points, not your name or photo.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={profile?.anonymous_leaderboard ?? false}
+            onChange={(e) => update.mutate({ anonymous_leaderboard: e.target.checked })}
+            className="size-5 shrink-0 accent-[var(--color-primary)]"
+          />
+        </label>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-surface p-5">
+        <h2 className="label-meta mb-3 text-muted-foreground">Appearance</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              { mode: "light" as const, label: "Light", Icon: Sun },
+              { mode: "dark" as const, label: "Dark", Icon: Moon },
+              { mode: "system" as const, label: "System", Icon: Monitor },
+            ]
+          ).map(({ mode, label, Icon }) => (
+            <button
+              key={mode}
+              onClick={() => pickTheme(mode)}
+              className={cn(
+                "flex flex-col items-center gap-1.5 rounded-2xl border py-4 text-xs font-medium transition-colors",
+                theme === mode
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border text-muted-foreground",
+              )}
+            >
+              <Icon className="size-[18px]" strokeWidth={1.8} />
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-dashed border-border bg-surface p-5">
+        <h2 className="label-meta mb-2 text-muted-foreground">Demo data</h2>
+        <p className="text-sm text-muted-foreground">
+          Load a few weeks of realistic expenses, budgets and points so you can see reports and
+          insights working right away.
+        </p>
+        <button
+          onClick={seedDemo}
+          disabled={seeding}
+          className="mt-3 rounded-xl border border-border px-4 py-2.5 text-sm font-medium disabled:opacity-50"
+        >
+          {seeding ? "Loading…" : "Load demo data"}
+        </button>
+      </section>
+
+      <button
+        onClick={signOut}
+        className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-bad"
+      >
+        <LogOut className="size-4" />
+        Sign out
+      </button>
+    </div>
+  );
+}

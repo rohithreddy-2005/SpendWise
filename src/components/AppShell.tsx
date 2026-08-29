@@ -16,12 +16,10 @@ import { cn } from "@/lib/utils";
 
 type NavItem = { to: string; label: string; icon: LucideIcon };
 
-const PRIMARY: NavItem[] = [
-  { to: "/", label: "Home", icon: House },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
-  { to: "/friends", label: "Friends", icon: Users },
-  { to: "/profile", label: "Profile", icon: UserRound },
-];
+const HOME: NavItem = { to: "/", label: "Home", icon: House };
+const REPORTS: NavItem = { to: "/reports", label: "Reports", icon: BarChart3 };
+const FRIENDS: NavItem = { to: "/friends", label: "Friends", icon: Users };
+const PROFILE: NavItem = { to: "/profile", label: "Profile", icon: UserRound };
 
 const DESKTOP_EXTRA: NavItem[] = [
   { to: "/budgets", label: "Budgets", icon: Target },
@@ -67,7 +65,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         </div>
 
         <nav className="mt-8 flex flex-1 flex-col gap-1">
-          {[PRIMARY[0], PRIMARY[1], ...DESKTOP_EXTRA, PRIMARY[2], PRIMARY[3]].map((item) => (
+          {[HOME, REPORTS, ...DESKTOP_EXTRA, FRIENDS, PROFILE].map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -110,8 +108,8 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
       {/* Mobile / tablet bottom nav */}
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur lg:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-5 gap-1 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-          <TabLink item={PRIMARY[0]} active={isActive("/")} />
-          <TabLink item={PRIMARY[1]} active={isActive("/reports")} />
+          <TabLink item={HOME} active={isActive("/")} />
+          <TabLink item={REPORTS} active={isActive("/reports")} />
           <div className="flex items-start justify-center">
             <Link
               to="/add"
@@ -121,8 +119,8 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
               <Plus className="size-5" strokeWidth={2.25} />
             </Link>
           </div>
-          <TabLink item={PRIMARY[2]} active={isActive("/friends")} />
-          <TabLink item={PRIMARY[3]} active={isActive("/profile")} />
+          <TabLink item={FRIENDS} active={isActive("/friends")} />
+          <TabLink item={PROFILE} active={isActive("/profile")} />
         </div>
       </nav>
     </div>
@@ -144,7 +142,7 @@ function TabLink({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
-export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+export function PageTitle({ title, subtitle }: { title: string; subtitle?: string | undefined }) {
   return (
     <div className="mb-6">
       <h1 className="font-display text-[26px] font-semibold leading-tight lg:text-[32px]">
