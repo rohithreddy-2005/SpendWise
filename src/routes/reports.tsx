@@ -58,7 +58,7 @@ const PIE_COLORS = [
   "var(--color-good)",
   "var(--color-warn)",
   "var(--color-bad)",
-  "var(--color-accent-2)",
+  "var(--color-chart-4)",
   "var(--color-muted-foreground)",
 ];
 
