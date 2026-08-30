@@ -27,6 +27,7 @@ import {
   toISODate,
   weekStart,
 } from "@/lib/spendwise";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/reports")({
@@ -71,6 +72,7 @@ function Reports() {
   const del = useDeleteExpense();
   const currency = profile?.currency ?? "USD";
   const [period, setPeriod] = useState<Period>("monthly");
+  const reduced = usePrefersReducedMotion();
 
   const range = useMemo(() => {
     if (period === "weekly") {
@@ -155,8 +157,10 @@ function Reports() {
               key={p}
               onClick={() => setPeriod(p)}
               className={cn(
-                "rounded-full px-4 py-1.5 text-xs font-medium capitalize transition-colors",
-                period === p ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+                "press rounded-full px-4 py-1.5 text-xs font-medium capitalize",
+                period === p
+                  ? "bg-primary text-primary-foreground shadow-jar"
+                  : "text-muted-foreground",
               )}
             >
               {p}
@@ -166,14 +170,14 @@ function Reports() {
         <div className="ml-auto flex gap-2">
           <button
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-xs font-medium"
+            className="press inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3.5 py-2 text-xs font-medium shadow-jar"
           >
             <Download className="size-3.5" />
             CSV
           </button>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-xs font-medium"
+            className="press inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3.5 py-2 text-xs font-medium shadow-jar"
           >
             <Printer className="size-3.5" />
             Print / PDF
@@ -193,7 +197,7 @@ function Reports() {
         />
       </div>
 
-      <section className="mt-5 rounded-2xl border border-border bg-surface p-4">
+      <section className="panel rise-in mt-5 p-4">
         <h2 className="label-meta mb-4 text-muted-foreground">Daily trend</h2>
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
@@ -221,14 +225,22 @@ function Reports() {
                 }}
                 formatter={(v: number) => formatMoney(v, currency)}
               />
-              <Bar dataKey="amount" fill="var(--color-primary)" radius={[6, 6, 0, 0]} />
+              <Bar
+                dataKey="amount"
+                fill="var(--color-primary)"
+                radius={[6, 6, 0, 0]}
+                isAnimationActive={!reduced}
+                animationBegin={120}
+                animationDuration={900}
+                animationEasing="ease-out"
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </section>
 
       <section className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-surface p-4">
+        <div className="panel p-4">
           <h2 className="label-meta mb-2 text-muted-foreground">Where it went</h2>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
@@ -241,6 +253,10 @@ function Reports() {
                   outerRadius={82}
                   paddingAngle={2}
                   stroke="none"
+                  isAnimationActive={!reduced}
+                  animationBegin={200}
+                  animationDuration={900}
+                  animationEasing="ease-out"
                 >
                   {view.categories.map((_, i) => (
                     <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
@@ -260,7 +276,7 @@ function Reports() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-4">
+        <div className="panel p-4">
           <h2 className="label-meta mb-3 text-muted-foreground">By category</h2>
           {view.categories.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
@@ -291,7 +307,7 @@ function Reports() {
 
       <section className="mt-4">
         <h2 className="label-meta mb-3 text-muted-foreground">All expenses in this period</h2>
-        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+        <ul className="panel divide-y divide-border/60 overflow-hidden">
           {view.rows.length === 0 ? (
             <li className="px-4 py-8 text-center text-sm text-muted-foreground">
               No expenses yet — log one and it will show up here.
@@ -333,7 +349,7 @@ function Reports() {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-4">
+    <div className="panel p-4">
       <p className="label-meta text-muted-foreground">{label}</p>
       <p className="figure-xl mt-1.5 text-2xl">{value}</p>
       {hint ? <p className="mt-0.5 font-mono text-[11px] text-faint">{hint}</p> : null}
