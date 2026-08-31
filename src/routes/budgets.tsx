@@ -113,7 +113,7 @@ function Budgets() {
           const draft = drafts[c.id];
 
           return (
-            <div key={c.id} className="rounded-2xl border border-border bg-surface p-4">
+            <div key={c.id} className="panel p-4">
               <div className="flex items-center gap-3">
                 <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
                   <CategoryIcon name={c.icon} className="size-[18px]" />
@@ -146,7 +146,7 @@ function Budgets() {
               <div className="mt-3 flex items-center gap-3">
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                   <div
-                    className={cn("bar-fill h-full rounded-full", TONE_BAR[tone])}
+                    className={cn("liquid-fill h-full rounded-full", TONE_BAR[tone])}
                     style={{ width: `${limit > 0 ? Math.min(100, pct(spent, limit)) : 0}%` }}
                   />
                 </div>
