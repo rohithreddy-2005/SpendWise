@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ChevronLeft, Delete } from "lucide-react";
+import { Check, ChevronLeft, Delete, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { CategoryIcon } from "@/components/CategoryIcon";
@@ -10,9 +10,12 @@ import {
   useAwardPoints,
   useBudgets,
   useCategories,
+  useDeleteExpense,
   useProfile,
   useRecentExpenses,
 } from "@/lib/data";
+import { haptic } from "@/lib/motion";
+import { parseQuickAdd, suggestAmounts } from "@/lib/quickparse";
 import { formatMoney, monthKey, pct, toISODate } from "@/lib/spendwise";
 import { cn } from "@/lib/utils";
 
@@ -23,10 +26,14 @@ export const Route = createFileRoute("/add")({
       { title: "Add an expense — SpendWise" },
       {
         name: "description",
-        content: "Tap a category, punch in the amount, save. Logging an expense takes two taps.",
+        content:
+          "Repeat your last expense in one tap, type “uber 340”, or use the keypad — logging takes two taps at most.",
       },
       { property: "og:title", content: "Add an expense — SpendWise" },
-      { property: "og:description", content: "Log spending in two taps with a numeric keypad." },
+      {
+        property: "og:description",
+        content: "One-tap repeat, smart chips, free-text quick add and a two-tap keypad.",
+      },
     ],
   }),
   component: () => (
@@ -46,14 +53,17 @@ function QuickAdd() {
   const { data: expenses = [] } = useRecentExpenses(user?.id);
   const { data: budgets = [] } = useBudgets(user?.id);
   const addExpense = useAddExpense(user?.id);
+  const deleteExpense = useDeleteExpense();
   const awardPoints = useAwardPoints(user?.id);
 
   const currency = profile?.currency ?? "USD";
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [raw, setRaw] = useState("");
   const [note, setNote] = useState("");
+  const [quick, setQuick] = useState("");
   const [date, setDate] = useState(toISODate(new Date()));
   const [showDate, setShowDate] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
 
   const ordered = useMemo(() => {
     const recency = new Map<string, string>();
@@ -68,10 +78,39 @@ function QuickAdd() {
     return { pinned, rest };
   }, [categories, expenses]);
 
+  const last = expenses[0] ?? null;
+
+  /** Categories ranked by how often they're used around this time of day. */
+  const timeChips = useMemo(() => {
+    const hour = new Date().getHours();
+    const score = new Map<string, number>();
+    for (const e of expenses.slice(0, 120)) {
+      const h = new Date(e.created_at).getHours();
+      const near = Math.abs(h - hour) <= 2 ? 3 : 1;
+      score.set(e.category_id, (score.get(e.category_id) ?? 0) + near);
+    }
+    return [...score.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([id]) => categories.find((c) => c.id === id))
+      .filter((c): c is (typeof categories)[number] => Boolean(c));
+  }, [expenses, categories]);
+
   const amount = Number(raw || "0");
   const selected = categories.find((c) => c.id === categoryId) ?? null;
 
+  const amountChips = useMemo(() => {
+    if (!categoryId) return [];
+    return suggestAmounts(
+      expenses.filter((e) => e.category_id === categoryId).map((e) => Number(e.amount)),
+    );
+  }, [expenses, categoryId]);
+
+  const parsed = useMemo(() => parseQuickAdd(quick, categories), [quick, categories]);
+  const parsedCategory = categories.find((c) => c.id === parsed.categoryId) ?? null;
+
   function press(key: string) {
+    haptic(8);
     if (key === "del") {
       setRaw((v) => v.slice(0, -1));
       return;
@@ -82,25 +121,37 @@ function QuickAdd() {
     setRaw((v) => (v === "0" && key !== "." ? key : v + key));
   }
 
-  async function save() {
-    if (!categoryId || amount <= 0) return;
+  async function log(input: {
+    amount: number;
+    category_id: string;
+    note: string | null;
+    spent_on: string;
+  }) {
+    const category = categories.find((c) => c.id === input.category_id);
     try {
-      await addExpense.mutateAsync({
-        amount,
-        category_id: categoryId,
-        note: note.trim() ? note.trim().slice(0, 140) : null,
-        spent_on: date,
-      });
+      const row = await addExpense.mutateAsync(input);
+      haptic([10, 30, 14]);
+      setConfirmed(true);
 
-      // Streak point: one per distinct logging day.
       const alreadyLoggedToday = expenses.some((e) => e.spent_on === toISODate(new Date()));
-      if (!alreadyLoggedToday && date === toISODate(new Date())) {
+      if (!alreadyLoggedToday && input.spent_on === toISODate(new Date())) {
         awardPoints.mutate({ points: 10, reason: "Logged an expense today" });
       }
 
-      toast.success(`${formatMoney(amount, currency)} logged to ${selected?.name}`);
-      checkBudget(categoryId, amount);
-      navigate({ to: "/" });
+      toast.success(`${formatMoney(input.amount, currency)} · ${category?.name ?? "Expense"}`, {
+        description: "Saved. Tap undo within a few seconds to reverse it.",
+        duration: 6000,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            deleteExpense.mutate(row.id);
+            toast("Expense removed");
+          },
+        },
+      });
+
+      checkBudget(input.category_id, input.amount);
+      window.setTimeout(() => navigate({ to: "/" }), 420);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save that expense");
     }
@@ -126,12 +177,22 @@ function QuickAdd() {
     }
   }
 
+  if (confirmed) {
+    return (
+      <div className="mx-auto grid min-h-[50vh] max-w-md place-items-center">
+        <div className="check-pop grid size-20 place-items-center rounded-full bg-good/15 text-good shadow-lift">
+          <Check className="size-9" strokeWidth={2} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-md">
       {selected ? (
         <button
           onClick={() => setCategoryId(null)}
-          className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground"
+          className="press mb-4 inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground"
         >
           <ChevronLeft className="size-4" />
           Change category
@@ -140,9 +201,93 @@ function QuickAdd() {
 
       {!selected ? (
         <div className="rise-in">
-          <h1 className="font-display text-[26px] font-semibold leading-tight">
+          <h1 className="font-display text-[27px] font-normal leading-tight">
             What did you spend on?
           </h1>
+
+          {/* One-tap repeat of the last expense */}
+          {last ? (
+            <button
+              onClick={() =>
+                log({
+                  amount: Number(last.amount),
+                  category_id: last.category_id,
+                  note: last.note ?? null,
+                  spent_on: toISODate(new Date()),
+                })
+              }
+              disabled={addExpense.isPending}
+              className="press-deep mt-5 flex w-full items-center gap-3 rounded-2xl border border-gold/30 bg-surface px-4 py-3.5 text-left"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gold/15 text-gold">
+                <RotateCcw className="size-4.5" strokeWidth={1.75} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">Repeat last</span>
+                <span className="block truncate font-mono text-[11px] text-faint">
+                  {last.categories?.name ?? "Expense"} ·{" "}
+                  {formatMoney(Number(last.amount), currency)}
+                </span>
+              </span>
+              <Sparkles className="size-4 text-gold" />
+            </button>
+          ) : null}
+
+          {/* Free-text quick add */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!parsed.amount || !parsed.categoryId) return;
+              log({
+                amount: parsed.amount,
+                category_id: parsed.categoryId,
+                note: parsed.note,
+                spent_on: toISODate(new Date()),
+              });
+            }}
+            className="mt-3"
+          >
+            <input
+              value={quick}
+              onChange={(e) => setQuick(e.target.value)}
+              placeholder='Type it: "uber 340"'
+              aria-label="Quick add by typing"
+              className="min-h-12 w-full rounded-2xl border border-input bg-elevated px-4 py-3 text-sm shadow-jar outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/35"
+            />
+            {quick.trim() ? (
+              <button
+                type="submit"
+                disabled={!parsed.amount || !parsed.categoryId || addExpense.isPending}
+                className="press mt-2 min-h-11 w-full rounded-2xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-jar disabled:opacity-40"
+              >
+                {parsed.amount && parsedCategory
+                  ? `Log ${formatMoney(parsed.amount, currency)} to ${parsedCategory.name}`
+                  : "Add an amount and a category word"}
+              </button>
+            ) : null}
+          </form>
+
+          {/* Smart chips ranked by time-of-day pattern */}
+          {timeChips.length > 0 ? (
+            <>
+              <p className="label-meta mt-6 text-muted-foreground">Likely right now</p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {timeChips.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => {
+                      haptic();
+                      setCategoryId(c.id);
+                    }}
+                    className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-border/70 bg-surface px-4 py-2 text-xs font-medium shadow-jar"
+                  >
+                    <CategoryIcon name={c.icon} className="size-4 text-primary" />
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
 
           {ordered.pinned.length > 0 ? (
             <>
@@ -163,7 +308,7 @@ function QuickAdd() {
           </div>
         </div>
       ) : (
-        <div className="rise-in rounded-3xl border border-border bg-surface p-5">
+        <div className="expand-in panel-lift p-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="grid size-9 place-items-center rounded-xl bg-primary/12 text-primary">
@@ -173,7 +318,7 @@ function QuickAdd() {
             </div>
             <button
               onClick={() => setShowDate((v) => !v)}
-              className="font-mono text-[11px] text-muted-foreground underline-offset-4 hover:underline"
+              className="press min-h-11 font-mono text-[11px] text-muted-foreground underline-offset-4 hover:underline"
             >
               {date === toISODate(new Date()) ? "Today" : date}
             </button>
@@ -185,7 +330,7 @@ function QuickAdd() {
               value={date}
               max={toISODate(new Date())}
               onChange={(e) => setDate(e.target.value)}
-              className="mt-3 w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              className="mt-3 min-h-11 w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/35"
             />
           ) : null}
 
@@ -193,15 +338,32 @@ function QuickAdd() {
             <span className="font-display text-2xl text-muted-foreground">
               {formatMoney(0, currency).replace(/[\d.,\s]/g, "")}
             </span>
-            <span className="figure-xl ml-1 text-[52px] leading-none">{raw || "0"}</span>
+            <span className="figure-xl ml-1 text-[54px] leading-none">{raw || "0"}</span>
           </div>
+
+          {amountChips.length > 0 ? (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {amountChips.map((a) => (
+                <button
+                  key={a}
+                  onClick={() => {
+                    haptic();
+                    setRaw(String(a));
+                  }}
+                  className="press min-h-9 rounded-full border border-border/70 bg-elevated px-3.5 py-1.5 font-mono text-[11px] tabular-nums"
+                >
+                  {formatMoney(a, currency)}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={140}
             placeholder="Add a note (optional)"
-            className="mt-5 w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-center text-sm outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/40"
+            className="mt-5 min-h-11 w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-center text-sm outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/35"
           />
 
           <div className="mt-4 grid grid-cols-3 gap-2">
@@ -209,7 +371,7 @@ function QuickAdd() {
               <button
                 key={k}
                 onClick={() => press(k)}
-                className="grid h-14 place-items-center rounded-2xl bg-elevated font-mono text-xl transition-[background-color,transform] active:translate-y-px active:bg-accent"
+                className="press-deep grid h-14 place-items-center rounded-2xl bg-elevated font-mono text-xl active:bg-accent"
               >
                 {k === "del" ? <Delete className="size-5" strokeWidth={1.75} /> : k}
               </button>
@@ -217,9 +379,16 @@ function QuickAdd() {
           </div>
 
           <button
-            onClick={save}
+            onClick={() =>
+              log({
+                amount,
+                category_id: selected.id,
+                note: note.trim() ? note.trim().slice(0, 140) : null,
+                spent_on: date,
+              })
+            }
             disabled={amount <= 0 || addExpense.isPending}
-            className="mt-3 w-full rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] active:translate-y-px disabled:opacity-40"
+            className="press-deep mt-3 w-full rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground disabled:opacity-40"
           >
             Save expense
           </button>
@@ -238,10 +407,13 @@ function CategoryTile({
 }) {
   return (
     <button
-      onClick={() => onPick(category.id)}
+      onClick={() => {
+        haptic();
+        onPick(category.id);
+      }}
       className={cn(
-        "flex flex-col items-center gap-2 rounded-2xl border border-border bg-surface px-1 py-3.5",
-        "transition-[background-color,transform] active:translate-y-px active:bg-accent",
+        "press-deep flex min-h-11 flex-col items-center gap-2 rounded-2xl border border-border/70 bg-surface px-1 py-3.5",
+        "active:bg-accent",
       )}
     >
       <CategoryIcon name={category.icon} className="size-5 text-primary" />
