@@ -24,6 +24,7 @@ import {
   tierFor,
   toISODate,
 } from "@/lib/spendwise";
+import { useCountUp } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -96,6 +97,7 @@ function Dashboard() {
   }, [expenses, budgets, categories, points, thisMonth, lastMonth]);
 
   const tier = tierFor(stats.totalPoints);
+  const animatedTotal = useCountUp(stats.total, 1000);
   const recent = stats.inMonth.slice(0, 6);
 
   return (
@@ -107,8 +109,8 @@ function Dashboard() {
             <p className="label-meta text-muted-foreground">
               {monthLabel(monthStart())} · spent to date
             </p>
-            <p className="figure-xl mt-2 text-[42px] leading-none lg:text-[56px]">
-              {formatMoney(stats.total, currency)}
+            <p className="figure-xl mt-2 text-[46px] leading-none lg:text-[60px]">
+              {formatMoney(animatedTotal, currency)}
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
               {stats.change === null ? (
@@ -127,14 +129,14 @@ function Dashboard() {
           <div className="flex flex-col items-end gap-2">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium",
+                "glow-pulse inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium ring-1 ring-gold/35",
                 TIER_CLASS[tier.name],
               )}
             >
               <Sparkles className="size-3.5" strokeWidth={2} />
               {stats.totalPoints} pts · {tier.name}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 font-mono text-[11px] text-muted-foreground shadow-jar">
               <Flame className="size-3.5" strokeWidth={2} />
               {stats.streak}-day streak
             </span>
@@ -145,7 +147,7 @@ function Dashboard() {
           <div className="mt-5 flex items-center gap-3">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
               <div
-                className="bar-fill h-full rounded-full bg-primary"
+                className="liquid-fill h-full rounded-full bg-primary"
                 style={{ width: `${Math.min(100, pct(stats.total, stats.limitTotal))}%` }}
               />
             </div>
@@ -167,7 +169,7 @@ function Dashboard() {
             cta="Set your first budget"
           />
         ) : (
-          <div className="rounded-2xl border border-border bg-surface px-4">
+          <div className="panel rise-in px-4">
             {stats.rows.slice(0, 6).map((r, i) => (
               <BudgetBar
                 key={r.category.id}
@@ -194,7 +196,7 @@ function Dashboard() {
             cta="Add an expense"
           />
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+          <ul className="panel divide-y divide-border/60 overflow-hidden">
             {recent.map((e) => (
               <li key={e.id} className="flex items-center gap-3.5 px-4 py-3">
                 <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
@@ -225,7 +227,7 @@ function SectionHead({ title, href, action }: { title: string; href: string; act
       <h2 className="font-display text-[17px] font-semibold">{title}</h2>
       <Link
         to={href}
-        className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-primary"
+        className="press inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-primary"
       >
         {action}
         <ArrowRight className="size-3" />
@@ -246,12 +248,12 @@ function EmptyCard({
   cta: string;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border bg-surface px-5 py-8 text-center">
+    <div className="rounded-3xl border border-dashed border-border bg-surface px-5 py-8 text-center shadow-jar">
       <p className="font-display text-base font-semibold">{title}</p>
       <p className="mx-auto mt-1.5 max-w-xs text-sm text-muted-foreground">{body}</p>
       <Link
         to={href}
-        className="mt-4 inline-flex rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground"
+        className="press mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-jar"
       >
         {cta}
       </Link>

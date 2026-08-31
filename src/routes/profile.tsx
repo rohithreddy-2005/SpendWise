@@ -163,7 +163,7 @@ function ProfilePage() {
     <div className="space-y-6">
       <PageTitle title="Profile" subtitle={user?.email ?? undefined} />
 
-      <section className="rounded-2xl border border-border bg-surface p-5">
+      <section className="panel p-5">
         <div className="flex flex-wrap items-center gap-3">
           <span
             className={cn(
@@ -187,7 +187,7 @@ function ProfilePage() {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">
+      <section className="space-y-4 panel p-5">
         <h2 className="label-meta text-muted-foreground">Account</h2>
 
         <div>
@@ -250,7 +250,7 @@ function ProfilePage() {
         </label>
       </section>
 
-      <section className="rounded-2xl border border-border bg-surface p-5">
+      <section className="panel p-5">
         <h2 className="label-meta mb-3 text-muted-foreground">Appearance</h2>
         <div className="grid grid-cols-3 gap-2">
           {(

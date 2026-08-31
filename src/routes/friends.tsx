@@ -102,7 +102,7 @@ function Friends() {
           </div>
         </div>
 
-        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+        <ul className="divide-y divide-border/60 overflow-hidden panel">
           {board.length === 0 ? (
             <li className="px-4 py-8 text-center text-sm text-muted-foreground">
               Add a friend to start comparing points.
@@ -156,7 +156,7 @@ function Friends() {
           />
         </div>
         {query.trim().length >= 2 ? (
-          <ul className="mt-2 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+          <ul className="mt-2 divide-y divide-border/60 overflow-hidden panel">
             {searching && results.length === 0 ? (
               <li className="px-4 py-4 text-center text-sm text-muted-foreground">Searching…</li>
             ) : results.length === 0 ? (
@@ -197,7 +197,7 @@ function Friends() {
       {pending.length > 0 ? (
         <section>
           <h2 className="mb-3 font-display text-[17px] font-semibold">Requests for you</h2>
-          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+          <ul className="divide-y divide-border/60 overflow-hidden panel">
             {pending.map((f) => (
               <li key={f.id} className="flex items-center gap-3 px-4 py-3">
                 <Avatar name={f.profile?.display_name ?? "Saver"} url={f.profile?.avatar_url} />
@@ -237,7 +237,7 @@ function Friends() {
         ) : (
           <ul className="space-y-2.5">
             {accepted.map((f) => (
-              <li key={f.id} className="rounded-2xl border border-border bg-surface p-4">
+              <li key={f.id} className="panel p-4">
                 <div className="flex items-center gap-3">
                   <Avatar name={f.profile?.display_name ?? "Saver"} url={f.profile?.avatar_url} />
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">
