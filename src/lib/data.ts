@@ -266,6 +266,9 @@ export function useUpdateProfile(userId: string | undefined) {
       avatar_url?: string | null;
       anonymous_leaderboard?: boolean;
       currency?: string;
+      privacy?: "public" | "friends" | "private";
+      bio?: string | null;
+
     }) => {
       const { error } = await supabase.from("profiles").update(patch).eq("id", userId!);
       if (error) throw error;

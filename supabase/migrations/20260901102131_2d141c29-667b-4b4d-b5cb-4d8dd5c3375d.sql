@@ -1,0 +1,1 @@
+grant execute on function public.username_available(text) to anon;

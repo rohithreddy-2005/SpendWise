@@ -1,0 +1,1 @@
+revoke execute on function public.username_available(text) from anon;

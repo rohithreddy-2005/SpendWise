@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
       budgets: {
         Row: {
           category_id: string
@@ -258,29 +279,44 @@ export type Database = {
         Row: {
           anonymous_leaderboard: boolean
           avatar_url: string | null
+          bio: string | null
           created_at: string
           currency: string
           display_name: string
           id: string
+          privacy: Database["public"]["Enums"]["privacy_mode"]
           updated_at: string
+          username: string
+          username_changes: number
+          username_period_start: string
         }
         Insert: {
           anonymous_leaderboard?: boolean
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string
           currency?: string
           display_name?: string
           id: string
+          privacy?: Database["public"]["Enums"]["privacy_mode"]
           updated_at?: string
+          username: string
+          username_changes?: number
+          username_period_start?: string
         }
         Update: {
           anonymous_leaderboard?: boolean
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string
           currency?: string
           display_name?: string
           id?: string
+          privacy?: Database["public"]["Enums"]["privacy_mode"]
           updated_at?: string
+          username?: string
+          username_changes?: number
+          username_period_start?: string
         }
         Relationships: []
       }
@@ -351,6 +387,10 @@ export type Database = {
         Args: { owner: string; viewer: string }
         Returns: boolean
       }
+      can_view_profile: {
+        Args: { owner: string; viewer: string }
+        Returns: boolean
+      }
       friends_leaderboard: {
         Args: { period: string }
         Returns: {
@@ -361,19 +401,26 @@ export type Database = {
           user_id: string
         }[]
       }
+      is_blocked: { Args: { a: string; b: string }; Returns: boolean }
       is_group_member: { Args: { gid: string; uid: string }; Returns: boolean }
       search_people: {
         Args: { q: string }
         Returns: {
           avatar_url: string
           display_name: string
+          friend_status: string
           id: string
+          privacy: Database["public"]["Enums"]["privacy_mode"]
+          username: string
         }[]
       }
+      set_username: { Args: { u: string }; Returns: string }
+      username_available: { Args: { u: string }; Returns: boolean }
     }
     Enums: {
       category_kind: "essential" | "discretionary" | "health_risk"
       friend_status: "pending" | "accepted" | "declined" | "blocked"
+      privacy_mode: "public" | "friends" | "private"
       share_level: "full" | "summary"
     }
     CompositeTypes: {
@@ -504,6 +551,7 @@ export const Constants = {
     Enums: {
       category_kind: ["essential", "discretionary", "health_risk"],
       friend_status: ["pending", "accepted", "declined", "blocked"],
+      privacy_mode: ["public", "friends", "private"],
       share_level: ["full", "summary"],
     },
   },

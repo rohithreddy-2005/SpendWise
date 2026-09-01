@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Check, Crown, HandHeart, Search, Trophy, UserPlus, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Ban, Check, Crown, HandHeart, Search, Trophy, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { useSession } from "@/hooks/useSession";
-import { searchPeople, useFriendActions, useFriends, useLeaderboard } from "@/lib/data";
+import { useFriendActions, useFriends, useLeaderboard } from "@/lib/data";
+import { useBlockActions, useBlocks, usePeopleSearch } from "@/lib/social";
 import type { ShareLevel } from "@/lib/spendwise";
 import { cn } from "@/lib/utils";
+
 
 export const Route = createFileRoute("/friends")({
   ssr: false,
