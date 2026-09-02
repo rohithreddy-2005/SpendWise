@@ -34,37 +34,17 @@ export const Route = createFileRoute("/friends")({
   ),
 });
 
-type Person = { id: string; display_name: string; avatar_url: string | null };
-
 function Friends() {
   const { user } = useSession();
   const { data: friends = [] } = useFriends(user?.id);
   const [period, setPeriod] = useState<"weekly" | "monthly">("weekly");
   const { data: board = [] } = useLeaderboard(period);
   const actions = useFriendActions(user?.id);
+  const { data: blocked = [] } = useBlocks(user?.id);
+  const blockActions = useBlockActions(user?.id);
 
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Person[]>([]);
-  const [searching, setSearching] = useState(false);
-
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) {
-      setResults([]);
-      return;
-    }
-    setSearching(true);
-    const t = setTimeout(async () => {
-      try {
-        setResults((await searchPeople(q)) as Person[]);
-      } catch {
-        setResults([]);
-      } finally {
-        setSearching(false);
-      }
-    }, 300);
-    return () => clearTimeout(t);
-  }, [query]);
+  const { data: results = [], isFetching: searching } = usePeopleSearch(query);
 
   const pending = useMemo(
     () => friends.filter((f) => f.status === "pending" && f.incoming),
@@ -76,6 +56,7 @@ function Friends() {
   );
   const accepted = useMemo(() => friends.filter((f) => f.status === "accepted"), [friends]);
   const knownIds = new Set(friends.map((f) => f.otherId));
+
 
   return (
     <div className="space-y-8">
@@ -153,8 +134,10 @@ function Friends() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by display name"
-            className="w-full rounded-xl border border-input bg-surface py-2.5 pl-10 pr-3.5 text-sm outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/40"
+            placeholder="Search @username or name"
+            autoCapitalize="none"
+            autoCorrect="off"
+            className="w-full rounded-xl border border-input bg-surface py-3 pl-10 pr-3.5 text-base outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/40 sm:text-sm"
           />
         </div>
         {query.trim().length >= 2 ? (
@@ -163,37 +146,77 @@ function Friends() {
               <li className="px-4 py-4 text-center text-sm text-muted-foreground">Searching…</li>
             ) : results.length === 0 ? (
               <li className="px-4 py-4 text-center text-sm text-muted-foreground">
-                Nobody matches that name.
+                Nobody matches that.
               </li>
             ) : (
               results.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 px-4 py-3">
                   <Avatar name={p.display_name} url={p.avatar_url} />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                    {p.display_name}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{p.display_name}</span>
+                    <span className="block truncate font-mono text-[11px] text-faint">
+                      @{p.username}
+                      {p.privacy !== "public" ? " · private" : ""}
+                    </span>
                   </span>
-                  {knownIds.has(p.id) ? (
-                    <span className="font-mono text-[11px] text-faint">connected</span>
+                  {knownIds.has(p.id) || p.friend_status !== "none" ? (
+                    <span className="font-mono text-[11px] text-faint">
+                      {p.friend_status === "friends" ? "friends" : "pending"}
+                    </span>
                   ) : (
                     <button
                       onClick={() =>
                         actions.send.mutate(p.id, {
-                          onSuccess: () => toast.success(`Request sent to ${p.display_name}`),
+                          onSuccess: () => toast.success(`Request sent to @${p.username}`),
                           onError: () => toast.error("Could not send that request"),
                         })
                       }
-                      className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+                      className="press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground"
                     >
                       <UserPlus className="size-3.5" />
                       Add
                     </button>
                   )}
+                  <button
+                    aria-label={`Block ${p.display_name}`}
+                    onClick={() =>
+                      blockActions.block.mutate(p.id, {
+                        onSuccess: () => toast(`@${p.username} blocked`),
+                      })
+                    }
+                    className="grid size-11 shrink-0 place-items-center rounded-xl text-faint hover:text-bad"
+                  >
+                    <Ban className="size-4" />
+                  </button>
                 </li>
               ))
             )}
           </ul>
         ) : null}
       </section>
+
+      {/* Blocked */}
+      {blocked.length > 0 ? (
+        <section>
+          <h2 className="mb-3 font-display text-[17px] font-semibold">Blocked</h2>
+          <ul className="divide-y divide-border/60 overflow-hidden panel">
+            {blocked.map((b) => (
+              <li key={b.id} className="flex items-center gap-3 px-4 py-3">
+                <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
+                  Blocked account
+                </span>
+                <button
+                  onClick={() => blockActions.unblock.mutate(b.blocked_id)}
+                  className="min-h-11 font-mono text-[10px] uppercase tracking-[0.14em] text-faint hover:text-primary"
+                >
+                  Unblock
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
 
       {/* Requests */}
       {pending.length > 0 ? (
@@ -249,10 +272,22 @@ function Friends() {
                     onClick={() =>
                       actions.remove.mutate(f.id, { onSuccess: () => toast("Friend removed") })
                     }
-                    className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint hover:text-bad"
+                    className="min-h-11 px-1 font-mono text-[10px] uppercase tracking-[0.14em] text-faint hover:text-bad"
                   >
                     Remove
                   </button>
+                  <button
+                    aria-label="Block"
+                    onClick={() =>
+                      blockActions.block.mutate(f.otherId, {
+                        onSuccess: () => toast("Blocked"),
+                      })
+                    }
+                    className="grid size-11 shrink-0 place-items-center rounded-xl text-faint hover:text-bad"
+                  >
+                    <Ban className="size-4" />
+                  </button>
+
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="label-meta text-faint">They see</span>

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { useSession } from "@/hooks/useSession";
+import { normalizeUsername, USERNAME_RE } from "@/lib/social";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -30,6 +31,10 @@ const schema = z.object({
   email: z.string().trim().email("Enter a valid email").max(255),
   password: z.string().min(8, "At least 8 characters").max(72),
   displayName: z.string().trim().min(2, "At least 2 characters").max(40).optional(),
+  username: z
+    .string()
+    .regex(USERNAME_RE, "Username: 3–20 letters, numbers or underscore")
+    .optional(),
 });
 
 function AuthPage() {
@@ -39,6 +44,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -51,6 +57,7 @@ function AuthPage() {
       email,
       password,
       displayName: mode === "signup" ? displayName : undefined,
+      username: mode === "signup" && username ? username : undefined,
     });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Check your details");
@@ -65,7 +72,10 @@ function AuthPage() {
           password: parsed.data.password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { display_name: parsed.data.displayName },
+            data: {
+              display_name: parsed.data.displayName,
+              ...(parsed.data.username ? { username: parsed.data.username } : {}),
+            },
           },
         });
         if (error) throw error;
@@ -155,6 +165,15 @@ function AuthPage() {
                 onChange={setDisplayName}
                 placeholder="Maya"
                 autoComplete="name"
+              />
+            ) : null}
+            {mode === "signup" ? (
+              <Field
+                label="Username"
+                value={username}
+                onChange={(v) => setUsername(normalizeUsername(v))}
+                placeholder="money_ninja"
+                autoComplete="username"
               />
             ) : null}
             <Field
