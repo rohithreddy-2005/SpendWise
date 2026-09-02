@@ -1,19 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { ArrowRight, Flame, Sparkles } from "lucide-react";
+import { ArrowRight, Flame, PiggyBank, Plus, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { BudgetBar } from "@/components/BudgetBar";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useSession } from "@/hooks/useSession";
-import {
-  useBudgets,
-  useCategories,
-  usePoints,
-  useProfile,
-  useRecentExpenses,
-} from "@/lib/data";
+import { useBudgets, useCategories, usePoints, useProfile, useRecentExpenses } from "@/lib/data";
 import {
   addMonths,
+  budgetTone,
+  daysInMonth,
   formatMoney,
   loggingStreak,
   monthKey,
@@ -21,6 +17,7 @@ import {
   monthStart,
   pct,
   TIER_CLASS,
+  TONE_TEXT,
   tierFor,
   toISODate,
 } from "@/lib/spendwise";
@@ -35,13 +32,15 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Month-to-date spending, category budget progress, your logging streak and the expenses you just logged.",
+          "Month-to-date spending, budget status, savings so far, your rank and streak — plus one-tap expense logging.",
       },
       { property: "og:title", content: "Your month — SpendWise" },
       {
         property: "og:description",
-        content: "Month-to-date spending and category budget progress at a glance.",
+        content: "Month-to-date spending, budget status and savings at a glance.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: () => (
@@ -93,40 +92,80 @@ function Dashboard() {
 
     const change = prevTotal > 0 ? ((total - prevTotal) / prevTotal) * 100 : null;
 
-    return { inMonth, total, prevTotal, limitTotal, streak, totalPoints, rows, change };
+    const today = new Date();
+    const dayOfMonth = today.getDate();
+    const days = daysInMonth(today);
+    const dailyAverage = total / dayOfMonth;
+    const projected = dailyAverage * days;
+    const saved = Math.max(0, limitTotal - total);
+    const pace = limitTotal > 0 ? (limitTotal / days) * dayOfMonth : 0;
+    const onPace = limitTotal > 0 ? total <= pace : null;
+    const overCount = rows.filter((r) => r.limit > 0 && r.spent >= r.limit).length;
+    const warnCount = rows.filter(
+      (r) => r.limit > 0 && r.spent < r.limit && pct(r.spent, r.limit) >= 80,
+    ).length;
+
+    return {
+      inMonth,
+      total,
+      prevTotal,
+      limitTotal,
+      streak,
+      totalPoints,
+      rows,
+      change,
+      dailyAverage,
+      projected,
+      saved,
+      onPace,
+      overCount,
+      warnCount,
+      daysLeft: days - dayOfMonth,
+    };
   }, [expenses, budgets, categories, points, thisMonth, lastMonth]);
 
   const tier = tierFor(stats.totalPoints);
   const animatedTotal = useCountUp(stats.total, 1000);
+  const animatedSaved = useCountUp(stats.saved, 1000);
   const recent = stats.inMonth.slice(0, 6);
+  const budgetUsed = stats.limitTotal > 0 ? Math.min(100, pct(stats.total, stats.limitTotal)) : 0;
+  const overallTone = budgetTone(stats.total, stats.limitTotal);
 
   return (
-    <div className="space-y-8">
-      {/* Month to date */}
-      <section className="rise-in">
-        <div className="flex items-start justify-between gap-4">
-          <div>
+    <div className="space-y-7 pb-24 lg:pb-8">
+      {/* Hero: monthly spending */}
+      <section className="rise-in panel relative overflow-hidden px-5 py-6 sm:px-7 sm:py-7">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-gold/12 blur-3xl"
+        />
+        <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
+          <div className="min-w-0">
             <p className="label-meta text-muted-foreground">
               {monthLabel(monthStart())} · spent to date
             </p>
-            <p className="figure-xl mt-2 text-[46px] leading-none lg:text-[60px]">
+            <p className="figure-xl mt-2.5 text-[clamp(2.75rem,13vw,4rem)] leading-none">
               {formatMoney(animatedTotal, currency)}
             </p>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <p className="mt-2.5 flex items-center gap-1.5 text-sm text-muted-foreground">
               {stats.change === null ? (
                 <span>First month of tracking — no comparison yet.</span>
               ) : stats.change <= 0 ? (
-                <span className="text-good">
-                  Down {Math.abs(Math.round(stats.change))}% vs the same point last month
-                </span>
+                <>
+                  <TrendingDown className="size-4 shrink-0 text-good" strokeWidth={2} />
+                  <span className="text-good">
+                    Down {Math.abs(Math.round(stats.change))}% vs last month
+                  </span>
+                </>
               ) : (
-                <span className="text-warn">
-                  Up {Math.round(stats.change)}% vs the same point last month
-                </span>
+                <>
+                  <TrendingUp className="size-4 shrink-0 text-warn" strokeWidth={2} />
+                  <span className="text-warn">Up {Math.round(stats.change)}% vs last month</span>
+                </>
               )}
             </p>
           </div>
-          <div className="flex flex-col items-end gap-2">
+          <div className="flex shrink-0 flex-col items-end gap-2">
             <span
               className={cn(
                 "glow-pulse inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium ring-1 ring-gold/35",
@@ -134,28 +173,107 @@ function Dashboard() {
               )}
             >
               <Sparkles className="size-3.5" strokeWidth={2} />
-              {stats.totalPoints} pts · {tier.name}
+              {stats.totalPoints} · {tier.name}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 font-mono text-[11px] text-muted-foreground shadow-jar">
-              <Flame className="size-3.5" strokeWidth={2} />
-              {stats.streak}-day streak
+              <Flame
+                className={cn("size-3.5", stats.streak > 0 && "flame-flicker text-warn")}
+                strokeWidth={2}
+              />
+              {stats.streak}d
             </span>
           </div>
         </div>
 
+        {/* Budget status */}
         {stats.limitTotal > 0 ? (
-          <div className="mt-5 flex items-center gap-3">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+          <div className="relative mt-6">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="label-meta text-muted-foreground">Budget used</span>
+              <span className={cn("font-mono text-xs tabular-nums", TONE_TEXT[overallTone])}>
+                {Math.round(budgetUsed)}% of {formatMoney(stats.limitTotal, currency)}
+              </span>
+            </div>
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted inset-shadow-sm">
               <div
-                className="liquid-fill h-full rounded-full bg-primary"
-                style={{ width: `${Math.min(100, pct(stats.total, stats.limitTotal))}%` }}
+                className={cn(
+                  "liquid-fill h-full rounded-full",
+                  overallTone === "bad"
+                    ? "bg-bad"
+                    : overallTone === "warn"
+                      ? "bg-warn"
+                      : "bg-primary",
+                )}
+                style={{ width: `${budgetUsed}%` }}
               />
             </div>
-            <span className="font-mono text-[11px] text-faint">
-              {formatMoney(stats.limitTotal, currency)}
-            </span>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {stats.onPace
+                ? `On pace with ${stats.daysLeft} day${stats.daysLeft === 1 ? "" : "s"} left · projected ${formatMoney(stats.projected, currency, true)}`
+                : `Running ahead of pace · projected ${formatMoney(stats.projected, currency, true)} by month end`}
+              {stats.overCount > 0
+                ? ` · ${stats.overCount} jar${stats.overCount === 1 ? "" : "s"} over`
+                : stats.warnCount > 0
+                  ? ` · ${stats.warnCount} nearing the limit`
+                  : ""}
+            </p>
           </div>
-        ) : null}
+        ) : (
+          <Link
+            to="/budgets"
+            className="press relative mt-6 flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-dashed border-border px-4 py-3 text-sm"
+          >
+            <span className="text-muted-foreground">Set monthly limits to track budget status</span>
+            <ArrowRight className="size-4 shrink-0 text-primary" />
+          </Link>
+        )}
+      </section>
+
+      {/* Savings + daily average */}
+      <section className="grid grid-cols-2 gap-3">
+        <div className="panel rise-in flex flex-col justify-between px-4 py-4">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <PiggyBank className="size-4 shrink-0 text-good" strokeWidth={2} />
+            <span className="label-meta truncate">Saved so far</span>
+          </div>
+          <p className="figure-lg mt-3 text-[26px] leading-none text-good sm:text-[30px]">
+            {formatMoney(animatedSaved, currency)}
+          </p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div
+              className="liquid-fill h-full rounded-full bg-good"
+              style={{
+                width: `${stats.limitTotal > 0 ? Math.min(100, pct(stats.saved, stats.limitTotal)) : 0}%`,
+                animationDelay: "120ms",
+              }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {stats.limitTotal > 0 ? "Left inside your limits" : "Set budgets to track savings"}
+          </p>
+        </div>
+
+        <div className="panel rise-in flex flex-col justify-between px-4 py-4">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Sparkles className="size-4 shrink-0 text-gold" strokeWidth={2} />
+            <span className="label-meta truncate">Daily average</span>
+          </div>
+          <p className="figure-lg mt-3 text-[26px] leading-none sm:text-[30px]">
+            {formatMoney(stats.dailyAverage, currency)}
+          </p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div
+              className="liquid-fill h-full rounded-full bg-gold"
+              style={{
+                width: `${stats.limitTotal > 0 ? Math.min(100, pct(stats.projected, stats.limitTotal)) : 0}%`,
+                animationDelay: "200ms",
+              }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {stats.inMonth.length} entr{stats.inMonth.length === 1 ? "y" : "ies"} this month
+          </p>
+        </div>
       </section>
 
       {/* Budget jars */}
@@ -217,17 +335,27 @@ function Dashboard() {
           </ul>
         )}
       </section>
+
+      {/* One-tap quick add — thumb reach */}
+      <Link
+        to="/add"
+        aria-label="Add an expense"
+        className="press fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-4 z-30 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary pl-5 pr-6 text-sm font-medium text-primary-foreground shadow-gold lg:bottom-8 lg:right-8"
+      >
+        <Plus className="size-5" strokeWidth={2.4} />
+        Quick add
+      </Link>
     </div>
   );
 }
 
 function SectionHead({ title, href, action }: { title: string; href: string; action: string }) {
   return (
-    <div className="mb-3 flex items-center justify-between">
+    <div className="mb-3 flex items-center justify-between gap-3">
       <h2 className="font-display text-[17px] font-semibold">{title}</h2>
       <Link
         to={href}
-        className="press inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-primary"
+        className="press inline-flex shrink-0 items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-primary"
       >
         {action}
         <ArrowRight className="size-3" />
