@@ -272,10 +272,22 @@ function Friends() {
                     onClick={() =>
                       actions.remove.mutate(f.id, { onSuccess: () => toast("Friend removed") })
                     }
-                    className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint hover:text-bad"
+                    className="min-h-11 px-1 font-mono text-[10px] uppercase tracking-[0.14em] text-faint hover:text-bad"
                   >
                     Remove
                   </button>
+                  <button
+                    aria-label="Block"
+                    onClick={() =>
+                      blockActions.block.mutate(f.otherId, {
+                        onSuccess: () => toast("Blocked"),
+                      })
+                    }
+                    className="grid size-11 shrink-0 place-items-center rounded-xl text-faint hover:text-bad"
+                  >
+                    <Ban className="size-4" />
+                  </button>
+
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="label-meta text-faint">They see</span>
