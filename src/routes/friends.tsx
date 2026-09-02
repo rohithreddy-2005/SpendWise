@@ -34,37 +34,17 @@ export const Route = createFileRoute("/friends")({
   ),
 });
 
-type Person = { id: string; display_name: string; avatar_url: string | null };
-
 function Friends() {
   const { user } = useSession();
   const { data: friends = [] } = useFriends(user?.id);
   const [period, setPeriod] = useState<"weekly" | "monthly">("weekly");
   const { data: board = [] } = useLeaderboard(period);
   const actions = useFriendActions(user?.id);
+  const { data: blocked = [] } = useBlocks(user?.id);
+  const blockActions = useBlockActions(user?.id);
 
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Person[]>([]);
-  const [searching, setSearching] = useState(false);
-
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) {
-      setResults([]);
-      return;
-    }
-    setSearching(true);
-    const t = setTimeout(async () => {
-      try {
-        setResults((await searchPeople(q)) as Person[]);
-      } catch {
-        setResults([]);
-      } finally {
-        setSearching(false);
-      }
-    }, 300);
-    return () => clearTimeout(t);
-  }, [query]);
+  const { data: results = [], isFetching: searching } = usePeopleSearch(query);
 
   const pending = useMemo(
     () => friends.filter((f) => f.status === "pending" && f.incoming),
@@ -76,6 +56,7 @@ function Friends() {
   );
   const accepted = useMemo(() => friends.filter((f) => f.status === "accepted"), [friends]);
   const knownIds = new Set(friends.map((f) => f.otherId));
+
 
   return (
     <div className="space-y-8">
