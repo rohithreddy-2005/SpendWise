@@ -243,6 +243,90 @@ function ProfilePage() {
         </div>
 
         <div>
+          <label className="mb-1.5 block text-sm font-medium" htmlFor="username">
+            Username
+          </label>
+          <div className="flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm text-faint">
+                @
+              </span>
+              <input
+                id="username"
+                value={handle}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={20}
+                onChange={(e) => setHandle(normalizeUsername(e.target.value))}
+                className="w-full rounded-xl border border-input bg-elevated py-3 pl-7 pr-3.5 font-mono text-base outline-none focus:ring-2 focus:ring-ring/40 sm:text-sm"
+              />
+            </div>
+            <button
+              disabled={usernameState !== "free" || setUsername.isPending}
+              onClick={() =>
+                setUsername.mutate(handle, {
+                  onSuccess: () => toast.success(`You're now @${handle}`),
+                  onError: (e) =>
+                    toast.error(e instanceof Error ? e.message : "Could not change username"),
+                })
+              }
+              className="press min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-40"
+            >
+              Claim
+            </button>
+          </div>
+          <p
+            className={cn(
+              "mt-1.5 text-xs",
+              usernameState === "free"
+                ? "text-good"
+                : usernameState === "taken" || usernameState === "invalid"
+                  ? "text-bad"
+                  : "text-muted-foreground",
+            )}
+          >
+            {usernameState === "checking"
+              ? "Checking availability…"
+              : usernameState === "free"
+                ? `@${handle} is available`
+                : usernameState === "taken"
+                  ? "That username is taken"
+                  : usernameState === "invalid"
+                    ? "3–20 characters: letters, numbers or underscore"
+                    : `Up to 3 changes a year · ${3 - (profile?.username_changes ?? 0)} left`}
+          </p>
+        </div>
+
+        <div>
+          <span className="mb-1.5 block text-sm font-medium">Who can find you</span>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {(Object.keys(PRIVACY_COPY) as PrivacyMode[]).map((mode) => (
+              <button
+                key={mode}
+                onClick={() =>
+                  update.mutate(
+                    { privacy: mode },
+                    { onSuccess: () => toast.success("Privacy updated") },
+                  )
+                }
+                className={cn(
+                  "press min-h-11 rounded-xl border px-3 py-2.5 text-left text-xs transition-colors",
+                  (profile?.privacy ?? "public") === mode
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-muted-foreground",
+                )}
+              >
+                <span className="block text-sm font-medium">{PRIVACY_COPY[mode].label}</span>
+                <span className="mt-0.5 block leading-snug">{PRIVACY_COPY[mode].hint}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+
+
+        <div>
           <label className="mb-1.5 block text-sm font-medium" htmlFor="currency">
             Currency
           </label>
