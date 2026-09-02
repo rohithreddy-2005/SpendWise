@@ -179,6 +179,22 @@ function ProfilePage() {
       <PageTitle title="Profile" subtitle={user?.email ?? undefined} />
 
       <section className="panel p-5">
+        <div className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+          {profile?.avatar_url ? (
+            <img src={profile.avatar_url} alt="" className="size-14 rounded-full object-cover" />
+          ) : (
+            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-muted font-display text-xl font-semibold text-muted-foreground">
+              {(profile?.display_name ?? "S").slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="truncate font-display text-lg font-semibold">
+              {profile?.display_name ?? "Saver"}
+            </p>
+            <p className="truncate font-mono text-xs text-faint">@{profile?.username ?? "…"}</p>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center gap-3">
           <span
             className={cn(
