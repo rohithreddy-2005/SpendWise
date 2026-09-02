@@ -61,15 +61,22 @@ function ProfilePage() {
   const { data: categories = [] } = useCategories();
   const { data: expenses = [] } = useRecentExpenses(user?.id);
   const update = useUpdateProfile(user?.id);
+  const setUsername = useSetUsername();
 
   const [name, setName] = useState("");
+  const [handle, setHandle] = useState("");
   const [theme, setTheme] = useState<ThemeMode>("system");
   const [seeding, setSeeding] = useState(false);
+  const usernameState = useUsernameCheck(handle, profile?.username);
 
   useEffect(() => setTheme(readTheme()), []);
   useEffect(() => {
     if (profile?.display_name) setName(profile.display_name);
   }, [profile?.display_name]);
+  useEffect(() => {
+    if (profile?.username) setHandle(profile.username);
+  }, [profile?.username]);
+
 
   const currency = profile?.currency ?? "USD";
   const totalPoints = points.reduce((s, p) => s + p.points, 0);
