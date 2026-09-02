@@ -15,8 +15,16 @@ import {
   tierFor,
   toISODate,
 } from "@/lib/spendwise";
+import {
+  normalizeUsername,
+  PRIVACY_COPY,
+  useSetUsername,
+  useUsernameCheck,
+  type PrivacyMode,
+} from "@/lib/social";
 import { applyTheme, readTheme, type ThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+
 
 export const Route = createFileRoute("/profile")({
   ssr: false,
