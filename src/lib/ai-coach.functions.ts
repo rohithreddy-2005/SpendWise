@@ -1,0 +1,295 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+/* ------------------------------- types ---------------------------------- */
+
+export type CoachAction = { label: string; detail: string };
+export type CoachBriefing = {
+  headline: string;
+  summary: string;
+  observations: string[];
+  actions: CoachAction[];
+};
+
+export type BudgetSuggestion = {
+  category_id: string;
+  category: string;
+  suggested: number;
+  current: number;
+  average: number;
+  rationale: string;
+};
+
+type CategoryStat = {
+  id: string;
+  name: string;
+  kind: string;
+  thisMonth: number;
+  lastMonth: number;
+  twoMonthsAgo: number;
+  average: number;
+  count: number;
+  budget: number;
+};
+
+type Snapshot = {
+  currency: string;
+  monthKey: string;
+  dayOfMonth: number;
+  daysInMonth: number;
+  totalThisMonth: number;
+  totalLastMonth: number;
+  income: number;
+  categories: CategoryStat[];
+};
+
+/* ----------------------------- helpers ----------------------------------- */
+
+function iso(d: Date) {
+  return d.toISOString().slice(0, 10);
+}
+function monthStartOffset(offset: number) {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
+}
+
+async function buildSnapshot(supabase: any, userId: string): Promise<Snapshot> {
+  const start = iso(monthStartOffset(-2));
+  const thisStart = iso(monthStartOffset(0));
+  const lastStart = iso(monthStartOffset(-1));
+  const month = thisStart.slice(0, 7);
+
+  const [{ data: expenses }, { data: categories }, { data: budgets }, { data: profile }] =
+    await Promise.all([
+      supabase
+        .from("expenses")
+        .select("amount,spent_on,category_id")
+        .eq("user_id", userId)
+        .gte("spent_on", start),
+      supabase.from("categories").select("id,name,kind"),
+      supabase.from("budgets").select("category_id,limit_amount").eq("month", month),
+      supabase.from("profiles").select("currency,monthly_income").eq("id", userId).maybeSingle(),
+    ]);
+
+  const rows = (expenses ?? []) as { amount: number; spent_on: string; category_id: string }[];
+  const budgetBy = new Map<string, number>(
+    ((budgets ?? []) as { category_id: string; limit_amount: number }[]).map((b) => [
+      b.category_id,
+      Number(b.limit_amount),
+    ]),
+  );
+
+  const stats: CategoryStat[] = ((categories ?? []) as { id: string; name: string; kind: string }[])
+    .map((c) => {
+      const mine = rows.filter((r) => r.category_id === c.id);
+      const sum = (f: (r: (typeof rows)[number]) => boolean) =>
+        mine.filter(f).reduce((s, r) => s + Number(r.amount), 0);
+      const thisMonth = sum((r) => r.spent_on >= thisStart);
+      const lastMonth = sum((r) => r.spent_on >= lastStart && r.spent_on < thisStart);
+      const twoMonthsAgo = sum((r) => r.spent_on < lastStart);
+      const months = [thisMonth, lastMonth, twoMonthsAgo].filter((v) => v > 0);
+      return {
+        id: c.id,
+        name: c.name,
+        kind: c.kind,
+        thisMonth,
+        lastMonth,
+        twoMonthsAgo,
+        average: months.length ? months.reduce((s, v) => s + v, 0) / months.length : 0,
+        count: mine.filter((r) => r.spent_on >= thisStart).length,
+        budget: budgetBy.get(c.id) ?? 0,
+      };
+    })
+    .filter((c) => c.thisMonth > 0 || c.lastMonth > 0 || c.twoMonthsAgo > 0 || c.budget > 0);
+
+  const now = new Date();
+  return {
+    currency: (profile as any)?.currency ?? "USD",
+    monthKey: month,
+    dayOfMonth: now.getUTCDate(),
+    daysInMonth: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate(),
+    totalThisMonth: stats.reduce((s, c) => s + c.thisMonth, 0),
+    totalLastMonth: stats.reduce((s, c) => s + c.lastMonth, 0),
+    income: Number((profile as any)?.monthly_income ?? 0) || 0,
+    categories: stats,
+  };
+}
+
+function extractJson(text: string): any {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const raw = fenced ? fenced[1] : text;
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start === -1 || end === -1) throw new Error("Coach returned no JSON");
+  return JSON.parse(raw.slice(start, end + 1));
+}
+
+async function callGateway(system: string, user: string) {
+  const key = process.env["LOVABLE_API_KEY"];
+  if (!key) throw new Error("AI is not configured for this app yet.");
+
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Lovable-API-Key": key,
+      "X-Lovable-AIG-SDK": "fetch",
+    },
+    body: JSON.stringify({
+      model: "google/gemini-3.7-flash",
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      response_format: { type: "json_object" },
+    }),
+  });
+
+  if (!res.ok) {
+    const body = await res.text();
+    if (res.status === 429) throw new Error("The coach is busy right now — try again in a minute.");
+    if (res.status === 402)
+      throw new Error("AI credits are exhausted. Add credits to keep using the coach.");
+    throw new Error(`Coach unavailable [${res.status}]: ${body.slice(0, 300)}`);
+  }
+
+  const json = (await res.json()) as any;
+  const text: string = json?.choices?.[0]?.message?.content ?? "";
+  return extractJson(text);
+}
+
+function money(n: number) {
+  return Math.round(n * 100) / 100;
+}
+
+function snapshotForPrompt(s: Snapshot) {
+  return JSON.stringify({
+    currency: s.currency,
+    month: s.monthKey,
+    day_of_month: s.dayOfMonth,
+    days_in_month: s.daysInMonth,
+    spent_this_month: money(s.totalThisMonth),
+    spent_last_month: money(s.totalLastMonth),
+    monthly_income: money(s.income),
+    categories: s.categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      type: c.kind,
+      this_month: money(c.thisMonth),
+      last_month: money(c.lastMonth),
+      two_months_ago: money(c.twoMonthsAgo),
+      monthly_average: money(c.average),
+      transactions_this_month: c.count,
+      current_budget: money(c.budget),
+    })),
+  });
+}
+
+/* ---------------------------- server fns --------------------------------- */
+
+export const getCoachBriefing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { question?: string } | undefined) => ({
+    question: typeof input?.question === "string" ? input.question.slice(0, 300) : "",
+  }))
+  .handler(async ({ data, context }): Promise<CoachBriefing & { snapshotEmpty: boolean }> => {
+    const snapshot = await buildSnapshot(context.supabase, context.userId);
+    if (snapshot.totalThisMonth === 0 && snapshot.totalLastMonth === 0) {
+      return {
+        headline: "Log a few expenses first",
+        summary:
+          "There isn't enough spending history yet for the coach to say anything useful. Log a handful of expenses and check back.",
+        observations: [],
+        actions: [],
+        snapshotEmpty: true,
+      };
+    }
+
+    const system = [
+      "You are SpendWise's personal finance coach: warm, concise, specific, never preachy.",
+      "You are given one user's real spending snapshot. Use only those numbers — never invent figures.",
+      "Write in second person, plain natural language, mentioning concrete category names and amounts.",
+      "Amounts are in the snapshot's currency; write them as plain numbers with the currency code.",
+      "Keep the summary under 45 words, each observation under 30 words, each action detail under 25 words.",
+      'Respond with JSON only: {"headline": string, "summary": string, "observations": string[3-4], "actions": [{"label": string, "detail": string}] (2-3 items)}',
+    ].join(" ");
+
+    const user = data.question
+      ? `Snapshot:\n${snapshotForPrompt(snapshot)}\n\nThe user asks: "${data.question}". Answer it directly in the summary, and let observations/actions support that answer.`
+      : `Snapshot:\n${snapshotForPrompt(snapshot)}\n\nGive this month's coaching briefing.`;
+
+    const out = await callGateway(system, user);
+    return {
+      headline: String(out.headline ?? "Your month so far"),
+      summary: String(out.summary ?? ""),
+      observations: Array.isArray(out.observations) ? out.observations.map(String).slice(0, 4) : [],
+      actions: Array.isArray(out.actions)
+        ? out.actions
+            .slice(0, 3)
+            .map((a: any) => ({ label: String(a?.label ?? ""), detail: String(a?.detail ?? "") }))
+            .filter((a: CoachAction) => a.label)
+        : [],
+      snapshotEmpty: false,
+    };
+  });
+
+export const suggestBudgets = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { goal?: "tighten" | "balanced" | "relaxed" } | undefined) =>
+      ({ goal: input?.goal ?? "balanced" }) as { goal: "tighten" | "balanced" | "relaxed" },
+  )
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<{ suggestions: BudgetSuggestion[]; note: string; currency: string }> => {
+      const snapshot = await buildSnapshot(context.supabase, context.userId);
+      const withHistory = snapshot.categories.filter((c) => c.average > 0);
+      if (withHistory.length === 0) {
+        return {
+          suggestions: [],
+          note: "Log expenses for a couple of weeks and the coach can shape budgets around your real habits.",
+          currency: snapshot.currency,
+        };
+      }
+
+      const system = [
+        "You are SpendWise's budgeting engine. Build a realistic monthly budget from a user's actual spending history.",
+        "Rules: base every limit on that category's monthly_average; essentials get gentle limits (about average, rounded up),",
+        "discretionary categories get trimmed, health_risk categories get trimmed hardest.",
+        "'tighten' aims for roughly 15% lower total than the average month, 'balanced' roughly matches it, 'relaxed' allows about 10% more.",
+        "If monthly_income is above 0, keep total suggested spending below it.",
+        "Round every limit to a sensible whole number. Use the exact category ids given.",
+        'Respond with JSON only: {"note": string (under 30 words), "suggestions": [{"category_id": string, "suggested": number, "rationale": string (under 20 words)}]}',
+      ].join(" ");
+
+      const out = await callGateway(
+        system,
+        `Goal: ${data.goal}\nSnapshot:\n${snapshotForPrompt(snapshot)}`,
+      );
+
+      const byId = new Map(snapshot.categories.map((c) => [c.id, c]));
+      const suggestions: BudgetSuggestion[] = (Array.isArray(out.suggestions) ? out.suggestions : [])
+        .map((s: any) => {
+          const cat = byId.get(String(s?.category_id));
+          const amount = Number(s?.suggested);
+          if (!cat || !Number.isFinite(amount) || amount <= 0) return null;
+          return {
+            category_id: cat.id,
+            category: cat.name,
+            suggested: Math.round(amount),
+            current: money(cat.budget),
+            average: money(cat.average),
+            rationale: String(s?.rationale ?? ""),
+          };
+        })
+        .filter(Boolean) as BudgetSuggestion[];
+
+      return {
+        suggestions,
+        note: String(out.note ?? ""),
+        currency: snapshot.currency,
+      };
+    },
+  );
