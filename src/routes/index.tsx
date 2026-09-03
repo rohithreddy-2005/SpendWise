@@ -236,7 +236,7 @@ function Dashboard() {
             <PiggyBank className="size-4 shrink-0 text-good" strokeWidth={2} />
             <span className="label-meta truncate">Saved so far</span>
           </div>
-          <p className="figure-lg mt-3 text-[26px] leading-none text-good sm:text-[30px]">
+          <p className="figure-md mt-3 text-[26px] leading-none text-good sm:text-[30px]">
             {formatMoney(animatedSaved, currency)}
           </p>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
@@ -258,7 +258,7 @@ function Dashboard() {
             <Sparkles className="size-4 shrink-0 text-gold" strokeWidth={2} />
             <span className="label-meta truncate">Daily average</span>
           </div>
-          <p className="figure-lg mt-3 text-[26px] leading-none sm:text-[30px]">
+          <p className="figure-md mt-3 text-[26px] leading-none sm:text-[30px]">
             {formatMoney(stats.dailyAverage, currency)}
           </p>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
