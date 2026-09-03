@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS monthly_income numeric NOT NULL DEFAULT 0;

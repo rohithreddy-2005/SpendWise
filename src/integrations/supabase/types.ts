@@ -284,6 +284,7 @@ export type Database = {
           currency: string
           display_name: string
           id: string
+          monthly_income: number
           privacy: Database["public"]["Enums"]["privacy_mode"]
           updated_at: string
           username: string
@@ -298,6 +299,7 @@ export type Database = {
           currency?: string
           display_name?: string
           id: string
+          monthly_income?: number
           privacy?: Database["public"]["Enums"]["privacy_mode"]
           updated_at?: string
           username: string
@@ -312,6 +314,7 @@ export type Database = {
           currency?: string
           display_name?: string
           id?: string
+          monthly_income?: number
           privacy?: Database["public"]["Enums"]["privacy_mode"]
           updated_at?: string
           username?: string
