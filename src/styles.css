@@ -447,3 +447,25 @@
     display: none !important;
   }
 }
+
+@keyframes flame-flicker {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.82;
+  }
+}
+
+@utility flame-flicker {
+  animation: flame-flicker 1800ms var(--ease-entrance) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flame-flicker {
+    animation: none;
+  }
+}
