@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { CategoryIcon, ICON_NAMES } from "@/components/CategoryIcon";
+import { AiBudgetPanel } from "@/components/AiBudgetPanel";
 import { useSession } from "@/hooks/useSession";
 import {
   useAddCategory,
@@ -102,6 +103,19 @@ function Budgets() {
       <PageTitle
         title="Budgets"
         subtitle={`Monthly limits for ${monthLabel(monthStart())}. Bars turn amber at 80% and red at 100%.`}
+      />
+
+      <AiBudgetPanel
+        currency={currency}
+        onApply={async (items) => {
+          for (const item of items) {
+            await upsert.mutateAsync({
+              category_id: item.category_id,
+              month,
+              limit_amount: item.limit_amount,
+            });
+          }
+        }}
       />
 
       <div className="space-y-2.5">
