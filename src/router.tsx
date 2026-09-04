@@ -20,7 +20,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("unhandledrejection", (e) =>
     recover(String((e.reason as { message?: string })?.message ?? e.reason ?? "")),
   );
-  window.addEventListener("load", () => sessionStorage.removeItem(KEY));
+  window.setTimeout(() => sessionStorage.removeItem(KEY), 10000);
 }
 
 export const getRouter = () => {
