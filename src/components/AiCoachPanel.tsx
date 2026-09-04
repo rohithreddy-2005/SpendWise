@@ -16,7 +16,7 @@ export function AiCoachPanel() {
 
   const ask = (q?: string) => {
     if (coach.isPending) return;
-    coach.mutate(q ?? question.trim() || undefined);
+    coach.mutate(q ?? (question.trim() || undefined));
   };
 
   return (

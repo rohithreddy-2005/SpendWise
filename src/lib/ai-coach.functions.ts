@@ -117,7 +117,7 @@ async function buildSnapshot(supabase: any, userId: string): Promise<Snapshot> {
 
 function extractJson(text: string): any {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const raw = fenced ? fenced[1] : text;
+  const raw = (fenced ? fenced[1] : text) ?? text;
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
   if (start === -1 || end === -1) throw new Error("Coach returned no JSON");
