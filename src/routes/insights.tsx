@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { Lightbulb, ShieldCheck, TrendingUp } from "lucide-react";
 import { AppShell, PageTitle } from "@/components/AppShell";
+import { AiCoachPanel } from "@/components/AiCoachPanel";
 import { useSession } from "@/hooks/useSession";
 import { useBudgets, useCategories, useProfile, useRecentExpenses } from "@/lib/data";
 import {
@@ -104,6 +105,8 @@ function Insights() {
         title="Insights"
         subtitle="Quiet observations from your own numbers — no judgement, just patterns worth seeing."
       />
+
+      <AiCoachPanel />
 
       {atRisk.length > 0 ? (
         <section className="mb-6">

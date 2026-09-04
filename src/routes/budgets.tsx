@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { CategoryIcon, ICON_NAMES } from "@/components/CategoryIcon";
+import { AiBudgetPanel } from "@/components/AiBudgetPanel";
 import { useSession } from "@/hooks/useSession";
 import {
   useAddCategory,
