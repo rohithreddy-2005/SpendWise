@@ -105,6 +105,19 @@ function Budgets() {
         subtitle={`Monthly limits for ${monthLabel(monthStart())}. Bars turn amber at 80% and red at 100%.`}
       />
 
+      <AiBudgetPanel
+        currency={currency}
+        onApply={async (items) => {
+          for (const item of items) {
+            await upsert.mutateAsync({
+              category_id: item.category_id,
+              month,
+              limit_amount: item.limit_amount,
+            });
+          }
+        }}
+      />
+
       <div className="space-y-2.5">
         {categories.map((c) => {
           const spent = spentByCategory.get(c.id) ?? 0;
