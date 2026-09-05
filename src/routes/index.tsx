@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { ArrowRight, Flame, PiggyBank, Plus, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
+import { AiChatPanel } from "@/components/AiChatPanel";
 import { AppShell } from "@/components/AppShell";
 import { BudgetBar } from "@/components/BudgetBar";
 import { CategoryIcon } from "@/components/CategoryIcon";
@@ -277,6 +278,7 @@ function Dashboard() {
         </div>
       </section>
 
+      <AiChatPanel />
       <ReceiptScanner />
 
       {/* Budget jars */}
