@@ -293,3 +293,68 @@ export const suggestBudgets = createServerFn({ method: "POST" })
       };
     },
   );
+
+/* ------------------------------ chat ------------------------------------- */
+
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+
+async function callGatewayText(messages: { role: string; content: string }[]) {
+  const key = process.env["LOVABLE_API_KEY"];
+  if (!key) throw new Error("AI is not configured for this app yet.");
+
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Lovable-API-Key": key,
+      "X-Lovable-AIG-SDK": "fetch",
+    },
+    body: JSON.stringify({ model: "google/gemini-3.7-flash", messages }),
+  });
+
+  if (!res.ok) {
+    const body = await res.text();
+    if (res.status === 429) throw new Error("The coach is busy right now — try again in a minute.");
+    if (res.status === 402)
+      throw new Error("AI credits are exhausted. Add credits to keep using the coach.");
+    throw new Error(`Coach unavailable [${res.status}]: ${body.slice(0, 200)}`);
+  }
+
+  const json = (await res.json()) as any;
+  const text: string = json?.choices?.[0]?.message?.content ?? "";
+  if (!text.trim()) throw new Error("The coach had nothing to say — try asking again.");
+  return text.trim();
+}
+
+export const chatWithCoach = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { messages?: ChatTurn[] } | undefined) => {
+    const turns = Array.isArray(input?.messages) ? input!.messages : [];
+    const clean = turns
+      .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+      .slice(-14)
+      .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
+    if (clean.length === 0) throw new Error("Ask a question first.");
+    return { messages: clean };
+  })
+  .handler(async ({ data, context }): Promise<{ reply: string }> => {
+    const snapshot = await buildSnapshot(context.supabase, context.userId);
+    const empty = snapshot.totalThisMonth === 0 && snapshot.totalLastMonth === 0;
+
+    const system = [
+      "You are SpendWise's money coach, chatting with one user inside their finance app.",
+      "You are given that user's real spending snapshot as JSON. Use only those numbers — never invent figures or transactions.",
+      "Answer in second person, warm and direct, no lectures, no disclaimers about being an AI.",
+      "Name concrete categories and amounts, with the currency code from the snapshot.",
+      "Keep replies under 120 words. Use short plain-text lines or simple dashes for lists — no markdown headings or tables.",
+      empty
+        ? "The user has almost no spending logged yet, so say that plainly and suggest logging a few expenses."
+        : "",
+      `Snapshot: ${snapshotForPrompt(snapshot)}`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const reply = await callGatewayText([{ role: "system", content: system }, ...data.messages]);
+    return { reply };
+  });
