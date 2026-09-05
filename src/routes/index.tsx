@@ -4,6 +4,7 @@ import { ArrowRight, Flame, PiggyBank, Plus, Sparkles, TrendingDown, TrendingUp 
 import { AppShell } from "@/components/AppShell";
 import { BudgetBar } from "@/components/BudgetBar";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { ReceiptScanner } from "@/components/ReceiptScanner";
 import { useSession } from "@/hooks/useSession";
 import { useBudgets, useCategories, usePoints, useProfile, useRecentExpenses } from "@/lib/data";
 import {
@@ -275,6 +276,8 @@ function Dashboard() {
           </p>
         </div>
       </section>
+
+      <ReceiptScanner />
 
       {/* Budget jars */}
       <section>

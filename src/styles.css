@@ -490,7 +490,7 @@
 }
 
 @utility sheet-in {
-  animation: sheet-in 260ms var(--ease-brand, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: sheet-in 260ms var(--ease-entrance) both;
 }
 
 @keyframes sheet-in {
