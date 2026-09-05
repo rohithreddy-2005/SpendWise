@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { getCoachBriefing, suggestBudgets } from "./ai-coach.functions";
-import type { BudgetSuggestion, CoachAction, CoachBriefing } from "./ai-coach.functions";
+import { chatWithCoach, getCoachBriefing, suggestBudgets } from "./ai-coach.functions";
+import type { BudgetSuggestion, ChatTurn, CoachAction, CoachBriefing } from "./ai-coach.functions";
 
 export type { BudgetSuggestion, CoachAction, CoachBriefing };
 export type BudgetGoal = "tighten" | "balanced" | "relaxed";
@@ -23,5 +23,14 @@ export function useBudgetSuggestions() {
   const fn = useServerFn(suggestBudgets);
   return useMutation({
     mutationFn: (goal: BudgetGoal) => fn({ data: { goal } }),
+  });
+}
+
+export type { ChatTurn } from "./ai-coach.functions";
+
+export function useCoachChat() {
+  const fn = useServerFn(chatWithCoach);
+  return useMutation({
+    mutationFn: (messages: ChatTurn[]) => fn({ data: { messages } }),
   });
 }
