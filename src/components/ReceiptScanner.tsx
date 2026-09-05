@@ -207,7 +207,7 @@ export function ReceiptScanner() {
                             : "border-border bg-background text-muted-foreground",
                         )}
                       >
-                        <CategoryIcon name={c.icon ?? c.name} className="size-4" />
+                        <CategoryIcon name={c.icon} className="size-4" />
                         {c.name}
                       </button>
                     ))}

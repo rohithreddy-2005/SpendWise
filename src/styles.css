@@ -469,3 +469,35 @@
     animation: none;
   }
 }
+
+@utility tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@utility input-line {
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 1rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+  padding: 0.5rem 0.875rem;
+  font-size: 0.95rem;
+  color: var(--color-foreground);
+}
+
+@utility input-line-focus {
+  outline: 2px solid var(--color-primary);
+}
+
+@utility sheet-in {
+  animation: sheet-in 260ms var(--ease-brand, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in { animation: none; }
+}
