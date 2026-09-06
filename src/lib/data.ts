@@ -247,16 +247,36 @@ export function useAddCategory(userId: string | undefined) {
   });
 }
 
-export function useAwardPoints(userId: string | undefined) {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: async (input: { points: number; reason: string; earned_on?: string }) => {
-      const { error } = await supabase.from("points_log").insert({ ...input, user_id: userId! });
+export type Gamification = {
+  points: number;
+  streak: number;
+  expense_count: number;
+  badges: { code: string; earned_on: string }[];
+};
+
+/**
+ * Points and badges are awarded server-side. This syncs streak/budget/badge
+ * rules for the signed-in user and returns the current standing.
+ */
+export function useGamification(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["gamification", userId],
+    enabled: !!userId,
+    staleTime: 30_000,
+    queryFn: async (): Promise<Gamification> => {
+      const { data, error } = await supabase.rpc("sync_gamification");
       if (error) throw error;
+      const g = (data ?? {}) as Partial<Gamification>;
+      return {
+        points: Number(g.points ?? 0),
+        streak: Number(g.streak ?? 0),
+        expense_count: Number(g.expense_count ?? 0),
+        badges: Array.isArray(g.badges) ? g.badges : [],
+      };
     },
-    onSuccess: () => invalidate(["points", "leaderboard"]),
   });
 }
+
 
 export function useUpdateProfile(userId: string | undefined) {
   const invalidate = useInvalidate();
