@@ -108,19 +108,42 @@ export const TONE_TEXT: Record<BudgetTone, string> = {
 
 /* ------------------------------- points --------------------------------- */
 
-export type Tier = { name: "Bronze" | "Silver" | "Gold"; next: number | null };
+export type TierName = "Bronze" | "Silver" | "Gold" | "Platinum" | "Diamond";
+export type Tier = { name: TierName; floor: number; next: number | null };
+
+export const TIERS: { name: TierName; floor: number }[] = [
+  { name: "Bronze", floor: 0 },
+  { name: "Silver", floor: 750 },
+  { name: "Gold", floor: 2000 },
+  { name: "Platinum", floor: 5000 },
+  { name: "Diamond", floor: 10000 },
+];
 
 export function tierFor(points: number): Tier {
-  if (points >= 2000) return { name: "Gold", next: null };
-  if (points >= 750) return { name: "Silver", next: 2000 };
-  return { name: "Bronze", next: 750 };
+  let index = 0;
+  for (let i = 0; i < TIERS.length; i += 1) {
+    if (points >= TIERS[i]!.floor) index = i;
+  }
+  const current = TIERS[index]!;
+  const upcoming = TIERS[index + 1];
+  return { name: current.name, floor: current.floor, next: upcoming ? upcoming.floor : null };
 }
 
-export const TIER_CLASS: Record<Tier["name"], string> = {
+/** 0–100 progress through the current tier. */
+export function tierProgress(points: number): number {
+  const t = tierFor(points);
+  if (t.next === null) return 100;
+  return Math.max(0, Math.min(100, ((points - t.floor) / (t.next - t.floor)) * 100));
+}
+
+export const TIER_CLASS: Record<TierName, string> = {
   Bronze: "bg-primary/12 text-primary",
   Silver: "bg-muted text-foreground",
   Gold: "bg-warn/20 text-warn",
+  Platinum: "bg-good/15 text-good",
+  Diamond: "bg-gold/20 text-gold",
 };
+
 
 /**
  * Points for staying under a category budget: reward is proportional to how

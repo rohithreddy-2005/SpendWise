@@ -7,7 +7,6 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { useSession } from "@/hooks/useSession";
 import {
   useAddExpense,
-  useAwardPoints,
   useBudgets,
   useCategories,
   useDeleteExpense,
@@ -54,7 +53,6 @@ function QuickAdd() {
   const { data: budgets = [] } = useBudgets(user?.id);
   const addExpense = useAddExpense(user?.id);
   const deleteExpense = useDeleteExpense();
-  const awardPoints = useAwardPoints(user?.id);
 
   const currency = profile?.currency ?? "USD";
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -133,10 +131,6 @@ function QuickAdd() {
       haptic([10, 30, 14]);
       setConfirmed(true);
 
-      const alreadyLoggedToday = expenses.some((e) => e.spent_on === toISODate(new Date()));
-      if (!alreadyLoggedToday && input.spent_on === toISODate(new Date())) {
-        awardPoints.mutate({ points: 10, reason: "Logged an expense today" });
-      }
 
       toast.success(`${formatMoney(input.amount, currency)} · ${category?.name ?? "Expense"}`, {
         description: "Saved. Tap undo within a few seconds to reverse it.",

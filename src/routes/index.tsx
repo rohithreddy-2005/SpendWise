@@ -3,11 +3,18 @@ import { useMemo } from "react";
 import { ArrowRight, Flame, PiggyBank, Plus, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import { AiChatPanel } from "@/components/AiChatPanel";
 import { AppShell } from "@/components/AppShell";
+import { BadgeShelf } from "@/components/BadgeShelf";
 import { BudgetBar } from "@/components/BudgetBar";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ReceiptScanner } from "@/components/ReceiptScanner";
 import { useSession } from "@/hooks/useSession";
-import { useBudgets, useCategories, usePoints, useProfile, useRecentExpenses } from "@/lib/data";
+import {
+  useBudgets,
+  useCategories,
+  useGamification,
+  useProfile,
+  useRecentExpenses,
+} from "@/lib/data";
 import {
   addMonths,
   budgetTone,
@@ -19,6 +26,8 @@ import {
   monthStart,
   pct,
   TIER_CLASS,
+  TIERS,
+  tierProgress,
   TONE_TEXT,
   tierFor,
   toISODate,
@@ -58,7 +67,7 @@ function Dashboard() {
   const { data: categories = [] } = useCategories();
   const { data: expenses = [] } = useRecentExpenses(user?.id);
   const { data: budgets = [] } = useBudgets(user?.id);
-  const { data: points = [] } = usePoints(user?.id);
+  const { data: game } = useGamification(user?.id);
 
   const currency = profile?.currency ?? "USD";
   const thisMonth = monthKey();
@@ -77,7 +86,7 @@ function Dashboard() {
 
     const limitTotal = budgets.reduce((s, b) => s + Number(b.limit_amount), 0);
     const streak = loggingStreak(expenses.map((e) => e.spent_on));
-    const totalPoints = points.reduce((s, p) => s + p.points, 0);
+    const totalPoints = 0;
 
     const rows = categories
       .map((c) => ({
@@ -124,9 +133,13 @@ function Dashboard() {
       warnCount,
       daysLeft: days - dayOfMonth,
     };
-  }, [expenses, budgets, categories, points, thisMonth, lastMonth]);
+  }, [expenses, budgets, categories, thisMonth, lastMonth]);
 
-  const tier = tierFor(stats.totalPoints);
+  const totalPoints = game?.points ?? stats.totalPoints;
+  const streak = game?.streak ?? stats.streak;
+  const tier = tierFor(totalPoints);
+  const tierPct = tierProgress(totalPoints);
+  const animatedPoints = useCountUp(totalPoints, 900);
   const animatedTotal = useCountUp(stats.total, 1000);
   const animatedSaved = useCountUp(stats.saved, 1000);
   const recent = stats.inMonth.slice(0, 6);
@@ -175,14 +188,14 @@ function Dashboard() {
               )}
             >
               <Sparkles className="size-3.5" strokeWidth={2} />
-              {stats.totalPoints} · {tier.name}
+              {Math.round(animatedPoints)} · {tier.name}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 font-mono text-[11px] text-muted-foreground shadow-jar">
               <Flame
-                className={cn("size-3.5", stats.streak > 0 && "flame-flicker text-warn")}
+                className={cn("size-3.5", streak > 0 && "flame-flicker text-warn")}
                 strokeWidth={2}
               />
-              {stats.streak}d
+              {streak}d
             </span>
           </div>
         </div>
@@ -276,6 +289,32 @@ function Dashboard() {
             {stats.inMonth.length} entr{stats.inMonth.length === 1 ? "y" : "ies"} this month
           </p>
         </div>
+      </section>
+
+      {/* Rewards: tier progress + achievements */}
+      <section className="space-y-3">
+        <SectionHead title="Rewards" href="/profile" action="Profile" />
+        <div className="panel rise-in px-4 py-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="label-meta text-muted-foreground">{tier.name} tier</span>
+            <span className="font-mono text-[11px] tabular-nums text-faint">
+              {tier.next === null
+                ? "Top tier reached"
+                : `${tier.next - totalPoints} pts to ${TIERS[TIERS.findIndex((t) => t.name === tier.name) + 1]?.name}`}
+            </span>
+          </div>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted inset-shadow-sm">
+            <div
+              className="liquid-fill h-full rounded-full bg-gold"
+              style={{ width: `${tierPct}%` }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Points are awarded automatically: 10 for logging a day, 50 at a 7-day streak, 200 at 30
+            days, 150 for finishing a month inside your limits.
+          </p>
+        </div>
+        <BadgeShelf earned={game?.badges ?? []} />
       </section>
 
       <AiChatPanel />

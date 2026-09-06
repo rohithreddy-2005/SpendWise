@@ -3,7 +3,7 @@ import { Camera, Check, Loader2, ScanLine, X } from "lucide-react";
 import { toast } from "sonner";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useSession } from "@/hooks/useSession";
-import { useAddExpense, useAwardPoints, useCategories, useProfile } from "@/lib/data";
+import { useAddExpense, useCategories, useProfile } from "@/lib/data";
 import { haptic } from "@/lib/motion";
 import { compressImage, useReceiptScan } from "@/lib/receipt";
 import { formatMoney, toISODate } from "@/lib/spendwise";
@@ -14,7 +14,6 @@ export function ReceiptScanner() {
   const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
   const addExpense = useAddExpense(user?.id);
-  const awardPoints = useAwardPoints(user?.id);
   const scan = useReceiptScan();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -80,7 +79,6 @@ export function ReceiptScanner() {
       });
       haptic([10, 30, 14]);
       setSaved(true);
-      awardPoints.mutate({ points: 12, reason: "Scanned a receipt" });
       toast.success(`${formatMoney(value, currency)} · ${merchant.trim() || "Receipt"}`, {
         description: "Saved from your receipt photo.",
       });
