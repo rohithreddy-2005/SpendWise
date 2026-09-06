@@ -60,7 +60,7 @@ export function BadgeShelf({ earned }: { earned: { code: string; earned_on: stri
                 className={cn(
                   "grid size-12 place-items-center rounded-2xl transition-colors",
                   on
-                    ? "bg-gold/15 text-gold shadow-jar ring-1 ring-gold/35 pop-in"
+                    ? "bg-gold/15 text-gold shadow-jar ring-1 ring-gold/35 check-pop"
                     : "bg-muted text-faint/70",
                 )}
                 style={on ? { animationDelay: `${i * 45}ms` } : undefined}
