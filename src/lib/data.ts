@@ -208,7 +208,7 @@ export function useAddExpense(userId: string | undefined) {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => invalidate(["expenses", "points"]),
+    onSuccess: () => invalidate(["expenses", "points", "gamification"]),
   });
 }
 
@@ -232,7 +232,7 @@ export function useUpsertBudget(userId: string | undefined) {
         .upsert({ ...input, user_id: userId! }, { onConflict: "user_id,category_id,month" });
       if (error) throw error;
     },
-    onSuccess: () => invalidate(["budgets"]),
+    onSuccess: () => invalidate(["budgets", "gamification"]),
   });
 }
 
