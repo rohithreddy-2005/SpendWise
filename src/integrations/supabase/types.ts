@@ -380,12 +380,40 @@ export type Database = {
         }
         Relationships: []
       }
+      user_badges: {
+        Row: {
+          code: string
+          created_at: string
+          earned_on: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          earned_on?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          earned_on?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       are_friends: { Args: { a: string; b: string }; Returns: boolean }
+      award_points: {
+        Args: { _on: string; _points: number; _reason: string; _user: string }
+        Returns: undefined
+      }
       can_view_detail: {
         Args: { owner: string; viewer: string }
         Returns: boolean
@@ -404,6 +432,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      grant_badge: {
+        Args: { _code: string; _user: string }
+        Returns: undefined
+      }
       is_blocked: { Args: { a: string; b: string }; Returns: boolean }
       is_group_member: { Args: { gid: string; uid: string }; Returns: boolean }
       search_people: {
@@ -418,6 +450,7 @@ export type Database = {
         }[]
       }
       set_username: { Args: { u: string }; Returns: string }
+      sync_gamification: { Args: never; Returns: Json }
       username_available: { Args: { u: string }; Returns: boolean }
     }
     Enums: {
