@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { useSession } from "@/hooks/useSession";
 import { normalizeUsername, USERNAME_RE } from "@/lib/social";
 
@@ -98,16 +97,24 @@ function AuthPage() {
 
   async function google() {
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error) {
+    try {
+      const redirectTo =
+        import.meta.env['VITE_AUTH_REDIRECT_URL'] ||
+        (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+        },
+      });
+
+      if (error) throw error;
+    } catch (err) {
       setBusy(false);
-      toast.error("Google sign-in didn't complete");
-      return;
+      const message = err instanceof Error ? err.message : "Google sign-in didn't complete";
+      toast.error(message);
     }
-    if (result.redirected) return;
-    navigate({ to: "/", replace: true });
   }
 
   return (
