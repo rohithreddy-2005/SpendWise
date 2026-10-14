@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { callAI } from "@/lib/ai.server";
 
 export type ScannedItem = {
   description: string;
@@ -17,7 +18,7 @@ export type ScanResult = {
   message: string | null;
 };
 
-function extractJson(text: string): any {
+function extractJson<T = Record<string, unknown>>(text: string): T {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   const raw = (fenced ? fenced[1] : text) ?? text;
   const objStart = raw.indexOf("{");
@@ -26,7 +27,7 @@ function extractJson(text: string): any {
   const start = useArray ? arrStart : objStart;
   const end = useArray ? raw.lastIndexOf("]") : raw.lastIndexOf("}");
   if (start === -1 || end === -1) throw new Error("Couldn't read this image, try again or enter manually.");
-  return JSON.parse(raw.slice(start, end + 1));
+  return JSON.parse(raw.slice(start, end + 1)) as T;
 }
 
 function today() {
@@ -42,9 +43,6 @@ export const scanExpenses = createServerFn({ method: "POST" })
     return { image };
   })
   .handler(async ({ data, context }): Promise<ScanResult> => {
-    const key = process.env["LOVABLE_API_KEY"];
-    if (!key) throw new Error("Scanning is not configured for this app yet.");
-
     const [{ data: categories }, { data: profile }] = await Promise.all([
       context.supabase.from("categories").select("id,name,kind"),
       context.supabase.from("profiles").select("currency").eq("id", context.userId).maybeSingle(),
@@ -52,48 +50,61 @@ export const scanExpenses = createServerFn({ method: "POST" })
     const list = (categories ?? []) as Array<{ id: string; name: string; kind: string }>;
     const currency = (profile?.currency as string) ?? "USD";
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Lovable-API-Key": key,
-        "X-Lovable-AIG-SDK": "fetch",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-3.7-flash",
-        messages: [
-          {
-            role: "system",
-            content:
-              'You extract expenses from images: printed receipts, payment-app or online-order screenshots, and handwritten expense lists. Respond with ONLY valid JSON, no preamble and no markdown fences. Shape: {"items":[{"description":string,"amount":number,"currency":string,"date":"YYYY-MM-DD","category_id":string|"unclear","reason":string|null}],"message":string|null}. Rules: every distinct expense line is its own item — never merge them; a handwritten list like "Coffee 150, Uber 340" is two items. For a single-purchase receipt with many products, return one item for the receipt total unless the note clearly lists separate expenses. amount is a plain number, no symbols or separators. Use category_id from the supplied list only; if the match is uncertain or nothing fits, use "unclear" and give a short reason such as "handwriting illegible" or "no matching category". Never invent expenses: if the image is blurry, cropped or unreadable set items to [] and message to "Couldn\'t read this image, try again or enter manually."; if it contains no expense content at all set items to [] and message to "No expenses found in this image."',
-          },
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: `Today is ${today()}. Default currency: ${currency}. Categories: ${JSON.stringify(
-                  list.map((c) => ({ id: c.id, name: c.name, type: c.kind })),
-                )}. Extract every expense.`,
-              },
-              { type: "image_url", image_url: { url: data.image } },
-            ],
-          },
-        ],
-        response_format: { type: "json_object" },
-      }),
+    const aiRes = await callAI({
+      messages: [
+        {
+          role: "system",
+          content:
+            'You extract expenses from images: printed receipts, payment-app or online-order screenshots, and handwritten expense lists. Respond with ONLY valid JSON, no preamble and no markdown fences. Shape: {"items":[{"description":string,"amount":number,"currency":string,"date":"YYYY-MM-DD","category_id":string|"unclear","reason":string|null}],"message":string|null}. Rules: every distinct expense line is its own item — never merge them; a handwritten list like "Coffee 150, Uber 340" is two items. For a single-purchase receipt with many products, return one item for the receipt total unless the note clearly lists separate expenses. amount is a plain number, no symbols or separators. Use category_id from the supplied list only; if the match is uncertain or nothing fits, use "unclear" and give a short reason such as "handwriting illegible" or "no matching category". Never invent expenses: if the image is blurry, cropped or unreadable set items to [] and message to "Couldn\'t read this image, try again or enter manually."; if it contains no expense content at all set items to [] and message to "No expenses found in this image."',
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `Today is ${today()}. Default currency: ${currency}. Categories: ${JSON.stringify(
+                list.map((c) => ({ id: c.id, name: c.name, type: c.kind })),
+              )}. Extract every expense.`,
+            },
+            { type: "image_url", image_url: { url: data.image } },
+          ],
+        },
+      ],
+      json: true,
     });
 
-    if (!res.ok) {
-      const body = await res.text();
-      if (res.status === 429) throw new Error("The scanner is busy right now — try again in a minute.");
-      if (res.status === 402) throw new Error("AI credits are exhausted. Add credits to keep scanning.");
-      throw new Error(`Scanner unavailable [${res.status}]: ${body.slice(0, 200)}`);
+    if (!aiRes.configured) {
+      return {
+        items: [],
+        currency,
+        message: "AI expense scanning is coming soon! Please enter expenses manually.",
+      };
     }
 
-    const json = (await res.json()) as any;
-    const parsed = extractJson(json?.choices?.[0]?.message?.content ?? "");
-    const rawItems: any[] = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.items) ? parsed.items : [];
+    const parsed = extractJson<{
+      items?: Array<{
+        description?: string;
+        amount?: number | string;
+        currency?: string;
+        date?: string;
+        category_id?: string;
+        reason?: string;
+      }>;
+      message?: string | null;
+    }>(aiRes.text);
+
+    const rawItems = Array.isArray(parsed)
+      ? (parsed as Array<{
+          description?: string;
+          amount?: number | string;
+          currency?: string;
+          date?: string;
+          category_id?: string;
+          reason?: string;
+        }>)
+      : Array.isArray(parsed?.items)
+        ? parsed.items
+        : [];
 
     const items: ScannedItem[] = rawItems
       .map((it): ScannedItem | null => {
@@ -101,7 +112,7 @@ export const scanExpenses = createServerFn({ method: "POST" })
         const amount = Number.isFinite(amountRaw) && amountRaw > 0 ? Math.round(amountRaw * 100) / 100 : 0;
         const catId =
           typeof it?.category_id === "string" && list.some((c) => c.id === it.category_id)
-            ? (it.category_id as string)
+            ? it.category_id
             : null;
         const date =
           typeof it?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(it.date) ? it.date : today();

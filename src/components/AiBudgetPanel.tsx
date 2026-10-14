@@ -81,7 +81,14 @@ export function AiBudgetPanel({
       {result ? (
         <div className="rise-in mt-4 space-y-3">
           {result.note ? (
-            <p className="text-sm leading-relaxed text-muted-foreground">{result.note}</p>
+            <div
+              className={cn(
+                "text-sm leading-relaxed text-muted-foreground",
+                suggestions.length === 0 && "rounded-2xl border border-primary/20 bg-primary/8 p-3 text-xs",
+              )}
+            >
+              {result.note}
+            </div>
           ) : null}
 
           {suggestions.length > 0 ? (

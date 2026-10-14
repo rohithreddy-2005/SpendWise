@@ -52,7 +52,11 @@ export function ReceiptScanner() {
       setCategoryId(result.category_id);
       setSpentOn(result.spent_on ?? toISODate(new Date()));
       haptic([8, 24, 10]);
-      if (!result.amount) {
+      if (result.note && result.confidence === "low" && !result.amount) {
+        toast.info("AI receipt scanning is coming soon", {
+          description: "Please enter your receipt details manually.",
+        });
+      } else if (!result.amount) {
         toast("Couldn't read the total", { description: "Type the amount and save." });
       }
     } catch (err) {
@@ -163,6 +167,11 @@ export function ReceiptScanner() {
               </div>
             ) : (
               <div className="space-y-4">
+                {scan.data?.note && scan.data?.confidence === "low" ? (
+                  <div className="rounded-2xl border border-primary/20 bg-primary/8 p-3 text-xs text-muted-foreground">
+                    {scan.data.note}
+                  </div>
+                ) : null}
                 <Field label="Store">
                   <input
                     value={merchant}

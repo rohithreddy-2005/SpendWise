@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { callAI } from "@/lib/ai.server";
 
 export type ReceiptScan = {
   merchant: string | null;
@@ -11,13 +12,13 @@ export type ReceiptScan = {
   confidence: "high" | "medium" | "low";
 };
 
-function extractJson(text: string): any {
+function extractJson<T = Record<string, unknown>>(text: string): T {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   const raw = (fenced ? fenced[1] : text) ?? text;
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
   if (start === -1 || end === -1) throw new Error("The scanner could not read that photo.");
-  return JSON.parse(raw.slice(start, end + 1));
+  return JSON.parse(raw.slice(start, end + 1)) as T;
 }
 
 function today() {
@@ -33,55 +34,52 @@ export const scanReceipt = createServerFn({ method: "POST" })
     return { image };
   })
   .handler(async ({ data, context }): Promise<ReceiptScan> => {
-    const key = process.env["LOVABLE_API_KEY"];
-    if (!key) throw new Error("Receipt scanning is not configured for this app yet.");
-
     const { data: categories } = await context.supabase.from("categories").select("id,name,kind");
     const list = (categories ?? []) as Array<{ id: string; name: string; kind: string }>;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Lovable-API-Key": key,
-        "X-Lovable-AIG-SDK": "fetch",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-3.7-flash",
-        messages: [
-          {
-            role: "system",
-            content:
-              "You read photos of receipts and return strict JSON only. Keys: merchant (store name, string or null), amount (the final grand total actually paid, number or null), spent_on (YYYY-MM-DD from the receipt, or null if unreadable), category_id (must be one id from the provided list, or null), note (short line like '3 items, card' or null), confidence ('high' | 'medium' | 'low'). Never invent a total: if the total is unreadable, use null. Amount must be a plain number without currency symbols or thousands separators.",
-          },
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: `Today is ${today()}. Available categories: ${JSON.stringify(
-                  list.map((c) => ({ id: c.id, name: c.name, type: c.kind })),
-                )}. Extract the receipt details as JSON.`,
-              },
-              { type: "image_url", image_url: { url: data.image } },
-            ],
-          },
-        ],
-        response_format: { type: "json_object" },
-      }),
+    const aiRes = await callAI({
+      messages: [
+        {
+          role: "system",
+          content:
+            "You read photos of receipts and return strict JSON only. Keys: merchant (store name, string or null), amount (the final grand total actually paid, number or null), spent_on (YYYY-MM-DD from the receipt, or null if unreadable), category_id (must be one id from the provided list, or null), note (short line like '3 items, card' or null), confidence ('high' | 'medium' | 'low'). Never invent a total: if the total is unreadable, use null. Amount must be a plain number without currency symbols or thousands separators.",
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `Today is ${today()}. Available categories: ${JSON.stringify(
+                list.map((c) => ({ id: c.id, name: c.name, type: c.kind })),
+              )}. Extract the receipt details as JSON.`,
+            },
+            { type: "image_url", image_url: { url: data.image } },
+          ],
+        },
+      ],
+      json: true,
     });
 
-    if (!res.ok) {
-      const body = await res.text();
-      if (res.status === 429)
-        throw new Error("The scanner is busy right now — try again in a minute.");
-      if (res.status === 402)
-        throw new Error("AI credits are exhausted. Add credits to keep scanning receipts.");
-      throw new Error(`Scanner unavailable [${res.status}]: ${body.slice(0, 200)}`);
+    if (!aiRes.configured) {
+      return {
+        merchant: null,
+        amount: null,
+        spent_on: today(),
+        category_id: null,
+        category: null,
+        note: "AI receipt scanning is coming soon! Please enter the details manually.",
+        confidence: "low",
+      };
     }
 
-    const json = (await res.json()) as any;
-    const parsed = extractJson(json?.choices?.[0]?.message?.content ?? "");
+    const parsed = extractJson<{
+      merchant?: string | null;
+      amount?: number | string | null;
+      spent_on?: string | null;
+      category_id?: string | null;
+      note?: string | null;
+      confidence?: "high" | "medium" | "low";
+    }>(aiRes.text);
 
     const amountRaw = Number(String(parsed.amount ?? "").replace(/[^0-9.]/g, ""));
     const amount = Number.isFinite(amountRaw) && amountRaw > 0 ? Math.round(amountRaw * 100) / 100 : null;

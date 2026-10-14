@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Database } from "@/integrations/supabase/types";
+import { callAI } from "@/lib/ai.server";
 
 /* ------------------------------- types ---------------------------------- */
 
@@ -53,7 +56,10 @@ function monthStartOffset(offset: number) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
 }
 
-async function buildSnapshot(supabase: any, userId: string): Promise<Snapshot> {
+async function buildSnapshot(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<Snapshot> {
   const start = iso(monthStartOffset(-2));
   const thisStart = iso(monthStartOffset(0));
   const lastStart = iso(monthStartOffset(-1));
@@ -104,58 +110,24 @@ async function buildSnapshot(supabase: any, userId: string): Promise<Snapshot> {
 
   const now = new Date();
   return {
-    currency: (profile as any)?.currency ?? "USD",
+    currency: profile?.currency ?? "USD",
     monthKey: month,
     dayOfMonth: now.getUTCDate(),
     daysInMonth: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate(),
     totalThisMonth: stats.reduce((s, c) => s + c.thisMonth, 0),
     totalLastMonth: stats.reduce((s, c) => s + c.lastMonth, 0),
-    income: Number((profile as any)?.monthly_income ?? 0) || 0,
+    income: Number(profile?.monthly_income ?? 0) || 0,
     categories: stats,
   };
 }
 
-function extractJson(text: string): any {
+function extractJson<T = Record<string, unknown>>(text: string): T {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   const raw = (fenced ? fenced[1] : text) ?? text;
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
   if (start === -1 || end === -1) throw new Error("Coach returned no JSON");
-  return JSON.parse(raw.slice(start, end + 1));
-}
-
-async function callGateway(system: string, user: string) {
-  const key = process.env["LOVABLE_API_KEY"];
-  if (!key) throw new Error("AI is not configured for this app yet.");
-
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Lovable-API-Key": key,
-      "X-Lovable-AIG-SDK": "fetch",
-    },
-    body: JSON.stringify({
-      model: "google/gemini-3.7-flash",
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-      response_format: { type: "json_object" },
-    }),
-  });
-
-  if (!res.ok) {
-    const body = await res.text();
-    if (res.status === 429) throw new Error("The coach is busy right now — try again in a minute.");
-    if (res.status === 402)
-      throw new Error("AI credits are exhausted. Add credits to keep using the coach.");
-    throw new Error(`Coach unavailable [${res.status}]: ${body.slice(0, 300)}`);
-  }
-
-  const json = (await res.json()) as any;
-  const text: string = json?.choices?.[0]?.message?.content ?? "";
-  return extractJson(text);
+  return JSON.parse(raw.slice(start, end + 1)) as T;
 }
 
 function money(n: number) {
@@ -218,7 +190,32 @@ export const getCoachBriefing = createServerFn({ method: "POST" })
       ? `Snapshot:\n${snapshotForPrompt(snapshot)}\n\nThe user asks: "${data.question}". Answer it directly in the summary, and let observations/actions support that answer.`
       : `Snapshot:\n${snapshotForPrompt(snapshot)}\n\nGive this month's coaching briefing.`;
 
-    const out = await callGateway(system, user);
+    const aiRes = await callAI({
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      json: true,
+    });
+
+    if (!aiRes.configured) {
+      return {
+        headline: "AI Coach coming soon",
+        summary:
+          "AI features are not configured yet. Set up your AI provider to enable personalized spending briefings and insights.",
+        observations: [],
+        actions: [],
+        snapshotEmpty: false,
+      };
+    }
+
+    const out = extractJson<{
+      headline?: string;
+      summary?: string;
+      observations?: string[];
+      actions?: Array<{ label?: string; detail?: string }>;
+    }>(aiRes.text);
+
     return {
       headline: String(out.headline ?? "Your month so far"),
       summary: String(out.summary ?? ""),
@@ -226,8 +223,8 @@ export const getCoachBriefing = createServerFn({ method: "POST" })
       actions: Array.isArray(out.actions)
         ? out.actions
             .slice(0, 3)
-            .map((a: any) => ({ label: String(a?.label ?? ""), detail: String(a?.detail ?? "") }))
-            .filter((a: CoachAction) => a.label)
+            .map((a) => ({ label: String(a?.label ?? ""), detail: String(a?.detail ?? "") }))
+            .filter((a: CoachAction) => Boolean(a.label))
         : [],
       snapshotEmpty: false,
     };
@@ -264,14 +261,34 @@ export const suggestBudgets = createServerFn({ method: "POST" })
         'Respond with JSON only: {"note": string (under 30 words), "suggestions": [{"category_id": string, "suggested": number, "rationale": string (under 20 words)}]}',
       ].join(" ");
 
-      const out = await callGateway(
-        system,
-        `Goal: ${data.goal}\nSnapshot:\n${snapshotForPrompt(snapshot)}`,
-      );
+      const aiRes = await callAI({
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: `Goal: ${data.goal}\nSnapshot:\n${snapshotForPrompt(snapshot)}` },
+        ],
+        json: true,
+      });
+
+      if (!aiRes.configured) {
+        return {
+          suggestions: [],
+          note: "AI budget suggestions are coming soon. Set up your AI provider to automatically suggest budgets based on your spending habits.",
+          currency: snapshot.currency,
+        };
+      }
+
+      const out = extractJson<{
+        note?: string;
+        suggestions?: Array<{
+          category_id?: string;
+          suggested?: number;
+          rationale?: string;
+        }>;
+      }>(aiRes.text);
 
       const byId = new Map(snapshot.categories.map((c) => [c.id, c]));
       const suggestions: BudgetSuggestion[] = (Array.isArray(out.suggestions) ? out.suggestions : [])
-        .map((s: any) => {
+        .map((s) => {
           const cat = byId.get(String(s?.category_id));
           const amount = Number(s?.suggested);
           if (!cat || !Number.isFinite(amount) || amount <= 0) return null;
@@ -284,7 +301,7 @@ export const suggestBudgets = createServerFn({ method: "POST" })
             rationale: String(s?.rationale ?? ""),
           };
         })
-        .filter(Boolean) as BudgetSuggestion[];
+        .filter((x): x is BudgetSuggestion => x !== null);
 
       return {
         suggestions,
@@ -297,34 +314,6 @@ export const suggestBudgets = createServerFn({ method: "POST" })
 /* ------------------------------ chat ------------------------------------- */
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
-
-async function callGatewayText(messages: { role: string; content: string }[]) {
-  const key = process.env["LOVABLE_API_KEY"];
-  if (!key) throw new Error("AI is not configured for this app yet.");
-
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Lovable-API-Key": key,
-      "X-Lovable-AIG-SDK": "fetch",
-    },
-    body: JSON.stringify({ model: "google/gemini-3.7-flash", messages }),
-  });
-
-  if (!res.ok) {
-    const body = await res.text();
-    if (res.status === 429) throw new Error("The coach is busy right now — try again in a minute.");
-    if (res.status === 402)
-      throw new Error("AI credits are exhausted. Add credits to keep using the coach.");
-    throw new Error(`Coach unavailable [${res.status}]: ${body.slice(0, 200)}`);
-  }
-
-  const json = (await res.json()) as any;
-  const text: string = json?.choices?.[0]?.message?.content ?? "";
-  if (!text.trim()) throw new Error("The coach had nothing to say — try asking again.");
-  return text.trim();
-}
 
 export const chatWithCoach = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -355,6 +344,21 @@ export const chatWithCoach = createServerFn({ method: "POST" })
       .filter(Boolean)
       .join(" ");
 
-    const reply = await callGatewayText([{ role: "system", content: system }, ...data.messages]);
+    const aiRes = await callAI({
+      messages: [{ role: "system", content: system }, ...data.messages],
+    });
+
+    if (!aiRes.configured) {
+      return {
+        reply: "AI chat is coming soon! An AI provider has not been configured yet.",
+      };
+    }
+
+    const reply = aiRes.text.trim();
+    if (!reply) {
+      return {
+        reply: "The coach had nothing to say — try asking again.",
+      };
+    }
     return { reply };
   });
