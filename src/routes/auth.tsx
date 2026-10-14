@@ -5,6 +5,16 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/useSession";
 import { normalizeUsername, USERNAME_RE } from "@/lib/social";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -39,13 +49,28 @@ const schema = z.object({
 function AuthPage() {
   const navigate = useNavigate();
   const { session, loading } = useSession();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const isGuest = Boolean(session?.user?.is_anonymous);
+
+  const [mode, setMode] = useState<"signin" | "signup">(isGuest ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
+  const [emailSent, setEmailSent] = useState<string | null>(null);
 
+  // Dialog state for guest session replacement warning
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [pendingAction, setPendingAction] = useState<(() => Promise<void>) | null>(null);
+
+  // Auto-switch to signup if user is a guest landing on auth page
+  useEffect(() => {
+    if (isGuest && mode !== "signup" && !emailSent) {
+      setMode("signup");
+    }
+  }, [isGuest]);
+
+  // Non-anonymous users should not stay on the auth screen
   useEffect(() => {
     if (!loading && session && !session.user.is_anonymous) {
       navigate({ to: "/", replace: true });
@@ -68,6 +93,79 @@ function AuthPage() {
     }
   }
 
+  function handleGoogleClick() {
+    if (isGuest && mode === "signup") {
+      // Upgrade guest with Google OAuth link
+      upgradeWithGoogle();
+    } else if (isGuest && mode === "signin") {
+      // Signing in to an existing account replaces guest session
+      setPendingAction(() => () => performGoogleSignIn());
+      setShowConfirmDialog(true);
+    } else {
+      performGoogleSignIn();
+    }
+  }
+
+  async function upgradeWithGoogle() {
+    setBusy(true);
+    try {
+      const redirectTo =
+        import.meta.env["VITE_AUTH_REDIRECT_URL"] ||
+        (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
+
+      const { error } = await supabase.auth.linkIdentity({
+        provider: "google",
+        options: { redirectTo },
+      });
+
+      if (error) throw error;
+    } catch (err) {
+      setBusy(false);
+      const message = err instanceof Error ? err.message : "Could not connect Google account";
+      toast.error(message);
+    }
+  }
+
+  async function performGoogleSignIn() {
+    setBusy(true);
+    try {
+      const redirectTo =
+        import.meta.env["VITE_AUTH_REDIRECT_URL"] ||
+        (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
+      });
+
+      if (error) throw error;
+    } catch (err) {
+      setBusy(false);
+      const message = err instanceof Error ? err.message : "Google sign-in didn't complete";
+      toast.error(message);
+    }
+  }
+
+  async function performPasswordSignIn(emailInput: string, passwordInput: string) {
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: emailInput,
+        password: passwordInput,
+      });
+      if (error) throw error;
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("spendwise_signed_out");
+      }
+      navigate({ to: "/", replace: true });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Invalid email or password";
+      toast.error(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const parsed = schema.safeParse({
@@ -81,9 +179,49 @@ function AuthPage() {
       return;
     }
 
+    if (mode === "signin") {
+      if (isGuest) {
+        // Warn guest about data replacement before logging in
+        setPendingAction(() => () => performPasswordSignIn(parsed.data.email, parsed.data.password));
+        setShowConfirmDialog(true);
+        return;
+      }
+      await performPasswordSignIn(parsed.data.email, parsed.data.password);
+      return;
+    }
+
+    // mode === "signup"
     setBusy(true);
     try {
-      if (mode === "signup") {
+      if (isGuest) {
+        // Upgrade current guest session
+        const { data, error } = await supabase.auth.updateUser({
+          email: parsed.data.email,
+          password: parsed.data.password,
+          data: {
+            ...(parsed.data.displayName ? { display_name: parsed.data.displayName } : {}),
+            ...(parsed.data.username ? { username: parsed.data.username } : {}),
+          },
+        });
+        if (error) throw error;
+
+        // Check if user is now non-anonymous or waiting for email confirmation
+        if (data.user?.is_anonymous === false) {
+          if (parsed.data.username) {
+            try {
+              await supabase.rpc("set_username", { u: parsed.data.username });
+            } catch {
+              // Non-critical if username claiming fails or is deferred
+            }
+          }
+          toast.success("Account created — all your guest expenses have been saved!");
+          navigate({ to: "/", replace: true });
+        } else {
+          setEmailSent(parsed.data.email);
+          toast.info("Check your email to confirm and complete your account setup!");
+        }
+      } else {
+        // Brand-new registration
         const { error } = await supabase.auth.signUp({
           email: parsed.data.email,
           password: parsed.data.password,
@@ -97,41 +235,13 @@ function AuthPage() {
         });
         if (error) throw error;
         toast.success("Account created — welcome to SpendWise");
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: parsed.data.email,
-          password: parsed.data.password,
-        });
-        if (error) throw error;
+        navigate({ to: "/", replace: true });
       }
-      navigate({ to: "/", replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
       toast.error(message);
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function google() {
-    setBusy(true);
-    try {
-      const redirectTo =
-        import.meta.env['VITE_AUTH_REDIRECT_URL'] ||
-        (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
-
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo,
-        },
-      });
-
-      if (error) throw error;
-    } catch (err) {
-      setBusy(false);
-      const message = err instanceof Error ? err.message : "Google sign-in didn't complete";
-      toast.error(message);
     }
   }
 
@@ -155,108 +265,208 @@ function AuthPage() {
 
       <div className="flex items-center justify-center px-6 py-14">
         <div className="w-full max-w-sm">
-          <div className="lg:hidden">
+          <div className="flex items-center justify-between lg:hidden">
             <span className="font-display text-2xl font-semibold">SpendWise</span>
-          </div>
-
-          {session?.user.is_anonymous ? (
-            <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/10 p-3.5 text-xs text-muted-foreground">
-              <span className="font-semibold text-foreground">Guest session active:</span> Create an account or sign in to save your expenses permanently.
-            </div>
-          ) : null}
-
-          <h2 className="mt-6 font-display text-[28px] font-semibold lg:mt-0">
-            {mode === "signin" ? "Welcome back" : "Create your account"}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {mode === "signin"
-              ? "Pick up where your budgets left off."
-              : "Start with the ten default categories — customise later."}
-          </p>
-
-          <button
-            onClick={google}
-            disabled={busy}
-            className="mt-7 flex w-full items-center justify-center gap-2.5 rounded-xl border border-border bg-elevated px-4 py-3 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-60"
-          >
-            <GoogleMark />
-            Continue with Google
-          </button>
-
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-border" />
-            <span className="label-meta text-faint">or</span>
-            <div className="h-px flex-1 bg-border" />
-          </div>
-
-          <form onSubmit={submit} className="space-y-3">
-            {mode === "signup" ? (
-              <Field
-                label="Display name"
-                value={displayName}
-                onChange={setDisplayName}
-                placeholder="Maya"
-                autoComplete="name"
-              />
-            ) : null}
-            {mode === "signup" ? (
-              <Field
-                label="Username"
-                value={username}
-                onChange={(v) => setUsername(normalizeUsername(v))}
-                placeholder="money_ninja"
-                autoComplete="username"
-              />
-            ) : null}
-            <Field
-              label="Email"
-              type="email"
-              value={email}
-              onChange={setEmail}
-              placeholder="you@example.com"
-              autoComplete="email"
-            />
-            <Field
-              label="Password"
-              type="password"
-              value={password}
-              onChange={setPassword}
-              placeholder="At least 8 characters"
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary/90 active:translate-y-px disabled:opacity-60"
-            >
-              {mode === "signin" ? "Sign in" : "Create account"}
-            </button>
-          </form>
-
-          <p className="mt-5 text-center text-sm text-muted-foreground">
-            {mode === "signin" ? "New here?" : "Already have an account?"}{" "}
-            <button
-              className="font-medium text-primary underline-offset-4 hover:underline"
-              onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-            >
-              {mode === "signin" ? "Create an account" : "Sign in"}
-            </button>
-          </p>
-
-          {!session ? (
-            <div className="mt-6 border-t border-border pt-4">
+            {isGuest ? (
               <button
                 type="button"
-                onClick={continueAsGuest}
-                disabled={busy}
-                className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-60"
+                onClick={() => navigate({ to: "/" })}
+                className="text-xs font-medium text-primary hover:underline"
               >
-                Continue as guest
+                Back to dashboard →
               </button>
+            ) : null}
+          </div>
+
+          {isGuest && !emailSent ? (
+            <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/10 p-4 text-xs text-muted-foreground">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-foreground">Guest session active</p>
+                  <p className="mt-0.5">
+                    Create an account to keep your logged expenses permanently and unlock friends & leaderboards.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate({ to: "/" })}
+                  className="hidden shrink-0 text-xs font-medium text-primary hover:underline lg:block"
+                >
+                  Dashboard →
+                </button>
+              </div>
             </div>
           ) : null}
+
+          {emailSent ? (
+            <div className="mt-6 space-y-4 rounded-2xl border border-border bg-card p-6 text-center">
+              <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <svg className="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-semibold text-foreground">Check your email</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  We sent a confirmation link to <span className="font-medium text-foreground">{emailSent}</span>. Click the link to finalize your account and save all your data.
+                </p>
+              </div>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => navigate({ to: "/" })}
+                  className="w-full rounded-xl bg-primary px-4 py-2.5 text-xs font-medium text-primary-foreground transition hover:bg-primary/90"
+                >
+                  Return to Dashboard as Guest
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEmailSent(null)}
+                  className="mt-2 text-xs text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  Use a different email
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h2 className="mt-6 font-display text-[28px] font-semibold lg:mt-0">
+                {isGuest && mode === "signup"
+                  ? "Save your account"
+                  : mode === "signin"
+                  ? "Welcome back"
+                  : "Create your account"}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {isGuest && mode === "signup"
+                  ? "Keep all your logged expenses and unlock social features."
+                  : mode === "signin"
+                  ? "Pick up where your budgets left off."
+                  : "Start with the ten default categories — customise later."}
+              </p>
+
+              <button
+                type="button"
+                onClick={handleGoogleClick}
+                disabled={busy}
+                className="mt-7 flex w-full items-center justify-center gap-2.5 rounded-xl border border-border bg-elevated px-4 py-3 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-60"
+              >
+                <GoogleMark />
+                {isGuest && mode === "signup" ? "Save account with Google" : "Continue with Google"}
+              </button>
+
+              <div className="my-6 flex items-center gap-3">
+                <div className="h-px flex-1 bg-border" />
+                <span className="label-meta text-faint">or</span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
+
+              <form onSubmit={submit} className="space-y-3">
+                {mode === "signup" ? (
+                  <Field
+                    label="Display name"
+                    value={displayName}
+                    onChange={setDisplayName}
+                    placeholder="Maya"
+                    autoComplete="name"
+                  />
+                ) : null}
+                {mode === "signup" ? (
+                  <Field
+                    label="Username"
+                    value={username}
+                    onChange={(v) => setUsername(normalizeUsername(v))}
+                    placeholder="money_ninja"
+                    autoComplete="username"
+                  />
+                ) : null}
+                <Field
+                  label="Email"
+                  type="email"
+                  value={email}
+                  onChange={setEmail}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                />
+                <Field
+                  label="Password"
+                  type="password"
+                  value={password}
+                  onChange={setPassword}
+                  placeholder="At least 8 characters"
+                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                />
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary/90 active:translate-y-px disabled:opacity-60"
+                >
+                  {isGuest && mode === "signup"
+                    ? "Create account & save data"
+                    : mode === "signin"
+                    ? "Sign in"
+                    : "Create account"}
+                </button>
+              </form>
+
+              <p className="mt-5 text-center text-sm text-muted-foreground">
+                {mode === "signin" ? "New here or have a guest session?" : "Already have an account?"}{" "}
+                <button
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                  onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+                >
+                  {mode === "signin"
+                    ? isGuest
+                      ? "Save guest account"
+                      : "Create an account"
+                    : "Sign in"}
+                </button>
+              </p>
+
+              {!session ? (
+                <div className="mt-6 border-t border-border pt-4">
+                  <button
+                    type="button"
+                    onClick={continueAsGuest}
+                    disabled={busy}
+                    className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-60"
+                  >
+                    Continue as guest
+                  </button>
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
       </div>
+
+      {/* Confirmation modal when guest attempts to sign in to an existing account */}
+      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace guest data?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Signing in to an existing account will end your guest session. Any expenses and budgets logged as a guest in this browser will not be transferred to that account.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setPendingAction(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                const action = pendingAction;
+                setPendingAction(null);
+                setShowConfirmDialog(false);
+                if (action) {
+                  await action();
+                }
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Yes, sign in
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
