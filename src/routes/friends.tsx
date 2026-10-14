@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Ban, Check, Crown, HandHeart, Search, Trophy, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -35,6 +35,40 @@ export const Route = createFileRoute("/friends")({
 });
 
 function Friends() {
+  const { isGuest } = useSession();
+
+  if (isGuest) {
+    return (
+      <div className="space-y-6">
+        <PageTitle
+          title="Friends"
+          subtitle="Compare savings, send cheers, and climb the leaderboard."
+        />
+        <div className="rise-in flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center shadow-sm">
+          <div className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Trophy className="size-7" />
+          </div>
+          <h2 className="mt-4 font-display text-xl font-semibold text-foreground">
+            Friends & Leaderboard are locked for guests
+          </h2>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+            Create an account to add friends, send cheers, share budgets, and join the savings leaderboard.
+          </p>
+          <Link
+            to="/auth"
+            className="press mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
+          >
+            Create an account
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return <FriendsContent />;
+}
+
+function FriendsContent() {
   const { user } = useSession();
   const { data: friends = [] } = useFriends(user?.id);
   const [period, setPeriod] = useState<"weekly" | "monthly">("weekly");

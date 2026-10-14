@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
-import { ArrowRight, Flame, PiggyBank, Plus, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowRight, Flame, PiggyBank, Plus, Sparkles, TrendingDown, TrendingUp, X } from "lucide-react";
 import { AiChatPanel } from "@/components/AiChatPanel";
 import { AppShell } from "@/components/AppShell";
 import { BadgeShelf } from "@/components/BadgeShelf";
@@ -62,12 +62,29 @@ export const Route = createFileRoute("/")({
 });
 
 function Dashboard() {
-  const { user } = useSession();
+  const { user, isGuest } = useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
   const { data: expenses = [] } = useRecentExpenses(user?.id);
   const { data: budgets = [] } = useBudgets(user?.id);
   const { data: game } = useGamification(user?.id);
+
+  const [bannerDismissed, setBannerDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const dismissedAt = localStorage.getItem("spendwise_guest_banner_dismissed");
+    if (!dismissedAt) return false;
+    const elapsed = Date.now() - Number(dismissedAt);
+    return elapsed < 3 * 24 * 60 * 60 * 1000; // 3 days in ms
+  });
+
+  function dismissBanner() {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("spendwise_guest_banner_dismissed", Date.now().toString());
+    }
+    setBannerDismissed(true);
+  }
+
+  const showGuestBanner = Boolean(isGuest && expenses.length >= 3 && !bannerDismissed);
 
   const currency = profile?.currency ?? "USD";
   const thisMonth = monthKey();
@@ -148,6 +165,39 @@ function Dashboard() {
 
   return (
     <div className="space-y-7 pb-24 lg:pb-8">
+      {/* Guest save data banner */}
+      {showGuestBanner ? (
+        <div className="rise-in flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-sm">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-primary">
+              <Sparkles className="size-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">Save your data permanently</p>
+              <p className="truncate text-xs text-muted-foreground">
+                You've logged {expenses.length} expenses as a guest. Create an account so your data isn't lost.
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to="/auth"
+              className="press rounded-xl bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary/90"
+            >
+              Save my data
+            </Link>
+            <button
+              type="button"
+              onClick={dismissBanner}
+              aria-label="Dismiss banner for 3 days"
+              className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {/* Hero: monthly spending */}
       <section className="rise-in panel relative overflow-hidden px-5 py-6 sm:px-7 sm:py-7">
         <div

@@ -24,7 +24,16 @@ import {
 } from "@/lib/social";
 import { applyTheme, readTheme, type ThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/profile")({
   ssr: false,
@@ -55,7 +64,7 @@ const CURRENCIES = ["USD", "EUR", "GBP", "INR", "AUD", "CAD", "SEK", "BRL"];
 function ProfilePage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { user } = useSession();
+  const { user, isGuest } = useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: points = [] } = usePoints(user?.id);
   const { data: categories = [] } = useCategories();
@@ -67,6 +76,8 @@ function ProfilePage() {
   const [handle, setHandle] = useState("");
   const [theme, setTheme] = useState<ThemeMode>("system");
   const [seeding, setSeeding] = useState(false);
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
+
   const usernameState = useUsernameCheck(handle, profile?.username);
 
   useEffect(() => setTheme(readTheme()), []);
@@ -76,7 +87,6 @@ function ProfilePage() {
   useEffect(() => {
     if (profile?.username) setHandle(profile.username);
   }, [profile?.username]);
-
 
   const currency = profile?.currency ?? "USD";
   const totalPoints = points.reduce((s, p) => s + p.points, 0);
@@ -167,7 +177,15 @@ function ProfilePage() {
     }
   }
 
-  async function signOut() {
+  function handleSignOutClick() {
+    if (isGuest) {
+      setShowSignOutModal(true);
+    } else {
+      performSignOut();
+    }
+  }
+
+  async function performSignOut() {
     if (typeof window !== "undefined") {
       localStorage.setItem("spendwise_signed_out", "true");
     }
@@ -179,7 +197,36 @@ function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle title="Profile" subtitle={user?.email ?? undefined} />
+      <PageTitle
+        title="Profile"
+        subtitle={isGuest ? "Guest session · this device only" : (user?.email ?? undefined)}
+      />
+
+      {/* Permanent Create Account card for guest mode */}
+      {isGuest ? (
+        <section className="rise-in rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/15 via-primary/10 to-transparent p-5 shadow-sm">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+                  Guest Mode
+                </span>
+                <h2 className="font-display text-base font-semibold text-foreground">Save your account permanently</h2>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Your expenses, budgets, and badges live only on this device until you sign up. Create an account to sync across devices and access social features.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate({ to: "/auth" })}
+              className="press shrink-0 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"
+            >
+              Create account
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       <section className="panel p-5">
         <div className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
@@ -245,89 +292,109 @@ function ProfilePage() {
           </div>
         </div>
 
-        <div>
-          <label className="mb-1.5 block text-sm font-medium" htmlFor="username">
-            Username
-          </label>
-          <div className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm text-faint">
-                @
-              </span>
-              <input
-                id="username"
-                value={handle}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={20}
-                onChange={(e) => setHandle(normalizeUsername(e.target.value))}
-                className="w-full rounded-xl border border-input bg-elevated py-3 pl-7 pr-3.5 font-mono text-base outline-none focus:ring-2 focus:ring-ring/40 sm:text-sm"
-              />
+        {/* Username & Privacy: Gated for guests to avoid triggering DB restrictions */}
+        {isGuest ? (
+          <div className="space-y-3 rounded-xl border border-dashed border-border bg-surface/50 p-4">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-foreground">Username & Privacy</span>
+              <span className="font-mono text-muted-foreground">@{profile?.username ?? "guest"}</span>
             </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Custom usernames and public/friends privacy controls are locked for guests.
+            </p>
             <button
-              disabled={usernameState !== "free" || setUsername.isPending}
-              onClick={() =>
-                setUsername.mutate(handle, {
-                  onSuccess: () => toast.success(`You're now @${handle}`),
-                  onError: (e) =>
-                    toast.error(e instanceof Error ? e.message : "Could not change username"),
-                })
-              }
-              className="press min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-40"
+              type="button"
+              onClick={() => navigate({ to: "/auth" })}
+              className="press inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
             >
-              Claim
+              Create an account to use this →
             </button>
           </div>
-          <p
-            className={cn(
-              "mt-1.5 text-xs",
-              usernameState === "free"
-                ? "text-good"
-                : usernameState === "taken" || usernameState === "invalid"
-                  ? "text-bad"
-                  : "text-muted-foreground",
-            )}
-          >
-            {usernameState === "checking"
-              ? "Checking availability…"
-              : usernameState === "free"
-                ? `@${handle} is available`
-                : usernameState === "taken"
-                  ? "That username is taken"
-                  : usernameState === "invalid"
-                    ? "3–20 characters: letters, numbers or underscore"
-                    : `Up to 3 changes a year · ${3 - (profile?.username_changes ?? 0)} left`}
-          </p>
-        </div>
-
-        <div>
-          <span className="mb-1.5 block text-sm font-medium">Who can find you</span>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {(Object.keys(PRIVACY_COPY) as PrivacyMode[]).map((mode) => (
-              <button
-                key={mode}
-                onClick={() =>
-                  update.mutate(
-                    { privacy: mode },
-                    { onSuccess: () => toast.success("Privacy updated") },
-                  )
-                }
+        ) : (
+          <>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium" htmlFor="username">
+                Username
+              </label>
+              <div className="flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm text-faint">
+                    @
+                  </span>
+                  <input
+                    id="username"
+                    value={handle}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    maxLength={20}
+                    onChange={(e) => setHandle(normalizeUsername(e.target.value))}
+                    className="w-full rounded-xl border border-input bg-elevated py-3 pl-7 pr-3.5 font-mono text-base outline-none focus:ring-2 focus:ring-ring/40 sm:text-sm"
+                  />
+                </div>
+                <button
+                  disabled={usernameState !== "free" || setUsername.isPending}
+                  onClick={() =>
+                    setUsername.mutate(handle, {
+                      onSuccess: () => toast.success(`You're now @${handle}`),
+                      onError: (e) =>
+                        toast.error(e instanceof Error ? e.message : "Could not change username"),
+                    })
+                  }
+                  className="press min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-40"
+                >
+                  Claim
+                </button>
+              </div>
+              <p
                 className={cn(
-                  "press min-h-11 rounded-xl border px-3 py-2.5 text-left text-xs transition-colors",
-                  (profile?.privacy ?? "public") === mode
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border text-muted-foreground",
+                  "mt-1.5 text-xs",
+                  usernameState === "free"
+                    ? "text-good"
+                    : usernameState === "taken" || usernameState === "invalid"
+                      ? "text-bad"
+                      : "text-muted-foreground",
                 )}
               >
-                <span className="block text-sm font-medium">{PRIVACY_COPY[mode].label}</span>
-                <span className="mt-0.5 block leading-snug">{PRIVACY_COPY[mode].hint}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+                {usernameState === "checking"
+                  ? "Checking availability…"
+                  : usernameState === "free"
+                    ? `@${handle} is available`
+                    : usernameState === "taken"
+                      ? "That username is taken"
+                      : usernameState === "invalid"
+                        ? "3–20 characters: letters, numbers or underscore"
+                        : `Up to 3 changes a year · ${3 - (profile?.username_changes ?? 0)} left`}
+              </p>
+            </div>
 
-
+            <div>
+              <span className="mb-1.5 block text-sm font-medium">Who can find you</span>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {(Object.keys(PRIVACY_COPY) as PrivacyMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    onClick={() =>
+                      update.mutate(
+                        { privacy: mode },
+                        { onSuccess: () => toast.success("Privacy updated") },
+                      )
+                    }
+                    className={cn(
+                      "press min-h-11 rounded-xl border px-3 py-2.5 text-left text-xs transition-colors",
+                      (profile?.privacy ?? "public") === mode
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground",
+                    )}
+                  >
+                    <span className="block text-sm font-medium">{PRIVACY_COPY[mode].label}</span>
+                    <span className="mt-0.5 block leading-snug">{PRIVACY_COPY[mode].hint}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
 
         <div>
           <label className="mb-1.5 block text-sm font-medium" htmlFor="currency">
@@ -352,20 +419,22 @@ function ProfilePage() {
           </select>
         </div>
 
-        <label className="flex items-center justify-between gap-4 pt-1">
-          <span>
-            <span className="block text-sm font-medium">Anonymous on leaderboards</span>
-            <span className="block text-xs text-muted-foreground">
-              Friends see your points, not your name or photo.
+        {!isGuest ? (
+          <label className="flex items-center justify-between gap-4 pt-1">
+            <span>
+              <span className="block text-sm font-medium">Anonymous on leaderboards</span>
+              <span className="block text-xs text-muted-foreground">
+                Friends see your points, not your name or photo.
+              </span>
             </span>
-          </span>
-          <input
-            type="checkbox"
-            checked={profile?.anonymous_leaderboard ?? false}
-            onChange={(e) => update.mutate({ anonymous_leaderboard: e.target.checked })}
-            className="size-5 shrink-0 accent-[var(--color-primary)]"
-          />
-        </label>
+            <input
+              type="checkbox"
+              checked={profile?.anonymous_leaderboard ?? false}
+              onChange={(e) => update.mutate({ anonymous_leaderboard: e.target.checked })}
+              className="size-5 shrink-0 accent-[var(--color-primary)]"
+            />
+          </label>
+        ) : null}
       </section>
 
       <section className="panel p-5">
@@ -411,12 +480,36 @@ function ProfilePage() {
       </section>
 
       <button
-        onClick={signOut}
-        className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-bad"
+        onClick={handleSignOutClick}
+        className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-bad transition hover:bg-destructive/10"
       >
         <LogOut className="size-4" />
-        Sign out
+        {isGuest ? "End guest session" : "Sign out"}
       </button>
+
+      {/* Warning modal before signing out of a guest session */}
+      <AlertDialog open={showSignOutModal} onOpenChange={setShowSignOutModal}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Lose guest data?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Signing out of your guest session will clear your session on this device. Any expenses, budgets, and badges logged as a guest will be permanently lost unless you create an account first.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setShowSignOutModal(false)}>Keep my data</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                setShowSignOutModal(false);
+                await performSignOut();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Sign out & delete data
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
