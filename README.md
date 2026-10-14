@@ -113,3 +113,52 @@ Database migrations are located in `supabase/migrations/`.
    ```
 
 All required tables (`profiles`, `categories`, `expenses`, `budgets`, `friendships`, `groups`, `group_members`, `points_log`, `reactions`, `reports`, `blocks`, `user_badges`) along with Row Level Security (RLS) policies and functions will be applied.
+
+---
+
+## Guest Mode (Anonymous Sessions)
+
+SpendWise features seamless **Guest Mode** powered by Supabase Anonymous Authentication. First-time visitors land directly on the dashboard with full expense logging and budgeting capabilities without encountering a login screen.
+
+### How It Works
+
+1. **Instant Onboarding**: On initial visit, SpendWise creates an anonymous session via `supabase.auth.signInAnonymously()`. React StrictMode singleton guards ensure only one guest account is created per browser.
+2. **Device-Local Data**: Guests can log expenses, track monthly budgets, view analytics, and earn gamification badges. All records are tied to their temporary `user.id`.
+3. **Seamless Account Upgrade**:
+   - **Email & Password**: When a guest creates an account via `/auth`, `supabase.auth.updateUser({ email, password })` upgrades the existing user record in place. All logged expenses, budgets, and history remain intact.
+   - **Google OAuth**: Guests can click "Save account with Google", which invokes `supabase.auth.linkIdentity({ provider: 'google' })` to attach Google credentials directly to their current session without data loss.
+4. **Sign-In Replacement Safety**: If a guest chooses to sign in to an *existing* account, a confirmation modal warns them that un-upgraded device data will not merge and will be replaced.
+5. **Server-Side Social Restrictions**:
+   - Migration `supabase/migrations/20261014220000_guest_mode_server_enforcement.sql` enforces database-level RLS policies and triggers.
+   - Guests cannot send friend requests, send cheers/reactions, search for people, claim custom usernames, or appear on the leaderboard.
+   - A `BEFORE UPDATE` trigger on `public.profiles` blocks guests from altering their username or setting profile privacy away from `'private'`.
+
+### Required Supabase Dashboard Settings
+
+To support Guest Mode and in-place upgrades, enable these two settings in your Supabase project dashboard:
+
+1. **Allow Anonymous Sign-ins**:
+   - Navigate to: **Authentication** → **Providers** → **Anonymous**.
+   - Toggle **Enable Anonymous Sign-ins** to **ON**.
+2. **Allow Manual Linking**:
+   - Navigate to: **Authentication** → **Advanced Settings** (or **Configuration**).
+   - Toggle **Allow Manual Linking** to **ON**. This allows `linkIdentity` to connect Google OAuth accounts to active guest sessions.
+
+### Production Abuse Prevention (CAPTCHA)
+
+Before launching SpendWise to public traffic, it is strongly recommended to enable bot protection for anonymous endpoints:
+- In Supabase Dashboard, navigate to **Authentication** → **Bot Protection / Security**.
+- Enable **Cloudflare Turnstile** or **hCaptcha** to protect `signInAnonymously()` from automated spam creation.
+
+### Maintenance & Inactive Guest Cleanup (Documentation Only)
+
+To prevent orphaned guest records from accumulating indefinitely, you can schedule a periodic cleanup query (e.g., via `pg_cron` or Supabase Scheduled Functions):
+
+```sql
+-- Periodic cleanup for stale anonymous sessions (run weekly or monthly)
+-- Cascades automatically to public.profiles, public.expenses, and public.budgets
+DELETE FROM auth.users
+WHERE is_anonymous = true
+  AND last_sign_in_at < NOW() - INTERVAL '30 days';
+```
+
