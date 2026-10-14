@@ -1,126 +1,115 @@
 # SpendWise
 
-Build a personal finance tracking app called "SpendWise" (or let me pick a name) — a responsive web app that works seamlessly on mobile, tablet, and desktop.
+SpendWise is a modern personal finance tracking web application designed for fast and effortless expense tracking, budget management, visual reports, and financial goal tracking.
 
-Core Features:
+---
 
-1. Expense Logging (keep this fast — 2 taps max)
+## Features
 
-Quick-add screen: tap a category icon (grid layout) → enter amount on a numeric keypad → optional note → Save
+- **Fast Expense Logging**: Quick-add interface with customizable categories, category tagging (essential, discretionary, health-conscious), custom notes, and date selection.
+- **Budgeting & Alerts**: Category-based monthly limits with visual progress meters, nearing/exceeding indicators, and auto-budget planning.
+- **Reports & Visualizations**: Interactive weekly and monthly breakdown charts (category share, spending trends over time, discretionary ratios).
+- **Gamification & Streaks**: Earn points for logging consistently and staying under budget, with tier badges (Bronze, Silver, Gold).
+- **Friends & Shared Expenses**: Connect with friends, track leaderboard standings with privacy controls (share summaries vs. full details), and manage shared expenses.
+- **Provider-Agnostic AI Ready**: Architecture designed for plug-and-play AI assistants (spending coaching, smart budgeting suggestions, receipt extraction).
 
-Default date to "today," with an option to backdate
+---
 
-Recently-used categories pinned at the top
+## Tech Stack
 
-Default categories: Food, Transport, Rent, Shopping, Entertainment, Health, Alcohol, Tobacco, Subscriptions, Other — plus ability for users to add custom categories with icons
+- **Framework**: [TanStack Start](https://tanstack.com/start) (Full-stack React framework with SSR and server functions)
+- **Routing**: [TanStack Router](https://tanstack.com/router) (Type-safe client & server routing)
+- **State Management & Data Fetching**: [TanStack Query](https://tanstack.com/query)
+- **UI & Styling**: React 19, [Tailwind CSS v4](https://tailwindcss.com), [Lucide React](https://lucide.dev) icons, [Sonner](https://sonner.emilkowal.ski) toasts
+- **Charts**: [Recharts](https://recharts.org)
+- **Backend & Database**: [Supabase](https://supabase.com) (PostgreSQL with Row Level Security, Supabase Auth)
+- **Server Engine**: [Nitro](https://nitro.unjs.io)
+- **Build Tool**: [Vite 8](https://vite.dev) with TypeScript
 
-Tag each category internally as essential, discretionary, or health-risk (used later for advice/nudges)
+---
 
-2. Budgets
+## Local Setup
 
-Users set a monthly budget per category
+### Prerequisites
 
-Visual progress bars showing spent vs. limit, color-coded (green/yellow/red as they approach the limit)
+- [Node.js](https://nodejs.org/) (v20.x or higher recommended)
+- `npm` (v10.x or higher)
 
-Push/in-app notification when a category nears or exceeds its budget
+### 1. Clone the repository and install dependencies
 
-3. Reports
+```bash
+git clone <repository-url>
+cd SpendWise
+npm install
+```
 
-Weekly report: total spent vs. budget, top 3 categories, % change vs. previous week, points earned
+### 2. Configure Environment Variables
 
-Monthly report: full category breakdown (bar and pie charts), budget vs. actual, spending trend line across the month, health-risk/discretionary category summary, leaderboard position among friends
+Copy `.env.example` to `.env`:
 
-Auto-generate monthly report on the 1st of each month
+```bash
+cp .env.example .env
+```
 
-Allow export as PDF or CSV
+Open `.env` and configure your Supabase project credentials (see [Environment Variables](#environment-variables)).
 
-4. Points & Gamification
+### 3. Start the Development Server
 
-Award points for staying under budget, reducing spend vs. previous month, and logging consistently (streaks)
-
-Points formula: reward proportional to how much under budget a user stays in each category
-
-Show current streak (days logged, days under budget) with simple badges/tiers (Bronze/Silver/Gold)
-
-5. Smart Advice / Nudges
-
-Rule-based system that triggers gentle, factual (non-preachy) messages:
-
-If spend/frequency in a health-risk category (alcohol, tobacco) increases notably vs. previous period, show a supportive health-conscious tip
-
-If spend in discretionary categories spikes, suggest a small actionable change
-
-Always pair any warning with positive reinforcement when the user improves
-
-Nudges should appear in a dedicated "Insights" section, not interrupt the logging flow
-
-6. Friends & Social
-
-Friend requests (send/accept/decline), friend list
-
-Per-friendship privacy setting: user chooses to share "full detail" or "summary only" (points/streaks only, no raw amounts) with each friend individually
-
-Friends leaderboard: ranks by points, resets weekly and monthly (not all-time, to keep it motivating)
-
-Shared/group budgets: create a group (e.g., trip, roommates) where multiple users log expenses against one shared budget, with even or custom split logic
-
-Lightweight social reactions (cheer/encourage) on friends' milestones — no shaming, no negative reactions
-
-Optional anonymous mode for leaderboard participation
-
-Design requirements:
-
-Fully responsive: clean layout on mobile, tablet, and desktop (test breakpoints for all three)
-
-Clean, modern, minimal UI — finance apps succeed when logging feels effortless
-
-Dark mode support
-
-The "Add Expense" screen must stay minimal — no charts, no warnings, no clutter — to keep logging fast
-
-Use clear data visualizations (bar charts, pie charts, progress bars, trend lines) for reports and insights
-
-Bottom navigation bar on mobile/tablet (Home, Add, Reports, Friends, Profile); sidebar navigation on desktop
-
-Data structure (for reference):
-
-Users: profile, avatar
-
-Expenses: user, amount, category, note, date
-
-Categories: name, icon, type (essential/discretionary/health-risk), custom or default
-
-Budgets: user, category, month, limit
-
-Friendships: user, friend, status, privacy setting
-
-Shared budgets: group name, members, category, limit, individual contributions
-
-Points log: user, points, reason, date
-
-Reports: user, period type, period range, cached summary data
-
-Please set up authentication (email/password + optionally Google sign-in) and a database to persist all this data.
-
-Generate complete Supabase schema, Row Level Security policies, database migrations, TypeScript types, and API integrations. Use production-ready architecture and responsive design. Create sample seed data for testing.
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/8890555b-83d6-4509-b0c0-d8417cb54947).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+```bash
 npm run dev
 ```
+
+The application will be available at `http://localhost:8080`.
+
+### 4. Build for Production
+
+```bash
+npm run build
+```
+
+---
+
+## Environment Variables
+
+The application requires the following environment variables defined in `.env`:
+
+| Variable | Description |
+|---|---|
+| `SUPABASE_URL` | Your Supabase project URL (e.g. `https://your-ref.supabase.co`) |
+| `SUPABASE_PROJECT_ID` | Your Supabase project reference ID |
+| `SUPABASE_PUBLISHABLE_KEY` | Supabase anon/publishable API key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (used server-side only for admin operations) |
+| `VITE_SUPABASE_URL` | Client-exposed Supabase project URL |
+| `VITE_SUPABASE_PROJECT_ID` | Client-exposed Supabase project reference ID |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Client-exposed Supabase anon/publishable API key |
+| `VITE_AUTH_REDIRECT_URL` | Client redirect URL after authentication (e.g. `http://localhost:8080`) |
+| `AI_API_KEY` | *(Optional)* API key for AI features once an AI provider is added |
+| `AI_MODEL` | *(Optional)* Model identifier for AI features |
+
+---
+
+## Database & Migrations
+
+Database migrations are located in `supabase/migrations/`.
+
+### Applying Migrations via Supabase CLI
+
+1. Install or run the Supabase CLI:
+
+   ```bash
+   npx supabase login
+   ```
+
+2. Link your local project to your remote Supabase instance:
+
+   ```bash
+   npx supabase link --project-ref your-project-ref
+   ```
+
+3. Push the migrations to your remote database:
+
+   ```bash
+   npx supabase db push
+   ```
+
+All required tables (`profiles`, `categories`, `expenses`, `budgets`, `friendships`, `groups`, `group_members`, `points_log`, `reactions`, `reports`, `blocks`, `user_badges`) along with Row Level Security (RLS) policies and functions will be applied.
