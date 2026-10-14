@@ -168,6 +168,9 @@ function ProfilePage() {
   }
 
   async function signOut() {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("spendwise_signed_out", "true");
+    }
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();

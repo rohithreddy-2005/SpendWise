@@ -47,8 +47,26 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && session) navigate({ to: "/", replace: true });
+    if (!loading && session && !session.user.is_anonymous) {
+      navigate({ to: "/", replace: true });
+    }
   }, [loading, session, navigate]);
+
+  async function continueAsGuest() {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("spendwise_signed_out");
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInAnonymously();
+      if (error) throw error;
+      navigate({ to: "/", replace: true });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not start guest session");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -140,6 +158,13 @@ function AuthPage() {
           <div className="lg:hidden">
             <span className="font-display text-2xl font-semibold">SpendWise</span>
           </div>
+
+          {session?.user.is_anonymous ? (
+            <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/10 p-3.5 text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Guest session active:</span> Create an account or sign in to save your expenses permanently.
+            </div>
+          ) : null}
+
           <h2 className="mt-6 font-display text-[28px] font-semibold lg:mt-0">
             {mode === "signin" ? "Welcome back" : "Create your account"}
           </h2>
@@ -217,6 +242,19 @@ function AuthPage() {
               {mode === "signin" ? "Create an account" : "Sign in"}
             </button>
           </p>
+
+          {!session ? (
+            <div className="mt-6 border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={continueAsGuest}
+                disabled={busy}
+                className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-60"
+              >
+                Continue as guest
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

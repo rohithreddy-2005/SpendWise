@@ -37,20 +37,55 @@ function Wordmark() {
 }
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
-  const { session, loading } = useSession();
+  const { session, loading, error, retryGuest } = useSession();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
-    if (!loading && !session) navigate({ to: "/auth", replace: true });
-  }, [loading, session, navigate]);
+    if (!loading && !session && !error) {
+      navigate({ to: "/auth", replace: true });
+    }
+  }, [loading, session, error, navigate]);
 
-  if (loading || !session) {
+  if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="label-meta text-muted-foreground">Loading</div>
+        <div className="label-meta text-muted-foreground">Setting up SpendWise…</div>
       </div>
     );
+  }
+
+  if (error && !session) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 text-center shadow-card">
+          <h2 className="font-display text-lg font-semibold text-foreground">Welcome to SpendWise</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {error.toLowerCase().includes("disabled") || error.toLowerCase().includes("provider")
+              ? "Anonymous sign-ins are not enabled yet in your Supabase project. You can enable them in Supabase Auth > Providers, or sign in below."
+              : `Could not start a guest session: ${error}`}
+          </p>
+          <div className="mt-5 flex flex-col gap-2">
+            <button
+              onClick={() => retryGuest()}
+              className="press min-h-11 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground"
+            >
+              Retry
+            </button>
+            <Link
+              to="/auth"
+              className="press flex min-h-11 w-full items-center justify-center rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              Sign in with account
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return null;
   }
 
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
