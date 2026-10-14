@@ -8,8 +8,8 @@
 --   3. Usernames: prevent guests from calling set_username()
 --   4. Search: prevent guests from searching; exclude guests from search results
 --   5. Leaderboard: return 0 rows for guest callers
---   6. Profile updates: prevent guests from updating username or setting privacy to public/friends
---   7. handle_new_user: default guest profile privacy to 'private'
+--   6. Profile updates: BEFORE UPDATE trigger prevents guests from altering username or privacy
+--   7. handle_new_user: default guest profile privacy to 'private' (real accounts remain 'public')
 -- ====================================================================
 
 -- 1. Friendships: block guests from sending or modifying friend requests
@@ -160,24 +160,32 @@ $$;
 REVOKE ALL ON FUNCTION public.friends_leaderboard(text) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.friends_leaderboard(text) TO authenticated;
 
--- 6. Profile update RLS: prevent direct updates to username or privacy for guests
-DROP POLICY IF EXISTS "own profile update" ON public.profiles;
-CREATE POLICY "own profile update" ON public.profiles FOR UPDATE TO authenticated
-  USING (auth.uid() = id)
-  WITH CHECK (
-    auth.uid() = id
-    AND (
-      NOT COALESCE((auth.jwt()->>'is_anonymous')::boolean, false)
-      OR (
-        -- Guests can update basic fields (display_name, currency, monthly_income)
-        -- but CANNOT change their auto-assigned username or set privacy away from 'private'
-        username = (SELECT p.username FROM public.profiles p WHERE p.id = id)
-        AND privacy = 'private'::public.privacy_mode
-      )
-    )
-  );
+-- 6. Profile Updates Guard Trigger
+-- Preserves existing "own profile update" RLS policy (auth.uid() = id) untouched.
+-- Adds a BEFORE UPDATE trigger that raises an exception if a guest attempts to alter
+-- their username or set privacy away from 'private'.
+-- Non-guests, service-role, and SQL-editor updates (where auth.jwt() is null or not anonymous) are unaffected.
+CREATE OR REPLACE FUNCTION public.guard_guest_profile_update()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+BEGIN
+  IF COALESCE((auth.jwt()->>'is_anonymous')::boolean, false) THEN
+    IF NEW.username IS DISTINCT FROM OLD.username THEN
+      RAISE EXCEPTION 'Guests cannot change their username. Please create an account.';
+    END IF;
+    IF NEW.privacy IS DISTINCT FROM 'private'::public.privacy_mode THEN
+      RAISE EXCEPTION 'Guest profiles must remain private. Please create an account.';
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS guard_guest_profile_update ON public.profiles;
+CREATE TRIGGER guard_guest_profile_update
+BEFORE UPDATE ON public.profiles
+FOR EACH ROW EXECUTE FUNCTION public.guard_guest_profile_update();
 
 -- 7. handle_new_user: set initial privacy to 'private' for anonymous users
+-- Real signups (email, Google OAuth) continue to receive privacy = 'public' and identical username/display_name logic.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 DECLARE
@@ -191,7 +199,7 @@ BEGIN
   candidate := base;
   WHILE EXISTS (SELECT 1 FROM public.profiles WHERE lower(username) = candidate) LOOP
     n := n + 1;
-    candidate := left(base, 14) || '_' || n;
+    candidate := left(base, 14) || n::text;
   END LOOP;
 
   INSERT INTO public.profiles (id, display_name, avatar_url, username, privacy)
