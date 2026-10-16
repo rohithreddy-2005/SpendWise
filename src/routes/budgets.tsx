@@ -141,6 +141,8 @@ function Budgets() {
                 </div>
                 <div className="flex items-center gap-2">
                   <input
+                    id={`budget-limit-${c.id}`}
+                    aria-label={`${c.name} monthly budget limit`}
                     inputMode="decimal"
                     value={draft ?? (limit ? String(limit) : "")}
                     placeholder="0"
@@ -149,6 +151,7 @@ function Budgets() {
                   />
                   <button
                     onClick={() => saveLimit(c.id)}
+                    aria-label={`Save ${c.name} budget limit`}
                     disabled={draft === undefined}
                     className="rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground disabled:opacity-30"
                   >
@@ -187,6 +190,8 @@ function Budgets() {
         ) : (
           <div className="space-y-3">
             <input
+              id="new-category-name"
+              aria-label="New category name"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               maxLength={30}

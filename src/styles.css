@@ -106,7 +106,7 @@
   --secondary: oklch(0.928 0.014 80);
   --secondary-foreground: oklch(0.28 0.018 58);
   --muted: oklch(0.932 0.012 80);
-  --muted-foreground: oklch(0.492 0.02 64);
+  --muted-foreground: oklch(0.46 0.02 64);
   --accent: oklch(0.918 0.019 80);
   --accent-foreground: oklch(0.26 0.018 58);
 
@@ -123,7 +123,7 @@
   --warn-foreground: oklch(0.2 0.02 60);
   --bad: oklch(0.525 0.158 27);
   --bad-foreground: oklch(0.985 0.01 85);
-  --faint: oklch(0.625 0.018 68);
+  --faint: oklch(0.48 0.018 68);
 
   /* Softer hairlines — no harsh borders */
   --border: oklch(0.902 0.012 78);
@@ -184,7 +184,7 @@
   --warn-foreground: oklch(0.145 0.008 62);
   --bad: oklch(0.655 0.158 27);
   --bad-foreground: oklch(0.985 0.01 85);
-  --faint: oklch(0.6 0.014 70);
+  --faint: oklch(0.68 0.014 70);
 
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 14%);
@@ -259,7 +259,7 @@
 
 @utility label-meta {
   font-family: var(--font-family-mono);
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }

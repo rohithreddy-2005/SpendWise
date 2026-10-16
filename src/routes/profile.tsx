@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut, Monitor, Moon, Sparkles, Sun } from "lucide-react";
+import { Loader2, LogOut, Monitor, Moon, Sparkles, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { useSession } from "@/hooks/useSession";
@@ -470,9 +470,16 @@ function ProfilePage() {
         <button
           onClick={seedDemo}
           disabled={seeding}
-          className="mt-3 rounded-xl border border-border px-4 py-2.5 text-sm font-medium disabled:opacity-50"
+          className="mt-3 inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium disabled:opacity-50"
         >
-          {seeding ? "Loading…" : "Load demo data"}
+          {seeding ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin" />
+              <span>Loading…</span>
+            </>
+          ) : (
+            "Load demo data"
+          )}
         </button>
       </section>
 

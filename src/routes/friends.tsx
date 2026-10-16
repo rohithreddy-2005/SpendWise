@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Ban, Check, Crown, HandHeart, Search, Trophy, UserPlus, X } from "lucide-react";
+import { Ban, Check, Crown, HandHeart, Loader2, Search, Trophy, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { useSession } from "@/hooks/useSession";
@@ -177,7 +177,10 @@ function FriendsContent() {
         {query.trim().length >= 2 ? (
           <ul className="mt-2 divide-y divide-border/60 overflow-hidden panel">
             {searching && results.length === 0 ? (
-              <li className="px-4 py-4 text-center text-sm text-muted-foreground">Searching…</li>
+              <li className="flex items-center justify-center gap-2 px-4 py-4 text-center text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin text-primary" />
+                <span>Searching…</span>
+              </li>
             ) : results.length === 0 ? (
               <li className="px-4 py-4 text-center text-sm text-muted-foreground">
                 Nobody matches that.

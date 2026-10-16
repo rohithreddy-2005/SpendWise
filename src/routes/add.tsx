@@ -365,6 +365,7 @@ function QuickAdd() {
               <button
                 key={k}
                 onClick={() => press(k)}
+                aria-label={k === "del" ? "Delete digit" : undefined}
                 className="press-deep grid h-14 place-items-center rounded-2xl bg-elevated font-mono text-xl active:bg-accent"
               >
                 {k === "del" ? <Delete className="size-5" strokeWidth={1.75} /> : k}

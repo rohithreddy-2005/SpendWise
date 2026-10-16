@@ -3,6 +3,8 @@ import {
   BarChart3,
   House,
   Lightbulb,
+  Loader2,
+  MoreHorizontal,
   Plus,
   Target,
   UserRound,
@@ -11,6 +13,12 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useSession } from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +57,8 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background">
+        <Loader2 className="size-6 animate-spin text-primary" />
         <div className="label-meta text-muted-foreground">Setting up SpendWise…</div>
       </div>
     );
@@ -89,6 +98,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   }
 
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
+  const isMoreActive = isActive("/budgets") || isActive("/insights") || isActive("/profile");
 
   return (
     <div className="min-h-screen bg-background">
@@ -155,10 +165,49 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
             </Link>
           </div>
           <TabLink item={FRIENDS} active={isActive("/friends")} />
-          <TabLink item={PROFILE} active={isActive("/profile")} />
+          <MoreNavDropdown isActive={isMoreActive} />
         </div>
       </nav>
     </div>
+  );
+}
+
+function MoreNavDropdown({ isActive }: { isActive: boolean }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          className={cn(
+            "flex flex-col items-center gap-1 py-1 focus:outline-none",
+            isActive ? "text-primary" : "text-muted-foreground",
+          )}
+          aria-label="More navigation options"
+        >
+          <MoreHorizontal className="size-[19px]" strokeWidth={isActive ? 2 : 1.75} />
+          <span className="font-mono text-[11px] tracking-wide">More</span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="end" className="w-48 mb-2">
+        <DropdownMenuItem asChild>
+          <Link to="/budgets" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+            <Target className="size-4 text-muted-foreground" />
+            <span>Budgets</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/insights" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+            <Lightbulb className="size-4 text-muted-foreground" />
+            <span>Insights</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/profile" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+            <UserRound className="size-4 text-muted-foreground" />
+            <span>Profile</span>
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -172,7 +221,7 @@ function TabLink({ item, active }: { item: NavItem; active: boolean }) {
       )}
     >
       <item.icon className="size-[19px]" strokeWidth={active ? 2 : 1.75} />
-      <span className="font-mono text-[9.5px] tracking-wide">{item.label}</span>
+      <span className="font-mono text-[11px] tracking-wide">{item.label}</span>
     </Link>
   );
 }
