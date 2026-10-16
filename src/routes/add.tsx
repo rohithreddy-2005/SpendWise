@@ -54,7 +54,7 @@ function QuickAdd() {
   const addExpense = useAddExpense(user?.id);
   const deleteExpense = useDeleteExpense();
 
-  const currency = profile?.currency ?? "USD";
+  const currency = profile?.currency ?? "INR";
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [raw, setRaw] = useState("");
   const [note, setNote] = useState("");
@@ -248,7 +248,7 @@ function QuickAdd() {
             <input
               value={quick}
               onChange={(e) => setQuick(e.target.value)}
-              placeholder='Type it: "uber 340"'
+              placeholder='Type it: "lunch 180" or "groceries 1800"'
               aria-label="Quick add by typing"
               className="min-h-12 w-full rounded-2xl border border-input bg-elevated px-4 py-3 text-sm shadow-jar outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/35"
             />

@@ -48,7 +48,7 @@ export const scanExpenses = createServerFn({ method: "POST" })
       context.supabase.from("profiles").select("currency").eq("id", context.userId).maybeSingle(),
     ]);
     const list = (categories ?? []) as Array<{ id: string; name: string; kind: string }>;
-    const currency = (profile?.currency as string) ?? "USD";
+    const currency = (profile?.currency as string) ?? "INR";
 
     const aiRes = await callAI({
       messages: [

@@ -58,7 +58,7 @@ function Budgets() {
   const upsert = useUpsertBudget(user?.id);
   const addCategory = useAddCategory(user?.id);
 
-  const currency = profile?.currency ?? "USD";
+  const currency = profile?.currency ?? "INR";
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");

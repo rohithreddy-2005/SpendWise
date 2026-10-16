@@ -77,7 +77,7 @@ function Reports() {
   const { user } = useSession();
   const { data: profile } = useProfile(user?.id);
   const del = useDeleteExpense();
-  const currency = profile?.currency ?? "USD";
+  const currency = profile?.currency ?? "INR";
   const [period, setPeriod] = useState<Period>("monthly");
   const [selectedDate, setSelectedDate] = useState(() => monthStart(new Date()));
   const [search, setSearch] = useState("");
@@ -340,8 +340,9 @@ function Reports() {
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                width={52}
+                width={56}
                 tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
+                tickFormatter={(v: number) => formatMoney(v, currency, true)}
               />
               <Tooltip
                 cursor={{ fill: "var(--color-muted)" }}

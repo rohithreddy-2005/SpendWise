@@ -11,6 +11,7 @@ SpendWise is a modern personal finance tracking web application designed for fas
 - **Reports & Visualizations**: Interactive weekly and monthly breakdown charts (category share, spending trends over time, discretionary ratios).
 - **Gamification & Streaks**: Earn points for logging consistently and staying under budget, with tier badges (Bronze, Silver, Gold).
 - **Friends & Shared Expenses**: Connect with friends, track leaderboard standings with privacy controls (share summaries vs. full details), and manage shared expenses.
+- **Currency & Localization**: Indian Rupee (`INR` / `₹`) as the default currency with Indian number grouping (`₹1,00,000`) across all screens, charts, and exports. Full support for 8 global currencies (`INR`, `USD`, `EUR`, `GBP`, `AUD`, `CAD`, `SEK`, `BRL`) with locale-aware formatting.
 - **Provider-Agnostic AI Ready**: Architecture designed for plug-and-play AI assistants (spending coaching, smart budgeting suggestions, receipt extraction).
 
 ---

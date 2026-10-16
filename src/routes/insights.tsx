@@ -59,7 +59,7 @@ function Insights() {
   const { data: categories = [] } = useCategories();
   const { data: expenses = [] } = useRecentExpenses(user?.id);
   const { data: budgets = [] } = useBudgets(user?.id);
-  const currency = profile?.currency ?? "USD";
+  const currency = profile?.currency ?? "INR";
 
   const { insights, atRisk } = useMemo(() => {
     const thisMonth = monthKey();

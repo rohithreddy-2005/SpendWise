@@ -60,15 +60,16 @@ export function parseQuickAdd(input: string, categories: ParsableCategory[]): Pa
   return { amount: amount && amount > 0 ? amount : null, categoryId, note };
 }
 
-/** Rounded suggestions derived from recent amounts in the same category. */
-export function suggestAmounts(amounts: number[]): number[] {
+/** Rounded suggestions derived from recent amounts in the same category, or sensible defaults. */
+export function suggestAmounts(amounts: number[], fallback: number[] = [50, 100, 200, 500]): number[] {
   const counts = new Map<number, number>();
   for (const a of amounts) {
     const r = Math.round(a * 100) / 100;
     counts.set(r, (counts.get(r) ?? 0) + 1);
   }
-  return [...counts.entries()]
+  const top = [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || b[0] - a[0])
     .slice(0, 4)
     .map(([v]) => v);
+  return top.length > 0 ? top : fallback;
 }

@@ -23,7 +23,7 @@ export function EditExpenseDialog({
   expense,
   open,
   onOpenChange,
-  currency = "USD",
+  currency = "INR",
 }: EditExpenseDialogProps) {
   const { data: categories = [] } = useCategories();
   const update = useUpdateExpense();

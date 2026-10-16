@@ -89,7 +89,7 @@ function Dashboard() {
   const showGuestBanner = Boolean(isGuest && expenses.length >= 3 && !bannerDismissed);
   const [editingExpense, setEditingExpense] = useState<ExpenseWithCategory | null>(null);
 
-  const currency = profile?.currency ?? "USD";
+  const currency = profile?.currency ?? "INR";
   const thisMonth = monthKey();
   const nextMonth = toISODate(addMonths(monthStart(), 1));
   const lastMonth = toISODate(addMonths(monthStart(), -1));

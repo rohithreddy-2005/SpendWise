@@ -110,7 +110,7 @@ async function buildSnapshot(
 
   const now = new Date();
   return {
-    currency: profile?.currency ?? "USD",
+    currency: profile?.currency ?? "INR",
     monthKey: month,
     dayOfMonth: now.getUTCDate(),
     daysInMonth: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate(),

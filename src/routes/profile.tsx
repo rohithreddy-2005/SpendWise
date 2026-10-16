@@ -59,7 +59,7 @@ export const Route = createFileRoute("/profile")({
   ),
 });
 
-const CURRENCIES = ["USD", "EUR", "GBP", "INR", "AUD", "CAD", "SEK", "BRL"];
+const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AUD", "CAD", "SEK", "BRL"];
 
 function ProfilePage() {
   const navigate = useNavigate();
@@ -94,7 +94,7 @@ function ProfilePage() {
     if (profile?.username) setHandle(profile.username);
   }, [profile?.username]);
 
-  const currency = profile?.currency ?? "USD";
+  const currency = profile?.currency ?? "INR";
   const totalPoints = points.reduce((s, p) => s + p.points, 0);
   const tier = tierFor(totalPoints);
   const lifetime = useMemo(
@@ -123,18 +123,18 @@ function ProfilePage() {
     try {
       const pick = (n: string) => categories.find((c) => c.name === n) ?? categories[0]!;
       const plan: { name: string; amount: number; note: string; daysAgo: number }[] = [
-        { name: "Food", amount: 14.5, note: "Lunch bowl", daysAgo: 0 },
-        { name: "Transport", amount: 3.2, note: "Metro", daysAgo: 0 },
-        { name: "Food", amount: 42.8, note: "Weekly groceries", daysAgo: 1 },
-        { name: "Entertainment", amount: 18, note: "Cinema", daysAgo: 2 },
-        { name: "Alcohol", amount: 27.4, note: "Friday round", daysAgo: 3 },
-        { name: "Food", amount: 11.9, note: "Coffee + pastry", daysAgo: 4 },
-        { name: "Shopping", amount: 64, note: "Running shoes", daysAgo: 6 },
-        { name: "Subscriptions", amount: 12.99, note: "Streaming", daysAgo: 8 },
-        { name: "Transport", amount: 22.5, note: "Cab home", daysAgo: 9 },
-        { name: "Health", amount: 35, note: "Pharmacy", daysAgo: 12 },
-        { name: "Food", amount: 38.2, note: "Groceries", daysAgo: 14 },
-        { name: "Alcohol", amount: 19.5, note: "Bar tab", daysAgo: 18 },
+        { name: "Food", amount: 180, note: "Lunch bowl", daysAgo: 0 },
+        { name: "Transport", amount: 40, note: "Metro", daysAgo: 0 },
+        { name: "Food", amount: 1800, note: "Weekly groceries", daysAgo: 1 },
+        { name: "Entertainment", amount: 450, note: "Cinema", daysAgo: 2 },
+        { name: "Alcohol", amount: 1200, note: "Friday round", daysAgo: 3 },
+        { name: "Food", amount: 260, note: "Coffee + pastry", daysAgo: 4 },
+        { name: "Shopping", amount: 3499, note: "Running shoes", daysAgo: 6 },
+        { name: "Subscriptions", amount: 499, note: "Streaming", daysAgo: 8 },
+        { name: "Transport", amount: 380, note: "Cab home", daysAgo: 9 },
+        { name: "Health", amount: 650, note: "Pharmacy", daysAgo: 12 },
+        { name: "Food", amount: 1450, note: "Groceries", daysAgo: 14 },
+        { name: "Alcohol", amount: 1100, note: "Bar tab", daysAgo: 18 },
       ];
 
       const rows = plan.map((p) => ({
@@ -149,12 +149,12 @@ function ProfilePage() {
       if (error) throw error;
 
       const budgetPlan: Record<string, number> = {
-        Food: 400,
-        Transport: 120,
-        Entertainment: 100,
-        Shopping: 150,
-        Alcohol: 80,
-        Subscriptions: 40,
+        Food: 12000,
+        Transport: 3000,
+        Entertainment: 3000,
+        Shopping: 5000,
+        Alcohol: 3000,
+        Subscriptions: 1000,
       };
       const budgets = Object.entries(budgetPlan).map(([n, limit]) => ({
         user_id: user.id,

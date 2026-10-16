@@ -17,7 +17,7 @@ export function ReceiptScanner() {
   const scan = useReceiptScan();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const currency = profile?.currency ?? "USD";
+  const currency = profile?.currency ?? "INR";
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [merchant, setMerchant] = useState("");

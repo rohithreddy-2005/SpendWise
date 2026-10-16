@@ -78,9 +78,9 @@ export const CURRENCY_LOCALES: Record<string, string> = {
   BRL: "pt-BR",
 };
 
-export function formatMoney(value: number, currency = "USD", compact = false): string {
-  const code = (currency || "USD").toUpperCase();
-  const locale = CURRENCY_LOCALES[code] ?? "en-US";
+export function formatMoney(value: number, currency = "INR", compact = false): string {
+  const code = (currency || "INR").toUpperCase();
+  const locale = CURRENCY_LOCALES[code] ?? "en-IN";
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: code,
@@ -90,9 +90,9 @@ export function formatMoney(value: number, currency = "USD", compact = false): s
   }).format(value);
 }
 
-export function getCurrencySymbol(currency = "USD"): string {
-  const code = (currency || "USD").toUpperCase();
-  const locale = CURRENCY_LOCALES[code] ?? "en-US";
+export function getCurrencySymbol(currency = "INR"): string {
+  const code = (currency || "INR").toUpperCase();
+  const locale = CURRENCY_LOCALES[code] ?? "en-IN";
   try {
     const parts = new Intl.NumberFormat(locale, {
       style: "currency",
@@ -214,15 +214,16 @@ export type Insight = {
 
 type PeriodTotals = { name: string; kind: CategoryKind; now: number; before: number; count: number };
 
-export function buildInsights(rows: PeriodTotals[], currency = "USD"): Insight[] {
+export function buildInsights(rows: PeriodTotals[], currency = "INR"): Insight[] {
   const out: Insight[] = [];
+  const minDelta = (currency || "INR").toUpperCase() === "INR" ? 200 : 5;
 
   for (const r of rows) {
     const delta = r.now - r.before;
     const change = r.before > 0 ? (delta / r.before) * 100 : r.now > 0 ? 100 : 0;
 
     if (r.kind === "health_risk") {
-      if (r.before > 0 && change >= 20) {
+      if (r.before > 0 && change >= 20 && Math.abs(delta) >= minDelta) {
         out.push({
           id: `hr-up-${r.name}`,
           tone: "watch",
@@ -230,7 +231,7 @@ export function buildInsights(rows: PeriodTotals[], currency = "USD"): Insight[]
           title: `${r.name} is up ${Math.round(change)}% this month`,
           body: `You've logged ${r.count} ${r.name.toLowerCase()} purchases so far. Swapping two of them for something else would put roughly ${formatMoney(Math.round(delta), currency, true)} back in your pocket — and your body notices the change before your balance does.`,
         });
-      } else if (r.before > 0 && change <= -15) {
+      } else if (r.before > 0 && change <= -15 && Math.abs(delta) >= minDelta) {
         out.push({
           id: `hr-down-${r.name}`,
           tone: "positive",
@@ -242,7 +243,7 @@ export function buildInsights(rows: PeriodTotals[], currency = "USD"): Insight[]
       continue;
     }
 
-    if (r.kind === "discretionary" && r.before > 0 && change >= 35) {
+    if (r.kind === "discretionary" && r.before > 0 && change >= 35 && delta >= minDelta) {
       out.push({
         id: `disc-up-${r.name}`,
         tone: "watch",
@@ -252,7 +253,7 @@ export function buildInsights(rows: PeriodTotals[], currency = "USD"): Insight[]
       });
     }
 
-    if (r.before > 0 && change <= -20 && r.kind !== "essential") {
+    if (r.before > 0 && change <= -20 && r.kind !== "essential" && Math.abs(delta) >= minDelta) {
       out.push({
         id: `disc-down-${r.name}`,
         tone: "positive",
