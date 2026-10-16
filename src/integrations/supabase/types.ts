@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -409,18 +409,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      are_friends: { Args: { a: string; b: string }; Returns: boolean }
       award_points: {
         Args: { _on: string; _points: number; _reason: string; _user: string }
         Returns: undefined
-      }
-      can_view_detail: {
-        Args: { owner: string; viewer: string }
-        Returns: boolean
-      }
-      can_view_profile: {
-        Args: { owner: string; viewer: string }
-        Returns: boolean
       }
       friends_leaderboard: {
         Args: { period: string }
@@ -436,8 +427,6 @@ export type Database = {
         Args: { _code: string; _user: string }
         Returns: undefined
       }
-      is_blocked: { Args: { a: string; b: string }; Returns: boolean }
-      is_group_member: { Args: { gid: string; uid: string }; Returns: boolean }
       search_people: {
         Args: { q: string }
         Returns: {
