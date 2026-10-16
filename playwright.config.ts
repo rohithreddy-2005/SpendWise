@@ -1,0 +1,20 @@
+import { defineConfig, devices } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./e2e",
+  timeout: 45000,
+  retries: 0,
+  use: {
+    baseURL: "http://localhost:8080",
+    headless: true,
+    channel: "chrome",
+    trace: "off",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    {
+      name: "Smoke",
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
+});
