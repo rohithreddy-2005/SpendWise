@@ -51,7 +51,7 @@ export const Route = createFileRoute("/budgets")({
 function Budgets() {
   const { user } = useSession();
   const { data: profile } = useProfile(user?.id);
-  const { data: categories = [] } = useCategories();
+  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
   const month = monthKey();
   const { data: budgets = [] } = useBudgets(user?.id, month);
   const { data: expenses = [] } = useExpensesSince(user?.id, month);
@@ -77,13 +77,17 @@ function Budgets() {
       toast.error("Enter a number of 0 or more");
       return;
     }
-    await upsert.mutateAsync({ category_id: categoryId, month, limit_amount: value });
-    setDrafts((d) => {
-      const next = { ...d };
-      delete next[categoryId];
-      return next;
-    });
-    toast.success("Budget saved");
+    try {
+      await upsert.mutateAsync({ category_id: categoryId, month, limit_amount: value });
+      setDrafts((d) => {
+        const next = { ...d };
+        delete next[categoryId];
+        return next;
+      });
+      toast.success("Budget saved");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save budget");
+    }
   }
 
   async function createCategory() {
@@ -92,10 +96,14 @@ function Budgets() {
       toast.error("Name should be 2–30 characters");
       return;
     }
-    await addCategory.mutateAsync({ name, icon: newIcon, kind: newKind });
-    setNewName("");
-    setAdding(false);
-    toast.success(`${name} added`);
+    try {
+      await addCategory.mutateAsync({ name, icon: newIcon, kind: newKind });
+      setNewName("");
+      setAdding(false);
+      toast.success(`${name} added`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not create category");
+    }
   }
 
   return (
@@ -119,46 +127,55 @@ function Budgets() {
       />
 
       <div className="space-y-2.5">
-        {categories.map((c) => {
-          const spent = spentByCategory.get(c.id) ?? 0;
-          const budget = budgets.find((b) => b.category_id === c.id);
-          const limit = Number(budget?.limit_amount ?? 0);
-          const tone = budgetTone(spent, limit);
-          const draft = drafts[c.id];
+        {categoriesLoading ? (
+          <div className="panel p-8 text-center text-sm text-muted-foreground">
+            Loading categories...
+          </div>
+        ) : categories.length === 0 ? (
+          <div className="panel p-8 text-center text-sm text-muted-foreground">
+            No categories found.
+          </div>
+        ) : (
+          categories.map((c) => {
+            const spent = spentByCategory.get(c.id) ?? 0;
+            const budget = budgets.find((b) => b.category_id === c.id);
+            const limit = Number(budget?.limit_amount ?? 0);
+            const tone = budgetTone(spent, limit);
+            const draft = drafts[c.id];
 
-          return (
-            <div key={c.id} className="panel p-4">
-              <div className="flex items-center gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
-                  <CategoryIcon name={c.icon} className="size-[18px]" />
+            return (
+              <div key={c.id} className="panel p-4">
+                <div className="flex items-center gap-3">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
+                    <CategoryIcon name={c.icon} className="size-[18px]" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{c.name}</p>
+                    <p className="label-meta text-faint">
+                      {KIND_LABEL[c.kind]}
+                      {c.user_id ? " · custom" : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id={`budget-limit-${c.id}`}
+                      aria-label={`${c.name} monthly budget limit`}
+                      inputMode="decimal"
+                      value={draft ?? (limit ? String(limit) : "")}
+                      placeholder="0"
+                      onChange={(e) => setDrafts((d) => ({ ...d, [c.id]: e.target.value }))}
+                      className="w-24 rounded-xl border border-input bg-elevated px-3 py-2 text-right font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                    />
+                    <button
+                      onClick={() => saveLimit(c.id)}
+                      aria-label={`Save ${c.name} budget limit`}
+                      disabled={draft === undefined || upsert.isPending}
+                      className="rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground disabled:opacity-30"
+                    >
+                      {upsert.isPending && drafts[c.id] !== undefined ? "Saving..." : "Save"}
+                    </button>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{c.name}</p>
-                  <p className="label-meta text-faint">
-                    {KIND_LABEL[c.kind]}
-                    {c.user_id ? " · custom" : ""}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    id={`budget-limit-${c.id}`}
-                    aria-label={`${c.name} monthly budget limit`}
-                    inputMode="decimal"
-                    value={draft ?? (limit ? String(limit) : "")}
-                    placeholder="0"
-                    onChange={(e) => setDrafts((d) => ({ ...d, [c.id]: e.target.value }))}
-                    className="w-24 rounded-xl border border-input bg-elevated px-3 py-2 text-right font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
-                  />
-                  <button
-                    onClick={() => saveLimit(c.id)}
-                    aria-label={`Save ${c.name} budget limit`}
-                    disabled={draft === undefined}
-                    className="rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground disabled:opacity-30"
-                  >
-                    Save
-                  </button>
-                </div>
-              </div>
 
               <div className="mt-3 flex items-center gap-3">
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
@@ -174,7 +191,8 @@ function Budgets() {
               </div>
             </div>
           );
-        })}
+        })
+      )}
       </div>
 
       {/* Custom category */}
@@ -243,9 +261,10 @@ function Budgets() {
             <div className="flex gap-2">
               <button
                 onClick={createCategory}
-                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground"
+                disabled={addCategory.isPending}
+                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
               >
-                Create category
+                {addCategory.isPending ? "Creating..." : "Create category"}
               </button>
               <button
                 onClick={() => setAdding(false)}

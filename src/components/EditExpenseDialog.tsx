@@ -190,11 +190,12 @@ export function EditExpenseDialog({
         <DialogFooter className="flex flex-row items-center justify-between gap-2 sm:justify-between">
           <button
             type="button"
+            disabled={del.isPending || saving}
             onClick={handleDelete}
-            className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-bad hover:bg-bad/10 transition-colors"
+            className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-bad hover:bg-bad/10 transition-colors disabled:opacity-50"
           >
             <Trash2 className="size-3.5" />
-            Delete
+            {del.isPending ? "Deleting…" : "Delete"}
           </button>
           <div className="flex items-center gap-2">
             <button

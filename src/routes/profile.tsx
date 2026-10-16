@@ -145,7 +145,12 @@ function ProfilePage() {
         spent_on: toISODate(addDays(new Date(), -p.daysAgo)),
         is_demo: true,
       }));
-      const { error } = await supabase.from("expenses").insert(rows);
+      let { error } = await supabase.from("expenses").insert(rows);
+      if (error && (error as any).code === "PGRST204") {
+        const fallbackRows = rows.map(({ is_demo, ...rest }) => rest);
+        const res = await supabase.from("expenses").insert(fallbackRows);
+        error = res.error;
+      }
       if (error) throw error;
 
       const budgetPlan: Record<string, number> = {
@@ -163,9 +168,16 @@ function ProfilePage() {
         limit_amount: limit,
         is_demo: true,
       }));
-      const { error: be } = await supabase
+      let { error: be } = await supabase
         .from("budgets")
         .upsert(budgets, { onConflict: "user_id,category_id,month" });
+      if (be && (be as any).code === "PGRST204") {
+        const fallbackBudgets = budgets.map(({ is_demo, ...rest }) => rest);
+        const res = await supabase
+          .from("budgets")
+          .upsert(fallbackBudgets, { onConflict: "user_id,category_id,month" });
+        be = res.error;
+      }
       if (be) throw be;
 
       const { error: ge } = await supabase.rpc("sync_gamification");
@@ -173,7 +185,12 @@ function ProfilePage() {
         console.warn("Gamification sync notice:", ge.message);
       }
 
-      await qc.invalidateQueries();
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["expenses"] }),
+        qc.invalidateQueries({ queryKey: ["budgets"] }),
+        qc.invalidateQueries({ queryKey: ["points"] }),
+        qc.invalidateQueries({ queryKey: ["gamification"] }),
+      ]);
       toast.success("Demo data loaded — take a look at Home and Reports");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not load demo data");
@@ -186,18 +203,35 @@ function ProfilePage() {
     if (!user) return;
     setClearing(true);
     try {
-      const { error: ee } = await supabase
+      let { error: ee } = await supabase
         .from("expenses")
         .delete()
         .eq("user_id", user.id)
         .eq("is_demo", true);
+      if (ee && (ee as any).code === "PGRST204") {
+        const res = await supabase
+          .from("expenses")
+          .delete()
+          .eq("user_id", user.id)
+          .like("note", "[demo]%");
+        ee = res.error;
+      } else {
+        await supabase
+          .from("expenses")
+          .delete()
+          .eq("user_id", user.id)
+          .like("note", "[demo]%");
+      }
       if (ee) throw ee;
 
-      const { error: be } = await supabase
+      let { error: be } = await supabase
         .from("budgets")
         .delete()
         .eq("user_id", user.id)
         .eq("is_demo", true);
+      if (be && (be as any).code === "PGRST204") {
+        be = null;
+      }
       if (be) throw be;
 
       const { error: ge } = await supabase.rpc("sync_gamification");
@@ -205,7 +239,12 @@ function ProfilePage() {
         console.warn("Gamification sync notice:", ge.message);
       }
 
-      await qc.invalidateQueries();
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["expenses"] }),
+        qc.invalidateQueries({ queryKey: ["budgets"] }),
+        qc.invalidateQueries({ queryKey: ["points"] }),
+        qc.invalidateQueries({ queryKey: ["gamification"] }),
+      ]);
       toast.success("Demo data cleared");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not clear demo data");
@@ -322,9 +361,10 @@ function ProfilePage() {
             />
             <button
               onClick={saveName}
-              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground"
+              disabled={update.isPending}
+              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
             >
-              Save
+              {update.isPending ? "Saving..." : "Save"}
             </button>
           </div>
         </div>
@@ -510,7 +550,7 @@ function ProfilePage() {
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             onClick={seedDemo}
-            disabled={seeding || clearing}
+            disabled={seeding || clearing || categories.length === 0}
             className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium disabled:opacity-50"
           >
             {seeding ? (
