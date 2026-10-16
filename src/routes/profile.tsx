@@ -549,45 +549,47 @@ function ProfilePage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-dashed border-border bg-surface p-5">
-        <h2 className="label-meta mb-2 text-muted-foreground">Demo data</h2>
-        <p className="text-sm text-muted-foreground">
-          Load a few weeks of realistic expenses, budgets and points so you can see reports and
-          insights working right away.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            onClick={seedDemo}
-            disabled={seeding || clearing || categories.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium disabled:opacity-50"
-          >
-            {seeding ? (
-              <>
-                <Loader2 className="size-3.5 animate-spin" />
-                <span>Loading…</span>
-              </>
-            ) : (
-              "Load demo data"
-            )}
-          </button>
-          {hasDemo ? (
+      {import.meta.env["VITE_ENABLE_DEMO"] === "true" ? (
+        <section className="rounded-2xl border border-dashed border-border bg-surface p-5">
+          <h2 className="label-meta mb-2 text-muted-foreground">Demo data</h2>
+          <p className="text-sm text-muted-foreground">
+            Load a few weeks of realistic expenses, budgets and points so you can see reports and
+            insights working right away.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
-              onClick={clearDemo}
-              disabled={seeding || clearing}
-              className="inline-flex items-center gap-2 rounded-xl border border-bad/30 bg-bad/5 px-4 py-2.5 text-sm font-medium text-bad hover:bg-bad/10 disabled:opacity-50"
+              onClick={seedDemo}
+              disabled={seeding || clearing || categories.length === 0}
+              className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium disabled:opacity-50"
             >
-              {clearing ? (
+              {seeding ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin" />
-                  <span>Clearing…</span>
+                  <span>Loading…</span>
                 </>
               ) : (
-                "Clear demo data"
+                "Load demo data"
               )}
             </button>
-          ) : null}
-        </div>
-      </section>
+            {hasDemo ? (
+              <button
+                onClick={clearDemo}
+                disabled={seeding || clearing}
+                className="inline-flex items-center gap-2 rounded-xl border border-bad/30 bg-bad/5 px-4 py-2.5 text-sm font-medium text-bad hover:bg-bad/10 disabled:opacity-50"
+              >
+                {clearing ? (
+                  <>
+                    <Loader2 className="size-3.5 animate-spin" />
+                    <span>Clearing…</span>
+                  </>
+                ) : (
+                  "Clear demo data"
+                )}
+              </button>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       <button
         onClick={handleSignOutClick}

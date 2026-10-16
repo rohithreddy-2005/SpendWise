@@ -6,6 +6,7 @@ import {
   Loader2,
   MoreHorizontal,
   Plus,
+  Sparkles,
   Target,
   UserRound,
   Users,
@@ -31,6 +32,7 @@ const PROFILE: NavItem = { to: "/profile", label: "Profile", icon: UserRound };
 
 const DESKTOP_EXTRA: NavItem[] = [
   { to: "/budgets", label: "Budgets", icon: Target },
+  { to: "/wishlist", label: "Plan to buy", icon: Sparkles },
   { to: "/insights", label: "Insights", icon: Lightbulb },
 ];
 
@@ -98,7 +100,11 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   }
 
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
-  const isMoreActive = isActive("/budgets") || isActive("/insights") || isActive("/profile");
+  const isMoreActive =
+    isActive("/budgets") ||
+    isActive("/wishlist") ||
+    isActive("/insights") ||
+    isActive("/profile");
 
   return (
     <div className="min-h-screen bg-background">
@@ -192,6 +198,12 @@ function MoreNavDropdown({ isActive }: { isActive: boolean }) {
           <Link to="/budgets" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
             <Target className="size-4 text-muted-foreground" />
             <span>Budgets</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/wishlist" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+            <Sparkles className="size-4 text-muted-foreground" />
+            <span>Plan to buy</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

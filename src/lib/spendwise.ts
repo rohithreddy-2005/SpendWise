@@ -11,6 +11,12 @@ export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type Friendship = Database["public"]["Tables"]["friendships"]["Row"];
 export type PointsRow = Database["public"]["Tables"]["points_log"]["Row"];
 export type Group = Database["public"]["Tables"]["groups"]["Row"];
+export type WishlistItem = Database["public"]["Tables"]["wishlist_items"]["Row"];
+export type WishlistItemInsert = Database["public"]["Tables"]["wishlist_items"]["Insert"];
+export type WishlistItemUpdate = Database["public"]["Tables"]["wishlist_items"]["Update"];
+
+export type WishlistPriority = "low" | "medium" | "high";
+export type WishlistStatus = "planned" | "bought" | "dropped";
 
 export const KIND_LABEL: Record<CategoryKind, string> = {
   essential: "Essential",
@@ -275,3 +281,128 @@ export function buildInsights(rows: PeriodTotals[], currency = "INR"): Insight[]
 
   return out.slice(0, 6);
 }
+
+/* ------------------------------- wishlist -------------------------------- */
+
+export const PRIORITY_RANK: Record<WishlistPriority, number> = {
+  high: 1,
+  medium: 2,
+  low: 3,
+};
+
+export function sortWishlistItems<
+  T extends { priority: string; target_date: string | null; created_at: string },
+>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    const pDiff =
+      (PRIORITY_RANK[a.priority as WishlistPriority] ?? 2) -
+      (PRIORITY_RANK[b.priority as WishlistPriority] ?? 2);
+    if (pDiff !== 0) return pDiff;
+
+    if (a.target_date && b.target_date) {
+      const cmp = a.target_date.localeCompare(b.target_date);
+      if (cmp !== 0) return cmp;
+    } else if (a.target_date && !b.target_date) {
+      return -1;
+    } else if (!a.target_date && b.target_date) {
+      return 1;
+    }
+
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  });
+}
+
+export type WishlistSavingsCalculation = {
+  price: number;
+  savedAmount: number;
+  stillNeeded: number;
+  progressPct: number;
+  targetDate: string | null;
+  isPast: boolean;
+  isLessThanOneMonth: boolean;
+  monthsLeft: number | null;
+  monthlySaving: number | null;
+};
+
+export function computeWishlistSavings(
+  price: number,
+  savedAmount: number,
+  targetDate: string | null | undefined,
+  refDate: Date = new Date(),
+): WishlistSavingsCalculation {
+  const safePrice = Math.max(0, Number(price) || 0);
+  const safeSaved = Math.max(0, Number(savedAmount) || 0);
+  const stillNeeded = Math.max(0, safePrice - safeSaved);
+  const progressPct =
+    safePrice > 0 ? Math.min(100, Math.max(0, (safeSaved / safePrice) * 100)) : 100;
+
+  if (!targetDate) {
+    return {
+      price: safePrice,
+      savedAmount: safeSaved,
+      stillNeeded,
+      progressPct,
+      targetDate: null,
+      isPast: false,
+      isLessThanOneMonth: false,
+      monthsLeft: null,
+      monthlySaving: null,
+    };
+  }
+
+  // Parse YYYY-MM-DD
+  const parts = targetDate.split("-").map(Number);
+  const y = parts[0] ?? 2026;
+  const m = parts[1] ?? 1;
+  const d = parts[2] ?? 1;
+  const target = new Date(y, m - 1, d, 12, 0, 0);
+  const today = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), 12, 0, 0);
+
+  const diffMs = target.getTime() - today.getTime();
+  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0) {
+    return {
+      price: safePrice,
+      savedAmount: safeSaved,
+      stillNeeded,
+      progressPct,
+      targetDate,
+      isPast: true,
+      isLessThanOneMonth: false,
+      monthsLeft: 0,
+      monthlySaving: stillNeeded,
+    };
+  }
+
+  if (diffDays <= 30) {
+    return {
+      price: safePrice,
+      savedAmount: safeSaved,
+      stillNeeded,
+      progressPct,
+      targetDate,
+      isPast: false,
+      isLessThanOneMonth: true,
+      monthsLeft: 1,
+      monthlySaving: stillNeeded,
+    };
+  }
+
+  const rawMonths = diffDays / 30.4375;
+  const monthsLeft = Math.max(1, Math.round(rawMonths));
+  const monthlySaving = stillNeeded > 0 ? Math.ceil(stillNeeded / monthsLeft) : 0;
+
+  return {
+    price: safePrice,
+    savedAmount: safeSaved,
+    stillNeeded,
+    progressPct,
+    targetDate,
+    isPast: false,
+    isLessThanOneMonth: false,
+    monthsLeft,
+    monthlySaving,
+  };
+}
+

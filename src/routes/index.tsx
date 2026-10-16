@@ -8,6 +8,7 @@ import { BudgetBar } from "@/components/BudgetBar";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { EditExpenseDialog } from "@/components/EditExpenseDialog";
 import { ReceiptScanner } from "@/components/ReceiptScanner";
+import { WishlistDashboardCard } from "@/components/WishlistDashboardCard";
 import { useSession } from "@/hooks/useSession";
 import {
   useBudgets,
@@ -373,6 +374,9 @@ function Dashboard() {
 
       <AiChatPanel />
       <ReceiptScanner />
+
+      {/* Plan to buy */}
+      <WishlistDashboardCard userId={user?.id} currency={currency} />
 
       {/* Budget jars */}
       <section>

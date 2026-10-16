@@ -3,6 +3,21 @@ import { createClient } from "@supabase/supabase-js";
 
 export default async function globalTeardown() {
   try {
+    const trackingFile = "scratch/.playwright_created_users.json";
+    if (!fs.existsSync(trackingFile)) return;
+
+    let userIds: string[] = [];
+    try {
+      userIds = JSON.parse(fs.readFileSync(trackingFile, "utf-8"));
+    } catch {
+      return;
+    }
+
+    if (!Array.isArray(userIds) || userIds.length === 0) {
+      if (fs.existsSync(trackingFile)) fs.unlinkSync(trackingFile);
+      return;
+    }
+
     if (!fs.existsSync(".env")) return;
     const envContent = fs.readFileSync(".env", "utf-8");
     const env: Record<string, string> = {};
@@ -22,18 +37,23 @@ export default async function globalTeardown() {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 100 });
-    if (error || !data?.users) return;
-
-    const testUsers = data.users.filter(
-      (u) => u.is_anonymous && (u.user_metadata as any)?.is_test_user === true,
-    );
-
-    for (const u of testUsers) {
-      await supabaseAdmin.auth.admin.deleteUser(u.id);
+    let deletedCount = 0;
+    for (const id of userIds) {
+      try {
+        const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
+        if (!error) deletedCount++;
+      } catch {
+        // ignore
+      }
     }
-    if (testUsers.length > 0) {
-      console.log(`[teardown] Cleaned up ${testUsers.length} tagged test user(s).`);
+
+    // Clean up tracking file
+    if (fs.existsSync(trackingFile)) {
+      fs.unlinkSync(trackingFile);
+    }
+
+    if (deletedCount > 0) {
+      console.log(`[teardown] Cleaned up ${deletedCount} Playwright-created test user(s).`);
     }
   } catch {
     // Fail silently in teardown without interrupting test suite

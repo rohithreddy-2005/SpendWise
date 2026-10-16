@@ -84,9 +84,8 @@ function AuthPage() {
     setBusy(true);
     try {
       const isTest =
-        typeof window !== "undefined" &&
-        (Boolean((window as any).__SPENDWISE_TEST__) ||
-          window.localStorage.getItem("spendwise_is_test") === "true");
+        import.meta.env["VITE_E2E"] === "true" ||
+        (typeof window !== "undefined" && Boolean((window as any).__SPENDWISE_TEST__));
 
       const { error } = await supabase.auth.signInAnonymously(
         isTest ? { options: { data: { is_test_user: true } } } : undefined,

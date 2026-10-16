@@ -9,6 +9,7 @@ SpendWise is a modern personal finance tracking web application designed for fas
 - **Fast Expense Logging**: Quick-add interface with customizable categories, category tagging (essential, discretionary, health-conscious), custom notes, and date selection.
 - **Budgeting & Alerts**: Category-based monthly limits with visual progress meters, nearing/exceeding indicators, and auto-budget planning.
 - **Reports & Visualizations**: Interactive weekly and monthly breakdown charts (category share, spending trends over time, discretionary ratios).
+- **Plan to Buy (Wishlist)**: Goal-oriented purchase planning without guilt. Set target dates and target amounts, track visual progress bars, calculate needed monthly savings, and mark as bought (logging as an expense and earning points). Full privacy, owner-only RLS, and 200 active item limit.
 - **Gamification & Streaks**: Earn points for logging consistently and staying under budget, with tier badges (Bronze, Silver, Gold).
 - **Friends & Shared Expenses**: Connect with friends, track leaderboard standings with privacy controls (share summaries vs. full details), and manage shared expenses.
 - **Currency & Localization**: Indian Rupee (`INR` / `₹`) as the default currency with Indian number grouping (`₹1,00,000`) across all screens, charts, and exports. Full support for 8 global currencies (`INR`, `USD`, `EUR`, `GBP`, `AUD`, `CAD`, `SEK`, `BRL`) with locale-aware formatting.
@@ -113,7 +114,7 @@ Database migrations are located in `supabase/migrations/`.
    npx supabase db push
    ```
 
-All required tables (`profiles`, `categories`, `expenses`, `budgets`, `friendships`, `groups`, `group_members`, `points_log`, `reactions`, `reports`, `blocks`, `user_badges`) along with Row Level Security (RLS) policies and functions will be applied.
+All required tables (`profiles`, `categories`, `expenses`, `budgets`, `friendships`, `groups`, `group_members`, `points_log`, `reactions`, `reports`, `blocks`, `user_badges`, `wishlist_items`) along with Row Level Security (RLS) policies and functions will be applied.
 
 ---
 
@@ -124,9 +125,9 @@ SpendWise features seamless **Guest Mode** powered by Supabase Anonymous Authent
 ### How It Works
 
 1. **Instant Onboarding**: On initial visit, SpendWise creates an anonymous session via `supabase.auth.signInAnonymously()`. React StrictMode singleton guards ensure only one guest account is created per browser.
-2. **Device-Local Data**: Guests can log expenses, track monthly budgets, view analytics, and earn gamification badges. All records are tied to their temporary `user.id`.
+2. **Device-Local Data**: Guests can log expenses, track monthly budgets, plan future purchases with the wishlist, view analytics, and earn gamification badges. All records are tied to their temporary `user.id`.
 3. **Seamless Account Upgrade**:
-   - **Email & Password**: When a guest creates an account via `/auth`, `supabase.auth.updateUser({ email, password })` upgrades the existing user record in place. All logged expenses, budgets, and history remain intact.
+   - **Email & Password**: When a guest creates an account via `/auth`, `supabase.auth.updateUser({ email, password })` upgrades the existing user record in place. All logged expenses, budgets, wishlist items, and history remain intact.
    - **Google OAuth**: Guests can click "Save account with Google", which invokes `supabase.auth.linkIdentity({ provider: 'google' })` to attach Google credentials directly to their current session without data loss.
 4. **Sign-In Replacement Safety**: If a guest chooses to sign in to an *existing* account, a confirmation modal warns them that un-upgraded device data will not merge and will be replaced.
 5. **Server-Side Social Restrictions**:

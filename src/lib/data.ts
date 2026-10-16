@@ -7,6 +7,10 @@ import {
   toISODate,
   type CategoryKind,
   type ShareLevel,
+  type WishlistItem,
+  type WishlistItemInsert,
+  type WishlistItemUpdate,
+  type WishlistStatus,
 } from "./spendwise";
 
 export type ExpenseWithCategory = {
@@ -277,7 +281,10 @@ export function useUpsertBudget(userId: string | undefined) {
     mutationFn: async (input: { category_id: string; month: string; limit_amount: number }) => {
       const { error } = await supabase
         .from("budgets")
-        .upsert({ ...input, user_id: userId! }, { onConflict: "user_id,category_id,month" });
+        .upsert(
+          { ...input, user_id: userId!, is_demo: false },
+          { onConflict: "user_id,category_id,month" },
+        );
       if (error) throw error;
     },
     onSuccess: () => invalidate(["budgets", "gamification"]),
@@ -444,3 +451,213 @@ export async function searchPeople(q: string) {
   if (error) throw error;
   return data ?? [];
 }
+
+/* ------------------------------ wishlist --------------------------------- */
+
+export type WishlistItemWithCategory = WishlistItem & {
+  categories: { id: string; name: string; icon: string; kind: CategoryKind } | null;
+};
+
+export function useWishlistItems(userId: string | undefined, status?: WishlistStatus) {
+  return useQuery({
+    queryKey: ["wishlist", userId, status],
+    enabled: !!userId,
+    queryFn: async () => {
+      let query = supabase
+        .from("wishlist_items")
+        .select("*, categories(id,name,icon,kind)")
+        .eq("user_id", userId!);
+
+      if (status) {
+        query = query.eq("status", status);
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        if (
+          error.code === "42P01" ||
+          error.code === "PGRST205" ||
+          error.message?.includes("does not exist")
+        ) {
+          return [] as WishlistItemWithCategory[];
+        }
+        throw error;
+      }
+      return (data ?? []) as unknown as WishlistItemWithCategory[];
+    },
+  });
+}
+
+export function useAddWishlistItem(userId: string | undefined) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (input: {
+      name: string;
+      price: number;
+      saved_amount?: number;
+      priority?: "low" | "medium" | "high";
+      target_date?: string | null;
+      category_id?: string | null;
+      url?: string | null;
+      note?: string | null;
+    }) => {
+      const { data, error } = await supabase
+        .from("wishlist_items")
+        .insert({
+          ...input,
+          user_id: userId!,
+        })
+        .select("*, categories(id,name,icon,kind)")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => invalidate(["wishlist"]),
+  });
+}
+
+export function useUpdateWishlistItem() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (input: {
+      id: string;
+      name?: string;
+      price?: number;
+      saved_amount?: number;
+      priority?: "low" | "medium" | "high";
+      target_date?: string | null;
+      category_id?: string | null;
+      url?: string | null;
+      note?: string | null;
+      status?: "planned" | "bought" | "dropped";
+      bought_expense_id?: string | null;
+    }) => {
+      const { id, ...patch } = input;
+      const { data, error } = await supabase
+        .from("wishlist_items")
+        .update(patch)
+        .eq("id", id)
+        .select("*, categories(id,name,icon,kind)")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => invalidate(["wishlist"]),
+  });
+}
+
+export function useDeleteWishlistItem() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("wishlist_items").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => invalidate(["wishlist"]),
+  });
+}
+
+export function useSaveTowardWishlistItem() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      currentSaved,
+      addAmount,
+    }: {
+      id: string;
+      currentSaved: number;
+      addAmount: number;
+    }) => {
+      const newAmount = Math.max(0, currentSaved + addAmount);
+      const { data, error } = await supabase
+        .from("wishlist_items")
+        .update({ saved_amount: newAmount })
+        .eq("id", id)
+        .select("*, categories(id,name,icon,kind)")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => invalidate(["wishlist"]),
+  });
+}
+
+export function useMarkWishlistBought(userId: string | undefined) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async ({
+      itemId,
+      price,
+      name,
+      logExpense,
+      categoryId,
+      spentOn,
+    }: {
+      itemId: string;
+      price: number;
+      name: string;
+      logExpense: boolean;
+      categoryId?: string | null;
+      spentOn?: string;
+    }) => {
+      // 1. Call atomic mark_wishlist_bought RPC
+      const { data: expenseId, error: rpcError } = await supabase.rpc("mark_wishlist_bought", {
+        item: itemId,
+        log_expense: logExpense,
+        expense_category: logExpense ? (categoryId || null) : null,
+        spent: spentOn || toISODate(new Date()),
+      });
+
+      if (rpcError) {
+        // Fallback for before migration is pushed to DB
+        if (
+          rpcError.code === "PGRST202" ||
+          rpcError.message?.includes("function") ||
+          rpcError.message?.includes("does not exist")
+        ) {
+          let fallbackExpId: string | null = null;
+          if (logExpense && categoryId) {
+            const { data: exp, error: expError } = await supabase
+              .from("expenses")
+              .insert({
+                user_id: userId!,
+                amount: Number(price),
+                category_id: categoryId,
+                note: name,
+                spent_on: spentOn || toISODate(new Date()),
+              })
+              .select("id")
+              .single();
+            if (expError) throw expError;
+            fallbackExpId = exp.id;
+          }
+
+          const { data, error } = await supabase
+            .from("wishlist_items")
+            .update({
+              status: "bought",
+              bought_expense_id: fallbackExpId,
+            })
+            .eq("id", itemId)
+            .select("*, categories(id,name,icon,kind)")
+            .single();
+          if (error) throw error;
+          return { data, expenseId: fallbackExpId };
+        }
+        throw rpcError;
+      }
+
+      // Fetch the updated item
+      const { data, error } = await supabase
+        .from("wishlist_items")
+        .select("*, categories(id,name,icon,kind)")
+        .eq("id", itemId)
+        .single();
+      if (error) throw error;
+      return { data, expenseId };
+    },
+    onSuccess: () => invalidate(["wishlist", "expenses", "budgets", "gamification", "points"]),
+  });
+}
+

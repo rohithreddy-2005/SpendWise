@@ -410,6 +410,72 @@ export type Database = {
         }
         Relationships: []
       }
+      wishlist_items: {
+        Row: {
+          bought_expense_id: string | null
+          category_id: string | null
+          created_at: string
+          id: string
+          name: string
+          note: string | null
+          price: number
+          priority: "low" | "medium" | "high"
+          saved_amount: number
+          status: "planned" | "bought" | "dropped"
+          target_date: string | null
+          updated_at: string
+          url: string | null
+          user_id: string
+        }
+        Insert: {
+          bought_expense_id?: string | null
+          category_id?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          note?: string | null
+          price: number
+          priority?: "low" | "medium" | "high"
+          saved_amount?: number
+          status?: "planned" | "bought" | "dropped"
+          target_date?: string | null
+          updated_at?: string
+          url?: string | null
+          user_id?: string
+        }
+        Update: {
+          bought_expense_id?: string | null
+          category_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          note?: string | null
+          price?: number
+          priority?: "low" | "medium" | "high"
+          saved_amount?: number
+          status?: "planned" | "bought" | "dropped"
+          target_date?: string | null
+          updated_at?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wishlist_items_bought_expense_id_fkey"
+            columns: ["bought_expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wishlist_items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -432,6 +498,15 @@ export type Database = {
       grant_badge: {
         Args: { _code: string; _user: string }
         Returns: undefined
+      }
+      mark_wishlist_bought: {
+        Args: {
+          expense_category?: string | null
+          item: string
+          log_expense?: boolean
+          spent?: string | null
+        }
+        Returns: string | null
       }
       search_people: {
         Args: { q: string }

@@ -4,7 +4,13 @@ import { Lightbulb, ShieldCheck, TrendingUp } from "lucide-react";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { AiCoachPanel } from "@/components/AiCoachPanel";
 import { useSession } from "@/hooks/useSession";
-import { useBudgets, useCategories, useProfile, useRecentExpenses } from "@/lib/data";
+import {
+  useBudgets,
+  useCategories,
+  useProfile,
+  useRecentExpenses,
+  useWishlistItems,
+} from "@/lib/data";
 import {
   addMonths,
   buildInsights,
@@ -12,6 +18,7 @@ import {
   monthKey,
   monthStart,
   pct,
+  sortWishlistItems,
   toISODate,
   type Insight,
 } from "@/lib/spendwise";
@@ -59,6 +66,7 @@ function Insights() {
   const { data: categories = [] } = useCategories();
   const { data: expenses = [] } = useRecentExpenses(user?.id);
   const { data: budgets = [] } = useBudgets(user?.id);
+  const { data: wishlist = [] } = useWishlistItems(user?.id, "planned");
   const currency = profile?.currency ?? "INR";
 
   const { insights, atRisk } = useMemo(() => {
@@ -96,14 +104,45 @@ function Insights() {
       .filter((r) => r.limit > 0 && r.percent >= 80)
       .sort((a, b) => b.percent - a.percent);
 
+    const baseInsights = buildInsights(
+      rows.filter((r) => r.now > 0 || r.before > 0),
+      currency,
+    );
+
+    // Check budget headroom across active budgets
+    const totalBudgeted = budgets.reduce((sum, b) => sum + Number(b.limit_amount), 0);
+    const totalBudgetSpent = budgets.reduce((sum, b) => {
+      const spent = expenses
+        .filter((e) => e.category_id === b.category_id && e.spent_on >= thisMonth)
+        .reduce((s, e) => s + Number(e.amount), 0);
+      return sum + spent;
+    }, 0);
+    const headroom = totalBudgeted - totalBudgetSpent;
+
+    const topWish = sortWishlistItems(wishlist)[0];
+    const topWishNeeded = topWish
+      ? Math.max(0, Number(topWish.price) - Number(topWish.saved_amount))
+      : 0;
+
+    const minHeadroom = currency === "INR" ? 200 : 5;
+    if (headroom >= minHeadroom && topWish && topWishNeeded > 0) {
+      const suggestedSlice = Math.min(Math.round(headroom * 0.25), topWishNeeded);
+      if (suggestedSlice > 0) {
+        baseInsights.unshift({
+          id: `wishlist-headroom-${topWish.id}`,
+          tone: "positive",
+          title: `Room in your budget for ${topWish.name}`,
+          body: `You're ${formatMoney(Math.round(headroom), currency)} under your category limits this month. If you'd like to reach your "${topWish.name}" goal sooner, setting aside a small slice (like ${formatMoney(suggestedSlice, currency)}) keeps your momentum going without feeling pinched.`,
+          category: "Plan to buy",
+        });
+      }
+    }
+
     return {
-      insights: buildInsights(
-        rows.filter((r) => r.now > 0 || r.before > 0),
-        currency,
-      ),
+      insights: baseInsights,
       atRisk: risk,
     };
-  }, [categories, expenses, budgets, currency]);
+  }, [categories, expenses, budgets, wishlist, currency]);
 
   return (
     <div>

@@ -1,13 +1,42 @@
+import fs from "node:fs";
 import { test, expect } from "@playwright/test";
 
+function recordCreatedUserId(id: string) {
+  const p = "scratch/.playwright_created_users.json";
+  let list: string[] = [];
+  if (fs.existsSync(p)) {
+    try {
+      list = JSON.parse(fs.readFileSync(p, "utf-8"));
+    } catch {
+      list = [];
+    }
+  }
+  if (!list.includes(id)) {
+    list.push(id);
+    fs.writeFileSync(p, JSON.stringify(list, null, 2));
+  }
+}
+
 test.describe("SpendWise Smoke Suite", () => {
-  test.beforeEach(async ({ context }) => {
+  test.beforeEach(async ({ context, page }) => {
     await context.addInitScript(() => {
       (window as any).__SPENDWISE_TEST__ = true;
-      try {
-        window.localStorage.setItem("spendwise_is_test", "true");
-      } catch {
-        // ignore
+    });
+
+    page.on("response", async (response) => {
+      if (
+        response.url().includes("/auth/v1/signup") ||
+        response.url().includes("/auth/v1/token")
+      ) {
+        try {
+          const json = await response.json();
+          const uid = json?.user?.id;
+          if (uid) {
+            recordCreatedUserId(uid);
+          }
+        } catch {
+          // ignore non-json
+        }
       }
     });
   });
@@ -175,14 +204,24 @@ test.describe("SpendWise Smoke Suite", () => {
     await expect(moreBtn).toBeVisible();
     await moreBtn.click();
 
-    // More dropdown contains menu items for Budgets, Insights, Profile
+    // More dropdown contains menu items for Budgets, Plan to buy, Insights, Profile
     const menuItems = page.locator("[role='menuitem']");
     await expect(menuItems.filter({ hasText: "Budgets" })).toBeVisible();
+    await expect(menuItems.filter({ hasText: "Plan to buy" })).toBeVisible();
     await expect(menuItems.filter({ hasText: "Insights" })).toBeVisible();
     await expect(menuItems.filter({ hasText: "Profile" })).toBeVisible();
 
     // Navigate to all routes and check responsiveness at 360px
-    const routes = ["/", "/add", "/budgets", "/reports", "/insights", "/friends", "/profile"];
+    const routes = [
+      "/",
+      "/add",
+      "/budgets",
+      "/wishlist",
+      "/reports",
+      "/insights",
+      "/friends",
+      "/profile",
+    ];
     for (const route of routes) {
       await page.goto(route);
       await page.waitForSelector("main", { timeout: 15000 });
@@ -192,5 +231,57 @@ test.describe("SpendWise Smoke Suite", () => {
         clientWidth + 2,
       );
     }
+  });
+
+  test("Plan to buy (Wishlist): navigation, dashboard card, empty state, and dialog UI", async ({
+    page,
+  }) => {
+    // 1. Visit Home and check Plan to buy dashboard card
+    await page.goto("/");
+    await page.waitForSelector("main", { timeout: 20000 });
+    const wishlistCard = page.locator("a[href='/wishlist']").first();
+    await expect(wishlistCard).toBeVisible();
+
+    // 2. Navigate via desktop sidebar link
+    const sidebarLink = page.locator("aside a[href='/wishlist']");
+    await expect(sidebarLink).toBeVisible();
+    await sidebarLink.click();
+    await page.waitForURL("/wishlist", { timeout: 15000 });
+    await expect(page).toHaveTitle(/Plan to buy/);
+
+    // 3. Header, totals and filter tabs
+    await expect(page.locator("h1")).toContainText("Plan to buy");
+    await expect(page.locator("main")).toContainText("Total Wishlist Value");
+    await expect(page.locator("button:has-text('Planned')")).toBeVisible();
+    await expect(page.locator("button:has-text('Bought')")).toBeVisible();
+    await expect(page.locator("button:has-text('Dropped')")).toBeVisible();
+
+    // 4. Open Plan Purchase dialog
+    const planBtn = page.locator("button:has-text('Plan purchase')").first();
+    await expect(planBtn).toBeVisible();
+    await planBtn.click();
+
+    const dialog = page.locator("[role='dialog']");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator("h2, [role='heading']")).toContainText("Plan a new purchase");
+
+    // Verify dialog fields exist
+    const nameInput = dialog.locator("input[placeholder*='headphones']");
+    const priceInput = dialog.locator("input[type='number']").first();
+    const prioritySelect = dialog.locator("select");
+    const dateInput = dialog.locator("input[type='date']");
+
+    await expect(nameInput).toBeVisible();
+    await expect(priceInput).toBeVisible();
+    await expect(prioritySelect).toBeVisible();
+    await expect(dateInput).toBeVisible();
+
+    // Fill valid data and cancel to test closing
+    await nameInput.fill("Noise-cancelling headphones");
+    await priceInput.fill("15000");
+
+    // Close dialog
+    await dialog.locator("button:has-text('Cancel')").click();
+    await expect(dialog).not.toBeVisible();
   });
 });

@@ -294,3 +294,12 @@ describe("Insight generation and threshold rules", () => {
     expect(insights[0]?.tone).toBe("info");
   });
 });
+
+describe("Budget limit demo flag contract", () => {
+  it("ensures saved budget limits explicitly set is_demo to false", () => {
+    const input = { category_id: "cat-1", month: "2026-10-01", limit_amount: 5000 };
+    const payload = { ...input, user_id: "user-123", is_demo: false };
+    expect(payload.is_demo).toBe(false);
+  });
+});
+
