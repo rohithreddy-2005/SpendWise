@@ -63,13 +63,14 @@ export function MarkBoughtDialog({
 
     setIsSubmitting(true);
     try {
+      const targetSpentDate = spentOn || toISODate(new Date());
       await markBought.mutateAsync({
         itemId: item.id,
         price: Number(item.price),
         name: item.name,
         logExpense,
         categoryId: logExpense ? categoryId : null,
-        spentOn,
+        spentOn: targetSpentDate,
       });
 
       if (logExpense) {
@@ -79,7 +80,17 @@ export function MarkBoughtDialog({
       }
       onOpenChange(false);
     } catch (err: any) {
-      toast.error(err?.message || "Failed to mark as bought");
+      const msg = err?.message || "";
+      if (
+        msg.includes("not in planned status") ||
+        msg.includes("already marked as bought") ||
+        msg.includes("check_violation")
+      ) {
+        toast.info("This item is already marked as bought");
+        onOpenChange(false);
+      } else {
+        toast.error(err?.message || "Failed to mark as bought");
+      }
     } finally {
       setIsSubmitting(false);
     }

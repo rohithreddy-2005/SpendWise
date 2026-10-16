@@ -18,6 +18,11 @@ export default async function globalTeardown() {
       return;
     }
 
+    if (userIds.length > 20) {
+      console.warn(`[teardown] Refusing to delete batch larger than 20 ids (${userIds.length} requested).`);
+      return;
+    }
+
     if (!fs.existsSync(".env")) return;
     const envContent = fs.readFileSync(".env", "utf-8");
     const env: Record<string, string> = {};
@@ -40,6 +45,15 @@ export default async function globalTeardown() {
     let deletedCount = 0;
     for (const id of userIds) {
       try {
+        const { data: userData, error: getErr } = await supabaseAdmin.auth.admin.getUserById(id);
+        if (getErr || !userData?.user) continue;
+
+        // Refuse to delete any user that is not anonymous
+        if (!userData.user.is_anonymous) {
+          console.warn(`[teardown] Refusing to delete non-anonymous user: ${id}`);
+          continue;
+        }
+
         const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
         if (!error) deletedCount++;
       } catch {

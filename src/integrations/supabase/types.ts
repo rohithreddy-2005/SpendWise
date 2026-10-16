@@ -419,9 +419,9 @@ export type Database = {
           name: string
           note: string | null
           price: number
-          priority: "low" | "medium" | "high"
+          priority: string
           saved_amount: number
-          status: "planned" | "bought" | "dropped"
+          status: string
           target_date: string | null
           updated_at: string
           url: string | null
@@ -435,9 +435,9 @@ export type Database = {
           name: string
           note?: string | null
           price: number
-          priority?: "low" | "medium" | "high"
+          priority?: string
           saved_amount?: number
-          status?: "planned" | "bought" | "dropped"
+          status?: string
           target_date?: string | null
           updated_at?: string
           url?: string | null
@@ -451,9 +451,9 @@ export type Database = {
           name?: string
           note?: string | null
           price?: number
-          priority?: "low" | "medium" | "high"
+          priority?: string
           saved_amount?: number
-          status?: "planned" | "bought" | "dropped"
+          status?: string
           target_date?: string | null
           updated_at?: string
           url?: string | null
@@ -501,12 +501,12 @@ export type Database = {
       }
       mark_wishlist_bought: {
         Args: {
-          expense_category?: string | null
+          expense_category?: string
           item: string
           log_expense?: boolean
-          spent?: string | null
+          spent?: string
         }
-        Returns: string | null
+        Returns: string
       }
       search_people: {
         Args: { q: string }

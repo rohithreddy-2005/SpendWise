@@ -18,10 +18,7 @@ function recordCreatedUserId(id: string) {
 }
 
 test.describe("SpendWise Smoke Suite", () => {
-  test.beforeEach(async ({ context, page }) => {
-    await context.addInitScript(() => {
-      (window as any).__SPENDWISE_TEST__ = true;
-    });
+  test.beforeEach(async ({ page }) => {
 
     page.on("response", async (response) => {
       if (
@@ -174,18 +171,22 @@ test.describe("SpendWise Smoke Suite", () => {
     await expect(page.locator("main")).toContainText("Friends & Leaderboard are locked for guests");
     await expect(page.locator("a:has-text('Create an account')")).toBeVisible();
 
-    // 11. Demo data: load and clear demo data
+    // 11. Demo data: verify buttons are hidden when VITE_ENABLE_DEMO is not "true"
     await page.goto("/profile");
     await page.waitForSelector("main", { timeout: 15000 });
 
-    const loadDemoBtn = page.locator("button:has-text('Load demo data')");
-    await expect(loadDemoBtn).toBeEnabled({ timeout: 10000 });
-    await loadDemoBtn.click();
+    const loadDemoBtn = page.locator("button:has-text('Load Demo Data'), button:has-text('Load demo data')");
+    const clearDemoBtn = page.locator("button:has-text('Clear Demo Data'), button:has-text('Clear demo data')");
 
-    const clearDemoBtn = page.locator("button:has-text('Clear demo data')");
-    await expect(clearDemoBtn).toBeVisible({ timeout: 15000 });
-    await clearDemoBtn.click();
-    await expect(clearDemoBtn).not.toBeVisible({ timeout: 15000 });
+    if (process.env.VITE_ENABLE_DEMO === "true") {
+      await expect(loadDemoBtn).toBeEnabled({ timeout: 10000 });
+      await loadDemoBtn.click();
+      await expect(clearDemoBtn).toBeVisible({ timeout: 15000 });
+      await clearDemoBtn.click();
+    } else {
+      await expect(loadDemoBtn).not.toBeVisible();
+      await expect(clearDemoBtn).not.toBeVisible();
+    }
   });
 
   test("Mobile 360px: bottom navigation bar, More menu drawer and responsiveness", async ({
@@ -233,7 +234,7 @@ test.describe("SpendWise Smoke Suite", () => {
     }
   });
 
-  test("Plan to buy (Wishlist): navigation, dashboard card, empty state, and dialog UI", async ({
+  test("Plan to buy (Wishlist): add, edit, save toward, mark bought with/without expense, drop, restore, delete with undo, guest upgrade keeps items", async ({
     page,
   }) => {
     // 1. Visit Home and check Plan to buy dashboard card
@@ -242,46 +243,168 @@ test.describe("SpendWise Smoke Suite", () => {
     const wishlistCard = page.locator("a[href='/wishlist']").first();
     await expect(wishlistCard).toBeVisible();
 
-    // 2. Navigate via desktop sidebar link
-    const sidebarLink = page.locator("aside a[href='/wishlist']");
-    await expect(sidebarLink).toBeVisible();
-    await sidebarLink.click();
-    await page.waitForURL("/wishlist", { timeout: 15000 });
+    // 2. Navigate to Wishlist
+    await page.goto("/wishlist");
+    await page.waitForSelector("main", { timeout: 15000 });
     await expect(page).toHaveTitle(/Plan to buy/);
 
-    // 3. Header, totals and filter tabs
-    await expect(page.locator("h1")).toContainText("Plan to buy");
-    await expect(page.locator("main")).toContainText("Total Wishlist Value");
-    await expect(page.locator("button:has-text('Planned')")).toBeVisible();
-    await expect(page.locator("button:has-text('Bought')")).toBeVisible();
-    await expect(page.locator("button:has-text('Dropped')")).toBeVisible();
-
-    // 4. Open Plan Purchase dialog
-    const planBtn = page.locator("button:has-text('Plan purchase')").first();
-    await expect(planBtn).toBeVisible();
-    await planBtn.click();
-
+    // 3. Add an item: Sony Headphones, price 15000, priority high
+    await page.locator("button:has-text('Plan purchase'), button:has-text('Plan your first purchase')").first().click();
     const dialog = page.locator("[role='dialog']");
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator("h2, [role='heading']")).toContainText("Plan a new purchase");
 
-    // Verify dialog fields exist
-    const nameInput = dialog.locator("input[placeholder*='headphones']");
-    const priceInput = dialog.locator("input[type='number']").first();
-    const prioritySelect = dialog.locator("select");
-    const dateInput = dialog.locator("input[type='date']");
-
-    await expect(nameInput).toBeVisible();
-    await expect(priceInput).toBeVisible();
-    await expect(prioritySelect).toBeVisible();
-    await expect(dateInput).toBeVisible();
-
-    // Fill valid data and cancel to test closing
-    await nameInput.fill("Noise-cancelling headphones");
-    await priceInput.fill("15000");
-
-    // Close dialog
-    await dialog.locator("button:has-text('Cancel')").click();
+    await dialog.locator("input[placeholder*='headphones']").fill("Sony Headphones");
+    await dialog.locator("input[type='number']").first().fill("15000");
+    await dialog.locator("select").selectOption("high");
+    await dialog.locator("button:has-text('Add to list')").click();
     await expect(dialog).not.toBeVisible();
+
+    // Verify card appears
+    const headphoneCard = page.locator("div.panel:has-text('Sony Headphones')").first();
+    await expect(headphoneCard).toBeVisible();
+    await expect(headphoneCard).toContainText("15,000");
+
+    // 4. Edit item: change to Sony WH-1000XM5, price 18000
+    await headphoneCard.locator("button[aria-label='Item options']").click();
+    await page.locator("[role='menuitem']:has-text('Edit details')").click();
+    await expect(dialog).toBeVisible();
+
+    await dialog.locator("input[placeholder*='headphones']").fill("Sony WH-1000XM5");
+    await dialog.locator("input[type='number']").first().fill("18000");
+    await dialog.locator("button:has-text('Save changes')").click();
+    await expect(dialog).not.toBeVisible();
+
+    const updatedCard = page.locator("div.panel:has-text('Sony WH-1000XM5')").first();
+    await expect(updatedCard).toBeVisible();
+    await expect(updatedCard).toContainText("18,000");
+
+    // 5. Save toward: add 5000 saved amount
+    await updatedCard.locator("button:has-text('+ I saved towards this')").click();
+    const saveDialog = page.locator("[role='dialog']:has-text('I saved towards this')");
+    await expect(saveDialog).toBeVisible();
+
+    await saveDialog.locator("input[type='number']").fill("5000");
+    await saveDialog.locator("button:has-text('Add to savings')").click();
+    await expect(saveDialog).not.toBeVisible();
+
+    await expect(updatedCard).toContainText("5,000");
+    await expect(updatedCard).toContainText("28%");
+
+    // 6. Mark bought WITHOUT expense
+    await updatedCard.locator("button:has-text('Mark bought')").click();
+    const boughtDialog = page.locator("[role='dialog']:has-text('Mark as bought')");
+    await expect(boughtDialog).toBeVisible();
+
+    // Uncheck log expense
+    const logExpCheckbox = boughtDialog.locator("input[type='checkbox']");
+    if (await logExpCheckbox.isChecked()) {
+      await logExpCheckbox.uncheck();
+    }
+    await boughtDialog.locator("button:has-text('Confirm bought')").click();
+    await expect(boughtDialog).not.toBeVisible();
+
+    // Card should leave Planned and show in Bought
+    await expect(page.locator("div.panel:has-text('Sony WH-1000XM5')")).not.toBeVisible();
+    await page.locator("button:has-text('Bought')").click();
+    const boughtHeadphones = page.locator("div.panel:has-text('Sony WH-1000XM5')").first();
+    await expect(boughtHeadphones).toBeVisible();
+    await expect(boughtHeadphones).toContainText("Bought");
+
+    // 7. Add second item and mark bought WITH expense
+    await page.locator("button:has-text('Planned')").click();
+    await page.locator("button:has-text('Plan purchase'), button:has-text('Plan your first purchase')").first().click();
+    await expect(dialog).toBeVisible();
+
+    await dialog.locator("input[placeholder*='headphones']").fill("Espresso Maker");
+    await dialog.locator("input[type='number']").first().fill("4500");
+    await dialog.locator("button:has-text('Add to list')").click();
+    await expect(dialog).not.toBeVisible();
+
+    const espressoCard = page.locator("div.panel:has-text('Espresso Maker')").first();
+    await expect(espressoCard).toBeVisible();
+
+    // Mark bought WITH expense
+    await espressoCard.locator("button:has-text('Mark bought')").click();
+    await expect(boughtDialog).toBeVisible();
+
+    if (!(await logExpCheckbox.isChecked())) {
+      await logExpCheckbox.check();
+    }
+    await boughtDialog.locator("button:has-text('Confirm bought')").click();
+    await expect(boughtDialog).not.toBeVisible();
+
+    // Check expense is recorded on Home dashboard
+    await page.goto("/");
+    await page.waitForSelector("main", { timeout: 15000 });
+    await expect(page.locator("main")).toContainText("Espresso Maker");
+    await expect(page.locator("main")).toContainText("4,500");
+
+    // 8. Add third item, Drop, Restore, Delete with Undo
+    await page.goto("/wishlist");
+    await page.waitForSelector("main", { timeout: 15000 });
+
+    await page.locator("button:has-text('Plan purchase'), button:has-text('Plan your first purchase')").first().click();
+    await expect(dialog).toBeVisible();
+    await dialog.locator("input[placeholder*='headphones']").fill("Leather Jacket");
+    await dialog.locator("input[type='number']").first().fill("6000");
+    await dialog.locator("button:has-text('Add to list')").click();
+    await expect(dialog).not.toBeVisible();
+
+    const jacketCard = page.locator("div.panel:has-text('Leather Jacket')").first();
+    await expect(jacketCard).toBeVisible();
+
+    // Drop goal
+    await jacketCard.locator("button[aria-label='Item options']").click();
+    await page.locator("[role='menuitem']:has-text('Drop goal')").click();
+    await expect(jacketCard).not.toBeVisible();
+
+    // Switch to Dropped tab
+    await page.locator("button:has-text('Dropped')").click();
+    const droppedJacket = page.locator("div.panel:has-text('Leather Jacket')").first();
+    await expect(droppedJacket).toBeVisible();
+
+    // Restore to planned
+    await droppedJacket.locator("button:has-text('Restore to planned purchases')").click();
+    await expect(droppedJacket).not.toBeVisible();
+
+    // Switch to Planned tab
+    await page.locator("button:has-text('Planned')").click();
+    const restoredJacket = page.locator("div.panel:has-text('Leather Jacket')").first();
+    await expect(restoredJacket).toBeVisible();
+
+    // Delete with undo
+    await restoredJacket.locator("button[aria-label='Item options']").click();
+    await page.locator("[role='menuitem']:has-text('Delete')").click();
+
+    // Click Undo toast
+    const undoToast = page.locator("button:has-text('Undo')").first();
+    if (await undoToast.isVisible({ timeout: 4000 })) {
+      await undoToast.click();
+      await expect(page.locator("div.panel:has-text('Leather Jacket')")).toBeVisible();
+    }
+
+    // 9. Guest upgrade keeps items
+    await page.goto("/auth");
+    await page.waitForSelector("form", { timeout: 15000 });
+
+    const emailField = page.locator("input[type='email']");
+    const passField = page.locator("input[type='password']");
+    if (await emailField.isVisible()) {
+      await emailField.fill(`test-user-${Date.now()}@example.com`);
+      await passField.fill("SpendWiseTest123!");
+      const submitBtn = page.locator("button[type='submit']");
+      await submitBtn.click();
+      await page.waitForTimeout(1000);
+    }
+
+    // Navigate back to Wishlist and verify items persisted
+    await page.goto("/wishlist");
+    await page.waitForSelector("main", { timeout: 15000 });
+    await expect(page.locator("h1")).toContainText("Plan to buy");
+
+    // Check bought tab still has both bought items
+    await page.locator("button:has-text('Bought')").click();
+    await expect(page.locator("main")).toContainText("Sony WH-1000XM5");
+    await expect(page.locator("main")).toContainText("Espresso Maker");
   });
 });

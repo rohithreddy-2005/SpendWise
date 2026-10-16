@@ -461,7 +461,7 @@ function Reports() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <p className="truncate text-sm font-medium">{e.categories?.name ?? "Other"}</p>
-                    {(e as any).is_demo || e.note?.startsWith("[demo]") ? (
+                    {(e as any).is_demo ? (
                       <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
                         demo
                       </span>

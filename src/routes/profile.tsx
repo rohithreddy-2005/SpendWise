@@ -80,7 +80,7 @@ function ProfilePage() {
   const [showSignOutModal, setShowSignOutModal] = useState(false);
 
   const hasDemo = useMemo(
-    () => expenses.some((e: any) => e.is_demo || e.note?.startsWith("[demo]")),
+    () => expenses.some((e: any) => Boolean(e.is_demo)),
     [expenses],
   );
 
@@ -141,16 +141,11 @@ function ProfilePage() {
         user_id: user.id,
         category_id: pick(p.name).id,
         amount: p.amount,
-        note: `[demo] ${p.note}`,
+        note: p.note,
         spent_on: toISODate(addDays(new Date(), -p.daysAgo)),
         is_demo: true,
       }));
-      let { error } = await supabase.from("expenses").insert(rows);
-      if (error && (error as any).code === "PGRST204") {
-        const fallbackRows = rows.map(({ is_demo, ...rest }) => rest);
-        const res = await supabase.from("expenses").insert(fallbackRows);
-        error = res.error;
-      }
+      const { error } = await supabase.from("expenses").insert(rows);
       if (error) throw error;
 
       const budgetPlan: Record<string, number> = {
@@ -179,12 +174,7 @@ function ProfilePage() {
       const demoBudgets = budgets.filter((b) => !existingCatIds.has(b.category_id));
 
       if (demoBudgets.length > 0) {
-        let { error: be } = await supabase.from("budgets").insert(demoBudgets);
-        if (be && (be as any).code === "PGRST204") {
-          const fallbackBudgets = demoBudgets.map(({ is_demo, ...rest }) => rest);
-          const res = await supabase.from("budgets").insert(fallbackBudgets);
-          be = res.error;
-        }
+        const { error: be } = await supabase.from("budgets").insert(demoBudgets);
         if (be) throw be;
       }
 
@@ -211,35 +201,18 @@ function ProfilePage() {
     if (!user) return;
     setClearing(true);
     try {
-      let { error: ee } = await supabase
+      const { error: ee } = await supabase
         .from("expenses")
         .delete()
         .eq("user_id", user.id)
         .eq("is_demo", true);
-      if (ee && (ee as any).code === "PGRST204") {
-        const res = await supabase
-          .from("expenses")
-          .delete()
-          .eq("user_id", user.id)
-          .like("note", "[demo]%");
-        ee = res.error;
-      } else {
-        await supabase
-          .from("expenses")
-          .delete()
-          .eq("user_id", user.id)
-          .like("note", "[demo]%");
-      }
       if (ee) throw ee;
 
-      let { error: be } = await supabase
+      const { error: be } = await supabase
         .from("budgets")
         .delete()
         .eq("user_id", user.id)
         .eq("is_demo", true);
-      if (be && (be as any).code === "PGRST204") {
-        be = null;
-      }
       if (be) throw be;
 
       const { error: ge } = await supabase.rpc("sync_gamification");

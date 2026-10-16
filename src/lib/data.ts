@@ -473,16 +473,7 @@ export function useWishlistItems(userId: string | undefined, status?: WishlistSt
       }
 
       const { data, error } = await query;
-      if (error) {
-        if (
-          error.code === "42P01" ||
-          error.code === "PGRST205" ||
-          error.message?.includes("does not exist")
-        ) {
-          return [] as WishlistItemWithCategory[];
-        }
-        throw error;
-      }
+      if (error) throw error;
       return (data ?? []) as unknown as WishlistItemWithCategory[];
     },
   });
@@ -602,51 +593,26 @@ export function useMarkWishlistBought(userId: string | undefined) {
       spentOn?: string;
     }) => {
       // 1. Call atomic mark_wishlist_bought RPC
-      const { data: expenseId, error: rpcError } = await supabase.rpc("mark_wishlist_bought", {
+      const rpcArgs: {
+        item: string;
+        log_expense: boolean;
+        spent: string;
+        expense_category?: string;
+      } = {
         item: itemId,
         log_expense: logExpense,
-        expense_category: logExpense ? (categoryId || null) : null,
         spent: spentOn || toISODate(new Date()),
-      });
-
-      if (rpcError) {
-        // Fallback for before migration is pushed to DB
-        if (
-          rpcError.code === "PGRST202" ||
-          rpcError.message?.includes("function") ||
-          rpcError.message?.includes("does not exist")
-        ) {
-          let fallbackExpId: string | null = null;
-          if (logExpense && categoryId) {
-            const { data: exp, error: expError } = await supabase
-              .from("expenses")
-              .insert({
-                user_id: userId!,
-                amount: Number(price),
-                category_id: categoryId,
-                note: name,
-                spent_on: spentOn || toISODate(new Date()),
-              })
-              .select("id")
-              .single();
-            if (expError) throw expError;
-            fallbackExpId = exp.id;
-          }
-
-          const { data, error } = await supabase
-            .from("wishlist_items")
-            .update({
-              status: "bought",
-              bought_expense_id: fallbackExpId,
-            })
-            .eq("id", itemId)
-            .select("*, categories(id,name,icon,kind)")
-            .single();
-          if (error) throw error;
-          return { data, expenseId: fallbackExpId };
-        }
-        throw rpcError;
+      };
+      if (logExpense && categoryId) {
+        rpcArgs.expense_category = categoryId;
       }
+
+      const { data: expenseId, error: rpcError } = await supabase.rpc(
+        "mark_wishlist_bought",
+        rpcArgs,
+      );
+
+      if (rpcError) throw rpcError;
 
       // Fetch the updated item
       const { data, error } = await supabase
