@@ -22,6 +22,7 @@ import {
   addDays,
   addMonths,
   formatMoney,
+  monthEnd,
   monthLabel,
   monthStart,
   toISODate,
@@ -82,7 +83,7 @@ function Reports() {
     const start = monthStart();
     return {
       start: toISODate(start),
-      end: toISODate(addDays(addMonths(start, 1), -1)),
+      end: toISODate(monthEnd(start)),
       label: monthLabel(start),
     };
   }, [period]);
@@ -92,9 +93,11 @@ function Reports() {
     const total = rows.reduce((s, e) => s + Number(e.amount), 0);
 
     const byDay = new Map<string, number>();
-    let cursor = new Date(`${range.start}T00:00:00`);
-    const end = new Date(`${range.end}T00:00:00`);
-    while (cursor <= end && cursor <= new Date()) {
+    let cursor = new Date(`${range.start}T12:00:00`);
+    const end = new Date(`${range.end}T12:00:00`);
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    while (cursor <= end && cursor <= today) {
       byDay.set(toISODate(cursor), 0);
       cursor = addDays(cursor, 1);
     }

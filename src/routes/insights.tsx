@@ -96,8 +96,14 @@ function Insights() {
       .filter((r) => r.limit > 0 && r.percent >= 80)
       .sort((a, b) => b.percent - a.percent);
 
-    return { insights: buildInsights(rows.filter((r) => r.now > 0 || r.before > 0)), atRisk: risk };
-  }, [categories, expenses, budgets]);
+    return {
+      insights: buildInsights(
+        rows.filter((r) => r.now > 0 || r.before > 0),
+        currency,
+      ),
+      atRisk: risk,
+    };
+  }, [categories, expenses, budgets, currency]);
 
   return (
     <div>

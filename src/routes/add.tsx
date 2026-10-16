@@ -15,7 +15,7 @@ import {
 } from "@/lib/data";
 import { haptic } from "@/lib/motion";
 import { parseQuickAdd, suggestAmounts } from "@/lib/quickparse";
-import { formatMoney, monthKey, pct, toISODate } from "@/lib/spendwise";
+import { formatMoney, getCurrencySymbol, monthKey, pct, toISODate } from "@/lib/spendwise";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/add")({
@@ -330,7 +330,7 @@ function QuickAdd() {
 
           <div className="mt-6 flex items-baseline justify-center">
             <span className="font-display text-2xl text-muted-foreground">
-              {formatMoney(0, currency).replace(/[\d.,\s]/g, "")}
+              {getCurrencySymbol(currency)}
             </span>
             <span className="figure-xl ml-1 text-[54px] leading-none">{raw || "0"}</span>
           </div>

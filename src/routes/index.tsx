@@ -88,10 +88,11 @@ function Dashboard() {
 
   const currency = profile?.currency ?? "USD";
   const thisMonth = monthKey();
+  const nextMonth = toISODate(addMonths(monthStart(), 1));
   const lastMonth = toISODate(addMonths(monthStart(), -1));
 
   const stats = useMemo(() => {
-    const inMonth = expenses.filter((e) => e.spent_on >= thisMonth);
+    const inMonth = expenses.filter((e) => e.spent_on >= thisMonth && e.spent_on < nextMonth);
     const prev = expenses.filter((e) => e.spent_on >= lastMonth && e.spent_on < thisMonth);
     const total = inMonth.reduce((s, e) => s + Number(e.amount), 0);
     const prevTotal = prev.reduce((s, e) => s + Number(e.amount), 0);

@@ -67,14 +67,41 @@ export function daysInMonth(d: Date): number {
 
 /* ------------------------------- money ---------------------------------- */
 
+export const CURRENCY_LOCALES: Record<string, string> = {
+  USD: "en-US",
+  EUR: "de-DE",
+  GBP: "en-GB",
+  INR: "en-IN",
+  AUD: "en-AU",
+  CAD: "en-CA",
+  SEK: "sv-SE",
+  BRL: "pt-BR",
+};
+
 export function formatMoney(value: number, currency = "USD", compact = false): string {
-  return new Intl.NumberFormat(undefined, {
+  const code = (currency || "USD").toUpperCase();
+  const locale = CURRENCY_LOCALES[code] ?? "en-US";
+  return new Intl.NumberFormat(locale, {
     style: "currency",
-    currency,
+    currency: code,
     maximumFractionDigits: compact || Number.isInteger(value) ? 0 : 2,
     minimumFractionDigits: compact || Number.isInteger(value) ? 0 : 2,
     notation: compact ? "compact" : "standard",
   }).format(value);
+}
+
+export function getCurrencySymbol(currency = "USD"): string {
+  const code = (currency || "USD").toUpperCase();
+  const locale = CURRENCY_LOCALES[code] ?? "en-US";
+  try {
+    const parts = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: code,
+    }).formatToParts(0);
+    return parts.find((p) => p.type === "currency")?.value ?? currency;
+  } catch {
+    return currency;
+  }
 }
 
 export function pct(part: number, whole: number): number {
@@ -163,7 +190,8 @@ export function improvementPoints(thisMonth: number, lastMonth: number): number 
 /** Longest run of consecutive days ending today (or yesterday) with a log. */
 export function loggingStreak(dates: string[]): number {
   const set = new Set(dates);
-  const today = new Date();
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
   let cursor = set.has(toISODate(today)) ? today : addDays(today, -1);
   if (!set.has(toISODate(cursor))) return 0;
   let streak = 0;
@@ -186,7 +214,7 @@ export type Insight = {
 
 type PeriodTotals = { name: string; kind: CategoryKind; now: number; before: number; count: number };
 
-export function buildInsights(rows: PeriodTotals[]): Insight[] {
+export function buildInsights(rows: PeriodTotals[], currency = "USD"): Insight[] {
   const out: Insight[] = [];
 
   for (const r of rows) {
@@ -200,7 +228,7 @@ export function buildInsights(rows: PeriodTotals[]): Insight[] {
           tone: "watch",
           category: r.name,
           title: `${r.name} is up ${Math.round(change)}% this month`,
-          body: `You've logged ${r.count} ${r.name.toLowerCase()} purchases so far. Swapping two of them for something else would put roughly ${Math.round(delta)} back in your pocket — and your body notices the change before your balance does.`,
+          body: `You've logged ${r.count} ${r.name.toLowerCase()} purchases so far. Swapping two of them for something else would put roughly ${formatMoney(Math.round(delta), currency, true)} back in your pocket — and your body notices the change before your balance does.`,
         });
       } else if (r.before > 0 && change <= -15) {
         out.push({
