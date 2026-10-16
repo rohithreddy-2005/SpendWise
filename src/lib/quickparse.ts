@@ -2,8 +2,8 @@ export type ParsableCategory = { id: string; name: string; icon: string };
 
 /** Keyword hints mapped onto default category names. */
 const HINTS: Record<string, string[]> = {
-  Food: ["food", "lunch", "dinner", "breakfast", "restaurant", "swiggy", "zomato", "pizza", "cafe"],
-  Transport: ["uber", "ola", "cab", "taxi", "bus", "train", "metro", "fuel", "petrol", "gas"],
+  Food: ["food", "lunch", "dinner", "breakfast", "restaurant", "swiggy", "zomato", "pizza", "cafe", "groceries", "grocery", "chai", "coffee", "tea"],
+  Transport: ["uber", "ola", "cab", "taxi", "bus", "train", "metro", "auto", "rickshaw", "fuel", "petrol", "gas"],
   Rent: ["rent", "landlord", "lease"],
   Shopping: ["amazon", "shopping", "clothes", "shoes", "store", "mall"],
   Entertainment: ["movie", "cinema", "netflix", "spotify", "game", "concert"],
