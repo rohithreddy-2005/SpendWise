@@ -160,13 +160,10 @@ function ProfilePage() {
         .upsert(budgets, { onConflict: "user_id,category_id,month" });
       if (be) throw be;
 
-      await supabase
-        .from("points_log")
-        .insert([
-          { user_id: user.id, points: 40, reason: "Stayed under budget last month" },
-          { user_id: user.id, points: 25, reason: "Cut discretionary spending" },
-          { user_id: user.id, points: 10, reason: "Logged an expense today" },
-        ]);
+      const { error: ge } = await supabase.rpc("sync_gamification");
+      if (ge) {
+        console.warn("Gamification sync notice:", ge.message);
+      }
 
       await qc.invalidateQueries();
       toast.success("Demo data loaded — take a look at Home and Reports");
