@@ -4,7 +4,7 @@ import {
   House,
   Lightbulb,
   Loader2,
-  MoreHorizontal,
+  Menu,
   Plus,
   Sparkles,
   Target,
@@ -146,7 +146,10 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
       <header className="no-print sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur lg:hidden">
         <div className="flex h-14 items-center justify-between px-5">
           <Wordmark />
-          {title ? <span className="label-meta text-muted-foreground">{title}</span> : null}
+          <div className="flex items-center gap-2.5">
+            {title ? <span className="label-meta text-muted-foreground mr-1">{title}</span> : null}
+            <TopNavMenu isActive={isMoreActive} />
+          </div>
         </div>
       </header>
 
@@ -171,29 +174,28 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
             </Link>
           </div>
           <TabLink item={FRIENDS} active={isActive("/friends")} />
-          <MoreNavDropdown isActive={isMoreActive} />
+          <TabLink item={PROFILE} active={isActive("/profile")} />
         </div>
       </nav>
     </div>
   );
 }
 
-function MoreNavDropdown({ isActive }: { isActive: boolean }) {
+function TopNavMenu({ isActive }: { isActive: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           className={cn(
-            "flex flex-col items-center gap-1 py-1 focus:outline-none",
-            isActive ? "text-primary" : "text-muted-foreground",
+            "grid size-9 place-items-center rounded-lg border border-border/70 bg-surface/80 text-foreground transition-colors hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95",
+            isActive && "border-primary/50 text-primary",
           )}
           aria-label="More navigation options"
         >
-          <MoreHorizontal className="size-[19px]" strokeWidth={isActive ? 2 : 1.75} />
-          <span className="font-mono text-[11px] tracking-wide">More</span>
+          <Menu className="size-5" strokeWidth={2} />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="end" className="w-48 mb-2">
+      <DropdownMenuContent side="bottom" align="end" className="w-52 mt-1 shadow-card">
         <DropdownMenuItem asChild>
           <Link to="/budgets" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
             <Target className="size-4 text-muted-foreground" />
