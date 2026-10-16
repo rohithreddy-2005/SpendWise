@@ -168,17 +168,25 @@ function ProfilePage() {
         limit_amount: limit,
         is_demo: true,
       }));
-      let { error: be } = await supabase
+      // Do not overwrite or modify existing real budgets for this user
+      const { data: existingBudgets } = await supabase
         .from("budgets")
-        .upsert(budgets, { onConflict: "user_id,category_id,month" });
-      if (be && (be as any).code === "PGRST204") {
-        const fallbackBudgets = budgets.map(({ is_demo, ...rest }) => rest);
-        const res = await supabase
-          .from("budgets")
-          .upsert(fallbackBudgets, { onConflict: "user_id,category_id,month" });
-        be = res.error;
+        .select("category_id")
+        .eq("user_id", user.id)
+        .eq("month", monthKey());
+
+      const existingCatIds = new Set((existingBudgets ?? []).map((b) => b.category_id));
+      const demoBudgets = budgets.filter((b) => !existingCatIds.has(b.category_id));
+
+      if (demoBudgets.length > 0) {
+        let { error: be } = await supabase.from("budgets").insert(demoBudgets);
+        if (be && (be as any).code === "PGRST204") {
+          const fallbackBudgets = demoBudgets.map(({ is_demo, ...rest }) => rest);
+          const res = await supabase.from("budgets").insert(fallbackBudgets);
+          be = res.error;
+        }
+        if (be) throw be;
       }
-      if (be) throw be;
 
       const { error: ge } = await supabase.rpc("sync_gamification");
       if (ge) {

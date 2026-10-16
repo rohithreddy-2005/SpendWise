@@ -37,7 +37,9 @@ export function EditExpenseDialog({
 
   const minDate = toISODate(addDays(new Date(), -30));
   const maxDate = toISODate(addDays(new Date(), 1));
+  const twoDaysAgo = toISODate(addDays(new Date(), -2));
   const isDateValid = spentOn >= minDate && spentOn <= maxDate;
+  const isOlderThanTwoDays = isDateValid && spentOn < twoDaysAgo;
   const isDemo = Boolean((expense as any)?.is_demo || expense?.note?.startsWith("[demo]"));
 
   useEffect(() => {
@@ -167,6 +169,10 @@ export function EditExpenseDialog({
             />
             {!isDateValid ? (
               <p className="mt-1 text-xs text-bad">Date must be within the last 30 days.</p>
+            ) : isOlderThanTwoDays ? (
+              <p className="mt-1 text-xs text-amber-500/90 dark:text-amber-400">
+                Expenses older than 2 days won't count toward points or streaks.
+              </p>
             ) : null}
           </div>
 

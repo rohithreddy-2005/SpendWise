@@ -65,7 +65,9 @@ function QuickAdd() {
 
   const minDate = useMemo(() => toISODate(addDays(new Date(), -30)), []);
   const maxDate = useMemo(() => toISODate(addDays(new Date(), 1)), []);
+  const twoDaysAgo = useMemo(() => toISODate(addDays(new Date(), -2)), []);
   const isDateValid = date >= minDate && date <= maxDate;
+  const isOlderThanTwoDays = isDateValid && date < twoDaysAgo;
 
   const ordered = useMemo(() => {
     const recency = new Map<string, string>();
@@ -334,6 +336,10 @@ function QuickAdd() {
               />
               {!isDateValid ? (
                 <p className="mt-1 text-xs text-bad">Date must be within the last 30 days.</p>
+              ) : isOlderThanTwoDays ? (
+                <p className="mt-1 text-xs text-amber-500/90 dark:text-amber-400">
+                  Expenses older than 2 days won't count toward points or streaks.
+                </p>
               ) : null}
             </div>
           ) : null}

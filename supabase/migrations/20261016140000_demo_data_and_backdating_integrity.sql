@@ -57,6 +57,7 @@ DECLARE
   cur_month date := date_trunc('month', (now() AT TIME ZONE 'utc')::date)::date;
   prev_month date := (date_trunc('month', (now() AT TIME ZONE 'utc')::date) - interval '1 month')::date;
   d date;
+  streak_start date;
   streak int := 0;
   total int := 0;
   cnt int := 0;
@@ -90,16 +91,21 @@ BEGIN
     d := d - 1;
   END LOOP;
 
-  IF streak >= 7 THEN PERFORM public.award_points(uid, 50, 'Seven-day logging streak', today); END IF;
-  IF streak >= 30 THEN PERFORM public.award_points(uid, 200, 'Thirty-day logging streak', today); END IF;
+  -- The oldest day in this unbroken streak is (d + 1). Using streak_start as earned_on
+  -- ensures milestone bonuses are awarded exactly once per unique streak run.
+  streak_start := d + 1;
 
-  -- 2. Budget adherence (left as is)
-  SELECT coalesce(sum(limit_amount), 0) INTO lim FROM budgets WHERE user_id = uid AND month = prev_month;
+  IF streak >= 7 THEN PERFORM public.award_points(uid, 50, 'Seven-day logging streak', streak_start); END IF;
+  IF streak >= 30 THEN PERFORM public.award_points(uid, 200, 'Thirty-day logging streak', streak_start); END IF;
+
+  -- 2. Budget adherence: exclude demo budgets and demo expenses
+  SELECT coalesce(sum(limit_amount), 0) INTO lim FROM budgets
+    WHERE user_id = uid AND month = prev_month AND NOT is_demo;
   SELECT coalesce(sum(amount), 0) INTO spent FROM expenses
-    WHERE user_id = uid AND spent_on >= prev_month AND spent_on < cur_month;
+    WHERE user_id = uid AND spent_on >= prev_month AND spent_on < cur_month AND NOT is_demo;
   kept := lim > 0 AND spent <= lim;
   IF kept THEN
-    PERFORM public.award_points(uid, 150, 'Stayed under budget in ' || to_char(prev_month, 'Mon YYYY'), today);
+    PERFORM public.award_points(uid, 150, 'Stayed under budget in ' || to_char(prev_month, 'Mon YYYY'), prev_month);
   END IF;
 
   -- 3. Volume badges: only count eligible non-demo expenses within allowed logging window
