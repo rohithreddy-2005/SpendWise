@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { BadgeShelf } from "@/components/BadgeShelf";
 import { BudgetBar } from "@/components/BudgetBar";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { EditExpenseDialog } from "@/components/EditExpenseDialog";
 import { ReceiptScanner } from "@/components/ReceiptScanner";
 import { useSession } from "@/hooks/useSession";
 import {
@@ -14,6 +15,7 @@ import {
   useGamification,
   useProfile,
   useRecentExpenses,
+  type ExpenseWithCategory,
 } from "@/lib/data";
 import {
   addMonths,
@@ -85,6 +87,7 @@ function Dashboard() {
   }
 
   const showGuestBanner = Boolean(isGuest && expenses.length >= 3 && !bannerDismissed);
+  const [editingExpense, setEditingExpense] = useState<ExpenseWithCategory | null>(null);
 
   const currency = profile?.currency ?? "USD";
   const thisMonth = monthKey();
@@ -411,7 +414,16 @@ function Dashboard() {
         ) : (
           <ul className="panel divide-y divide-border/60 overflow-hidden">
             {recent.map((e) => (
-              <li key={e.id} className="flex items-center gap-3.5 px-4 py-3">
+              <li
+                key={e.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setEditingExpense(e)}
+                onKeyDown={(ev) => {
+                  if (ev.key === "Enter" || ev.key === " ") setEditingExpense(e);
+                }}
+                className="flex cursor-pointer items-center gap-3.5 px-4 py-3 transition-colors hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
+              >
                 <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
                   <CategoryIcon name={e.categories?.icon ?? "CircleDashed"} className="size-4" />
                 </div>
@@ -430,6 +442,14 @@ function Dashboard() {
           </ul>
         )}
       </section>
+
+      {/* Edit Expense Dialog */}
+      <EditExpenseDialog
+        expense={editingExpense}
+        open={!!editingExpense}
+        onOpenChange={(open) => !open && setEditingExpense(null)}
+        currency={currency}
+      />
 
       {/* One-tap quick add — thumb reach */}
       <Link

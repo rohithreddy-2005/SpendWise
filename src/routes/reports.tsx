@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Download, Printer, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Printer, Search, Trash2 } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -16,8 +16,15 @@ import {
 import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { EditExpenseDialog } from "@/components/EditExpenseDialog";
 import { useSession } from "@/hooks/useSession";
-import { useDeleteExpense, useProfile, useRecentExpenses } from "@/lib/data";
+import {
+  useCategories,
+  useDeleteExpense,
+  useExpensesRange,
+  useProfile,
+  type ExpenseWithCategory,
+} from "@/lib/data";
 import {
   addDays,
   addMonths,
@@ -69,27 +76,49 @@ type Period = "weekly" | "monthly";
 function Reports() {
   const { user } = useSession();
   const { data: profile } = useProfile(user?.id);
-  const { data: expenses = [] } = useRecentExpenses(user?.id);
   const del = useDeleteExpense();
   const currency = profile?.currency ?? "USD";
   const [period, setPeriod] = useState<Period>("monthly");
+  const [selectedDate, setSelectedDate] = useState(() => monthStart(new Date()));
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [editingExpense, setEditingExpense] = useState<ExpenseWithCategory | null>(null);
   const reduced = usePrefersReducedMotion();
 
   const range = useMemo(() => {
     if (period === "weekly") {
-      const start = weekStart();
-      return { start: toISODate(start), end: toISODate(addDays(start, 6)), label: "This week" };
+      const start = weekStart(selectedDate);
+      const end = addDays(start, 6);
+      return {
+        start: toISODate(start),
+        end: toISODate(end),
+        label: `${start.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${end.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`,
+      };
     }
-    const start = monthStart();
+    const start = monthStart(selectedDate);
+    const end = monthEnd(selectedDate);
     return {
       start: toISODate(start),
-      end: toISODate(monthEnd(start)),
+      end: toISODate(end),
       label: monthLabel(start),
     };
-  }, [period]);
+  }, [period, selectedDate]);
+
+  const { data: expenses = [] } = useExpensesRange(user?.id, range.start, range.end);
+  const { data: allCategories = [] } = useCategories();
 
   const view = useMemo(() => {
-    const rows = expenses.filter((e) => e.spent_on >= range.start && e.spent_on <= range.end);
+    const q = search.trim().toLowerCase();
+    const rows = expenses.filter((e) => {
+      if (categoryFilter !== "all" && e.category_id !== categoryFilter) return false;
+      if (q) {
+        const matchNote = (e.note ?? "").toLowerCase().includes(q);
+        const matchCat = (e.categories?.name ?? "").toLowerCase().includes(q);
+        if (!matchNote && !matchCat) return false;
+      }
+      return true;
+    });
+
     const total = rows.reduce((s, e) => s + Number(e.amount), 0);
 
     const byDay = new Map<string, number>();
@@ -101,7 +130,11 @@ function Reports() {
       byDay.set(toISODate(cursor), 0);
       cursor = addDays(cursor, 1);
     }
-    for (const e of rows) byDay.set(e.spent_on, (byDay.get(e.spent_on) ?? 0) + Number(e.amount));
+    for (const e of rows) {
+      if (byDay.has(e.spent_on)) {
+        byDay.set(e.spent_on, (byDay.get(e.spent_on) ?? 0) + Number(e.amount));
+      }
+    }
     const trend = [...byDay.entries()].map(([d, v]) => ({
       day: period === "weekly" ? d.slice(5) : d.slice(8),
       amount: Number(v.toFixed(2)),
@@ -124,7 +157,7 @@ function Reports() {
     const days = Math.max(1, trend.length);
 
     return { rows, total, trend, categories, average: total / days };
-  }, [expenses, range, period]);
+  }, [expenses, range, period, search, categoryFilter]);
 
   function exportCsv() {
     const header = "date,category,amount,currency,note\n";
@@ -149,11 +182,15 @@ function Reports() {
     toast.success("CSV downloaded");
   }
 
+  const isCurrentMonth =
+    selectedDate.getFullYear() === new Date().getFullYear() &&
+    selectedDate.getMonth() === new Date().getMonth();
+
   return (
     <div>
       <PageTitle title="Reports" subtitle={`${range.label} · ${view.rows.length} expenses logged`} />
 
-      <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
+      <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
         <div className="flex rounded-full border border-border bg-surface p-1">
           {(["weekly", "monthly"] as Period[]).map((p) => (
             <button
@@ -170,6 +207,67 @@ function Reports() {
             </button>
           ))}
         </div>
+
+        {period === "monthly" ? (
+          <div className="flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-1">
+            <button
+              type="button"
+              onClick={() => setSelectedDate((d) => addMonths(d, -1))}
+              aria-label="Previous month"
+              className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <input
+              type="month"
+              aria-label="Select month"
+              value={`${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}`}
+              onChange={(e) => {
+                if (e.target.value) {
+                  const parts = e.target.value.split("-").map(Number);
+                  const y = parts[0];
+                  const m = parts[1];
+                  if (typeof y === "number" && !isNaN(y) && typeof m === "number" && !isNaN(m)) {
+                    setSelectedDate(new Date(y, m - 1, 1));
+                  }
+                }
+              }}
+              max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`}
+              className="bg-transparent px-1 text-xs font-medium cursor-pointer outline-none"
+            />
+            <button
+              type="button"
+              disabled={isCurrentMonth}
+              onClick={() => setSelectedDate((d) => addMonths(d, 1))}
+              aria-label="Next month"
+              className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 transition-colors"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-1">
+            <button
+              type="button"
+              onClick={() => setSelectedDate((d) => addDays(d, -7))}
+              aria-label="Previous week"
+              className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <span className="px-2 text-xs font-medium text-foreground">{range.label}</span>
+            <button
+              type="button"
+              disabled={addDays(weekStart(selectedDate), 7) > new Date()}
+              onClick={() => setSelectedDate((d) => addDays(d, 7))}
+              aria-label="Next week"
+              className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 transition-colors"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+        )}
+
         <div className="ml-auto flex gap-2">
           <button
             onClick={exportCsv}
@@ -186,6 +284,33 @@ function Reports() {
             Print / PDF
           </button>
         </div>
+      </div>
+
+      {/* Search and Category filter */}
+      <div className="mb-5 flex flex-wrap items-center gap-2.5 print:hidden">
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search notes or categories…"
+            className="w-full rounded-xl border border-input bg-surface py-2 pl-9 pr-3 text-xs outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/40"
+          />
+        </div>
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          aria-label="Filter by category"
+          className="rounded-xl border border-input bg-surface px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-ring/40"
+        >
+          <option value="all">All categories</option>
+          {allCategories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -313,11 +438,22 @@ function Reports() {
         <ul className="panel divide-y divide-border/60 overflow-hidden">
           {view.rows.length === 0 ? (
             <li className="px-4 py-8 text-center text-sm text-muted-foreground">
-              No expenses yet — log one and it will show up here.
+              {search || categoryFilter !== "all"
+                ? "No expenses matching your filters."
+                : "No expenses yet — log one and it will show up here."}
             </li>
           ) : (
             view.rows.map((e) => (
-              <li key={e.id} className="group flex items-center gap-3.5 px-4 py-3">
+              <li
+                key={e.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setEditingExpense(e)}
+                onKeyDown={(ev) => {
+                  if (ev.key === "Enter" || ev.key === " ") setEditingExpense(e);
+                }}
+                className="group flex cursor-pointer items-center gap-3.5 px-4 py-3 transition-colors hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
+              >
                 <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
                   <CategoryIcon name={e.categories?.icon ?? "CircleDashed"} className="size-4" />
                 </div>
@@ -332,7 +468,9 @@ function Reports() {
                   {formatMoney(Number(e.amount), currency)}
                 </span>
                 <button
-                  onClick={() => {
+                  type="button"
+                  onClick={(ev) => {
+                    ev.stopPropagation();
                     del.mutate(e.id);
                     toast.success("Expense deleted");
                   }}
@@ -346,6 +484,14 @@ function Reports() {
           )}
         </ul>
       </section>
+
+      {/* Edit Expense Dialog */}
+      <EditExpenseDialog
+        expense={editingExpense}
+        open={!!editingExpense}
+        onOpenChange={(open) => !open && setEditingExpense(null)}
+        currency={currency}
+      />
     </div>
   );
 }

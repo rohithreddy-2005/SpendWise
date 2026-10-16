@@ -79,6 +79,30 @@ export function useRecentExpenses(userId: string | undefined) {
   return useExpensesSince(userId, since);
 }
 
+/** All expenses for a user in a date range (inclusive), ordered newest first. */
+export function useExpensesRange(
+  userId: string | undefined,
+  start: string | undefined,
+  end: string | undefined,
+) {
+  return useQuery({
+    queryKey: ["expenses", userId, start, end],
+    enabled: !!userId && !!start && !!end,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("expenses")
+        .select("*, categories(id,name,icon,kind)")
+        .eq("user_id", userId!)
+        .gte("spent_on", start!)
+        .lte("spent_on", end!)
+        .order("spent_on", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as ExpenseWithCategory[];
+    },
+  });
+}
+
 export function useBudgets(userId: string | undefined, month: string = monthKey()) {
   return useQuery({
     queryKey: ["budgets", userId, month],
@@ -208,7 +232,31 @@ export function useAddExpense(userId: string | undefined) {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => invalidate(["expenses", "points", "gamification"]),
+    onSuccess: () => invalidate(["expenses", "budgets", "points", "gamification"]),
+  });
+}
+
+export function useUpdateExpense() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: async (input: {
+      id: string;
+      amount?: number;
+      category_id?: string;
+      note?: string | null;
+      spent_on?: string;
+    }) => {
+      const { id, ...patch } = input;
+      const { data, error } = await supabase
+        .from("expenses")
+        .update(patch)
+        .eq("id", id)
+        .select("*, categories(id,name,icon,kind)")
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => invalidate(["expenses", "budgets", "points", "gamification"]),
   });
 }
 
@@ -219,7 +267,7 @@ export function useDeleteExpense() {
       const { error } = await supabase.from("expenses").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => invalidate(["expenses"]),
+    onSuccess: () => invalidate(["expenses", "budgets", "points", "gamification"]),
   });
 }
 
