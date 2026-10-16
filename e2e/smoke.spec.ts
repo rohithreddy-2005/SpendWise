@@ -1,6 +1,17 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("SpendWise Smoke Suite", () => {
+  test.beforeEach(async ({ context }) => {
+    await context.addInitScript(() => {
+      (window as any).__SPENDWISE_TEST__ = true;
+      try {
+        window.localStorage.setItem("spendwise_is_test", "true");
+      } catch {
+        // ignore
+      }
+    });
+  });
+
   test("Desktop: guest onboarding, INR currency, add by keypad & quick text, edit, undo, budgets, reports, friends lock, demo data", async ({
     page,
   }) => {

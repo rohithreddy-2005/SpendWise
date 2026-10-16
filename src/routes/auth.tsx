@@ -83,7 +83,14 @@ function AuthPage() {
     }
     setBusy(true);
     try {
-      const { error } = await supabase.auth.signInAnonymously();
+      const isTest =
+        typeof window !== "undefined" &&
+        (Boolean((window as any).__SPENDWISE_TEST__) ||
+          window.localStorage.getItem("spendwise_is_test") === "true");
+
+      const { error } = await supabase.auth.signInAnonymously(
+        isTest ? { options: { data: { is_test_user: true } } } : undefined,
+      );
       if (error) throw error;
       navigate({ to: "/", replace: true });
     } catch (err) {

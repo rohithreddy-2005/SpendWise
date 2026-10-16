@@ -39,6 +39,7 @@ dist-ssr
 # Supabase CLI
 supabase/.temp/
 
-# Test output
+# Test output and scratch
 test-results/
 playwright-report/
+scratch/

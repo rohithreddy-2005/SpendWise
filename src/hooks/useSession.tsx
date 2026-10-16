@@ -20,7 +20,14 @@ async function performAnonymousSignIn(): Promise<{
 
   anonSignInPromise = (async () => {
     try {
-      const { data, error } = await supabase.auth.signInAnonymously();
+      const isTest =
+        typeof window !== "undefined" &&
+        (Boolean((window as any).__SPENDWISE_TEST__) ||
+          window.localStorage.getItem("spendwise_is_test") === "true");
+
+      const { data, error } = await supabase.auth.signInAnonymously(
+        isTest ? { options: { data: { is_test_user: true } } } : undefined,
+      );
       return { session: data.session ?? null, error: error ?? null };
     } catch (err) {
       return {
