@@ -40,6 +40,7 @@ export type Database = {
           category_id: string
           created_at: string
           id: string
+          is_demo: boolean
           limit_amount: number
           month: string
           updated_at: string
@@ -49,6 +50,7 @@ export type Database = {
           category_id: string
           created_at?: string
           id?: string
+          is_demo?: boolean
           limit_amount: number
           month: string
           updated_at?: string
@@ -58,6 +60,7 @@ export type Database = {
           category_id?: string
           created_at?: string
           id?: string
+          is_demo?: boolean
           limit_amount?: number
           month?: string
           updated_at?: string
@@ -110,6 +113,7 @@ export type Database = {
           created_at: string
           group_id: string | null
           id: string
+          is_demo: boolean
           note: string | null
           spent_on: string
           user_id: string
@@ -120,6 +124,7 @@ export type Database = {
           created_at?: string
           group_id?: string | null
           id?: string
+          is_demo?: boolean
           note?: string | null
           spent_on?: string
           user_id: string
@@ -130,6 +135,7 @@ export type Database = {
           created_at?: string
           group_id?: string | null
           id?: string
+          is_demo?: boolean
           note?: string | null
           spent_on?: string
           user_id?: string

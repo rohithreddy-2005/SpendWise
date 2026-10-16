@@ -76,7 +76,13 @@ function ProfilePage() {
   const [handle, setHandle] = useState("");
   const [theme, setTheme] = useState<ThemeMode>("system");
   const [seeding, setSeeding] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+
+  const hasDemo = useMemo(
+    () => expenses.some((e: any) => e.is_demo || e.note?.startsWith("[demo]")),
+    [expenses],
+  );
 
   const usernameState = useUsernameCheck(handle, profile?.username);
 
@@ -135,8 +141,9 @@ function ProfilePage() {
         user_id: user.id,
         category_id: pick(p.name).id,
         amount: p.amount,
-        note: p.note,
+        note: `[demo] ${p.note}`,
         spent_on: toISODate(addDays(new Date(), -p.daysAgo)),
+        is_demo: true,
       }));
       const { error } = await supabase.from("expenses").insert(rows);
       if (error) throw error;
@@ -154,6 +161,7 @@ function ProfilePage() {
         category_id: pick(n).id,
         month: monthKey(),
         limit_amount: limit,
+        is_demo: true,
       }));
       const { error: be } = await supabase
         .from("budgets")
@@ -171,6 +179,38 @@ function ProfilePage() {
       toast.error(err instanceof Error ? err.message : "Could not load demo data");
     } finally {
       setSeeding(false);
+    }
+  }
+
+  async function clearDemo() {
+    if (!user) return;
+    setClearing(true);
+    try {
+      const { error: ee } = await supabase
+        .from("expenses")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("is_demo", true);
+      if (ee) throw ee;
+
+      const { error: be } = await supabase
+        .from("budgets")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("is_demo", true);
+      if (be) throw be;
+
+      const { error: ge } = await supabase.rpc("sync_gamification");
+      if (ge) {
+        console.warn("Gamification sync notice:", ge.message);
+      }
+
+      await qc.invalidateQueries();
+      toast.success("Demo data cleared");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not clear demo data");
+    } finally {
+      setClearing(false);
     }
   }
 
@@ -467,20 +507,38 @@ function ProfilePage() {
           Load a few weeks of realistic expenses, budgets and points so you can see reports and
           insights working right away.
         </p>
-        <button
-          onClick={seedDemo}
-          disabled={seeding}
-          className="mt-3 inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium disabled:opacity-50"
-        >
-          {seeding ? (
-            <>
-              <Loader2 className="size-3.5 animate-spin" />
-              <span>Loading…</span>
-            </>
-          ) : (
-            "Load demo data"
-          )}
-        </button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            onClick={seedDemo}
+            disabled={seeding || clearing}
+            className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium disabled:opacity-50"
+          >
+            {seeding ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                <span>Loading…</span>
+              </>
+            ) : (
+              "Load demo data"
+            )}
+          </button>
+          {hasDemo ? (
+            <button
+              onClick={clearDemo}
+              disabled={seeding || clearing}
+              className="inline-flex items-center gap-2 rounded-xl border border-bad/30 bg-bad/5 px-4 py-2.5 text-sm font-medium text-bad hover:bg-bad/10 disabled:opacity-50"
+            >
+              {clearing ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Clearing…</span>
+                </>
+              ) : (
+                "Clear demo data"
+              )}
+            </button>
+          ) : null}
+        </div>
       </section>
 
       <button

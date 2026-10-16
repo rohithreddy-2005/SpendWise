@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCategories, useDeleteExpense, useUpdateExpense, type ExpenseWithCategory } from "@/lib/data";
-import { getCurrencySymbol, toISODate } from "@/lib/spendwise";
+import { addDays, getCurrencySymbol, toISODate } from "@/lib/spendwise";
 
 interface EditExpenseDialogProps {
   expense: ExpenseWithCategory | null;
@@ -34,6 +34,11 @@ export function EditExpenseDialog({
   const [spentOn, setSpentOn] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const minDate = toISODate(addDays(new Date(), -30));
+  const maxDate = toISODate(addDays(new Date(), 1));
+  const isDateValid = spentOn >= minDate && spentOn <= maxDate;
+  const isDemo = Boolean((expense as any)?.is_demo || expense?.note?.startsWith("[demo]"));
 
   useEffect(() => {
     if (expense) {
@@ -61,8 +66,8 @@ export function EditExpenseDialog({
       toast.error("Please pick a category");
       return;
     }
-    if (!spentOn) {
-      toast.error("Please pick a date");
+    if (!spentOn || !isDateValid) {
+      toast.error("Date must be within the last 30 days");
       return;
     }
 
@@ -101,7 +106,14 @@ export function EditExpenseDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Edit expense</DialogTitle>
+          <div className="flex items-center gap-2">
+            <DialogTitle>Edit expense</DialogTitle>
+            {isDemo ? (
+              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                demo
+              </span>
+            ) : null}
+          </div>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
@@ -148,10 +160,14 @@ export function EditExpenseDialog({
             <input
               type="date"
               value={spentOn}
-              max={toISODate(new Date())}
+              min={minDate}
+              max={maxDate}
               onChange={(e) => setSpentOn(e.target.value)}
               className="w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
             />
+            {!isDateValid ? (
+              <p className="mt-1 text-xs text-bad">Date must be within the last 30 days.</p>
+            ) : null}
           </div>
 
           {/* Note input */}
@@ -190,7 +206,7 @@ export function EditExpenseDialog({
             </button>
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || !isDateValid || parseFloat(amount) <= 0 || !categoryId || note.trim().length > 140}
               onClick={handleSave}
               className="rounded-xl bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >

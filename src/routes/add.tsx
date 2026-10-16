@@ -15,7 +15,7 @@ import {
 } from "@/lib/data";
 import { haptic } from "@/lib/motion";
 import { parseQuickAdd, suggestAmounts } from "@/lib/quickparse";
-import { formatMoney, getCurrencySymbol, monthKey, pct, toISODate } from "@/lib/spendwise";
+import { addDays, formatMoney, getCurrencySymbol, monthKey, pct, toISODate } from "@/lib/spendwise";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/add")({
@@ -62,6 +62,10 @@ function QuickAdd() {
   const [date, setDate] = useState(toISODate(new Date()));
   const [showDate, setShowDate] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+
+  const minDate = useMemo(() => toISODate(addDays(new Date(), -30)), []);
+  const maxDate = useMemo(() => toISODate(addDays(new Date(), 1)), []);
+  const isDateValid = date >= minDate && date <= maxDate;
 
   const ordered = useMemo(() => {
     const recency = new Map<string, string>();
@@ -319,13 +323,19 @@ function QuickAdd() {
           </div>
 
           {showDate ? (
-            <input
-              type="date"
-              value={date}
-              max={toISODate(new Date())}
-              onChange={(e) => setDate(e.target.value)}
-              className="mt-3 min-h-11 w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/35"
-            />
+            <div className="mt-3">
+              <input
+                type="date"
+                value={date}
+                min={minDate}
+                max={maxDate}
+                onChange={(e) => setDate(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/35"
+              />
+              {!isDateValid ? (
+                <p className="mt-1 text-xs text-bad">Date must be within the last 30 days.</p>
+              ) : null}
+            </div>
           ) : null}
 
           <div className="mt-6 flex items-baseline justify-center">
@@ -382,7 +392,7 @@ function QuickAdd() {
                 spent_on: date,
               })
             }
-            disabled={amount <= 0 || addExpense.isPending}
+            disabled={amount <= 0 || !isDateValid || addExpense.isPending}
             className="press-deep mt-3 w-full rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground disabled:opacity-40"
           >
             Save expense

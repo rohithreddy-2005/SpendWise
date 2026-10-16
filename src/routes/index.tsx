@@ -428,7 +428,14 @@ function Dashboard() {
                   <CategoryIcon name={e.categories?.icon ?? "CircleDashed"} className="size-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{e.categories?.name ?? "Other"}</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate text-sm font-medium">{e.categories?.name ?? "Other"}</p>
+                    {(e as any).is_demo || e.note?.startsWith("[demo]") ? (
+                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                        demo
+                      </span>
+                    ) : null}
+                  </div>
                   <p className="truncate font-mono text-[11px] text-faint">
                     {e.spent_on}
                     {e.note ? ` · ${e.note}` : ""}
