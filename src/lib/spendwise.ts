@@ -177,7 +177,6 @@ export const TIER_CLASS: Record<TierName, string> = {
   Diamond: "bg-gold/20 text-gold",
 };
 
-
 /**
  * Points for staying under a category budget: reward is proportional to how
  * far under the limit the user finished, capped at 100 per category.
@@ -218,7 +217,13 @@ export type Insight = {
   category?: string;
 };
 
-type PeriodTotals = { name: string; kind: CategoryKind; now: number; before: number; count: number };
+type PeriodTotals = {
+  name: string;
+  kind: CategoryKind;
+  now: number;
+  before: number;
+  count: number;
+};
 
 export function buildInsights(rows: PeriodTotals[], currency = "INR"): Insight[] {
   const out: Insight[] = [];
@@ -405,4 +410,3 @@ export function computeWishlistSavings(
     monthlySaving,
   };
 }
-

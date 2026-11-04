@@ -84,10 +84,7 @@ export function WishlistDashboardCard({ userId, currency = "INR" }: WishlistDash
         </Link>
       </div>
 
-      <Link
-        to="/wishlist"
-        className="panel rise-in block p-4 transition-colors hover:bg-muted/30"
-      >
+      <Link to="/wishlist" className="panel rise-in block p-4 transition-colors hover:bg-muted/30">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">

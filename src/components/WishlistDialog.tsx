@@ -223,7 +223,9 @@ export function WishlistDialog({
               </select>
             </div>
             <div>
-              <label className="label-meta mb-1 block text-muted-foreground">Target date (optional)</label>
+              <label className="label-meta mb-1 block text-muted-foreground">
+                Target date (optional)
+              </label>
               <input
                 type="date"
                 value={targetDate}
@@ -235,7 +237,9 @@ export function WishlistDialog({
 
           {/* Category */}
           <div>
-            <label className="label-meta mb-1 block text-muted-foreground">Category (optional)</label>
+            <label className="label-meta mb-1 block text-muted-foreground">
+              Category (optional)
+            </label>
             <div className="grid max-h-36 grid-cols-2 gap-1.5 overflow-y-auto rounded-xl border border-border p-2">
               <button
                 type="button"

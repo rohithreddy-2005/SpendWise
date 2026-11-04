@@ -264,7 +264,10 @@ export const suggestBudgets = createServerFn({ method: "POST" })
       const aiRes = await callAI({
         messages: [
           { role: "system", content: system },
-          { role: "user", content: `Goal: ${data.goal}\nSnapshot:\n${snapshotForPrompt(snapshot)}` },
+          {
+            role: "user",
+            content: `Goal: ${data.goal}\nSnapshot:\n${snapshotForPrompt(snapshot)}`,
+          },
         ],
         json: true,
       });
@@ -287,7 +290,9 @@ export const suggestBudgets = createServerFn({ method: "POST" })
       }>(aiRes.text);
 
       const byId = new Map(snapshot.categories.map((c) => [c.id, c]));
-      const suggestions: BudgetSuggestion[] = (Array.isArray(out.suggestions) ? out.suggestions : [])
+      const suggestions: BudgetSuggestion[] = (
+        Array.isArray(out.suggestions) ? out.suggestions : []
+      )
         .map((s) => {
           const cat = byId.get(String(s?.category_id));
           const amount = Number(s?.suggested);
@@ -320,7 +325,9 @@ export const chatWithCoach = createServerFn({ method: "POST" })
   .inputValidator((input: { messages?: ChatTurn[] } | undefined) => {
     const turns = Array.isArray(input?.messages) ? input!.messages : [];
     const clean = turns
-      .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+      .filter(
+        (m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string",
+      )
       .slice(-14)
       .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
     if (clean.length === 0) throw new Error("Ask a question first.");

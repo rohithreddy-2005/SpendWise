@@ -76,7 +76,8 @@
   --shadow-jar: var(--elev-1);
   --shadow-lift: var(--elev-2);
   --shadow-float: var(--elev-3);
-  --shadow-gold: 0 0 0 1px color-mix(in oklab, var(--gold) 26%, transparent),
+  --shadow-gold:
+    0 0 0 1px color-mix(in oklab, var(--gold) 26%, transparent),
     0 10px 30px -14px color-mix(in oklab, var(--gold) 55%, transparent);
 
   --ease-entrance: cubic-bezier(0.22, 1, 0.36, 1);
@@ -225,7 +226,9 @@
     color: var(--color-foreground);
     font-family: var(--font-family-body);
     font-variant-numeric: tabular-nums lining-nums;
-    font-feature-settings: "tnum" 1, "lnum" 1;
+    font-feature-settings:
+      "tnum" 1,
+      "lnum" 1;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -247,7 +250,9 @@
   font-weight: 400;
   letter-spacing: -0.028em;
   font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
 }
 
 @utility figure-md {
@@ -494,10 +499,18 @@
 }
 
 @keyframes sheet-in {
-  from { transform: translateY(16px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet-in { animation: none; }
+  .sheet-in {
+    animation: none;
+  }
 }

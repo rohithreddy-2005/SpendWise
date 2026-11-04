@@ -47,15 +47,8 @@ function Wordmark() {
 }
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
-  const { session, loading, error, retryGuest } = useSession();
-  const navigate = useNavigate();
+  const { session, loading, isGuest, openAuthModal, upgradeWithGoogle } = useSession();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-
-  useEffect(() => {
-    if (!loading && !session && !error) {
-      navigate({ to: "/auth", replace: true });
-    }
-  }, [loading, session, error, navigate]);
 
   if (loading) {
     return (
@@ -66,45 +59,9 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
     );
   }
 
-  if (error && !session) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 text-center shadow-card">
-          <h2 className="font-display text-lg font-semibold text-foreground">Welcome to SpendWise</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {error.toLowerCase().includes("disabled") || error.toLowerCase().includes("provider")
-              ? "Anonymous sign-ins are not enabled yet in your Supabase project. You can enable them in Supabase Auth > Providers, or sign in below."
-              : `Could not start a guest session: ${error}`}
-          </p>
-          <div className="mt-5 flex flex-col gap-2">
-            <button
-              onClick={() => retryGuest()}
-              className="press min-h-11 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground"
-            >
-              Retry
-            </button>
-            <Link
-              to="/auth"
-              className="press flex min-h-11 w-full items-center justify-center rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              Sign in with account
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!session) {
-    return null;
-  }
-
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
   const isMoreActive =
-    isActive("/budgets") ||
-    isActive("/wishlist") ||
-    isActive("/insights") ||
-    isActive("/profile");
+    isActive("/budgets") || isActive("/wishlist") || isActive("/insights") || isActive("/profile");
 
   return (
     <div className="min-h-screen bg-background">
@@ -140,6 +97,27 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
           <Plus className="size-4" strokeWidth={2.25} />
           Add expense
         </Link>
+
+        {!session ? (
+          <button
+            type="button"
+            onClick={() => openAuthModal()}
+            className="press mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary hover:bg-primary/20"
+          >
+            Sign in
+          </button>
+        ) : null}
+
+        {isGuest ? (
+          <button
+            type="button"
+            onClick={() => upgradeWithGoogle()}
+            className="press mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/20"
+          >
+            <Sparkles className="size-3.5" />
+            Save with Google
+          </button>
+        ) : null}
       </aside>
 
       {/* Mobile header */}
@@ -147,8 +125,23 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         <div className="flex h-14 items-center justify-between px-5">
           <Wordmark />
           <div className="flex items-center gap-2.5">
+            {!session ? (
+              <button
+                type="button"
+                onClick={() => openAuthModal()}
+                className="press rounded-xl bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+              >
+                Sign in
+              </button>
+            ) : null}
             {title ? <span className="label-meta text-muted-foreground mr-1">{title}</span> : null}
-            <TopNavMenu isActive={isMoreActive} />
+            <TopNavMenu
+              isActive={isMoreActive}
+              isGuest={isGuest}
+              hasSession={Boolean(session)}
+              onSignIn={() => openAuthModal()}
+              onUpgrade={() => upgradeWithGoogle()}
+            />
           </div>
         </div>
       </header>
@@ -181,7 +174,19 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   );
 }
 
-function TopNavMenu({ isActive }: { isActive: boolean }) {
+function TopNavMenu({
+  isActive,
+  isGuest,
+  hasSession,
+  onSignIn,
+  onUpgrade,
+}: {
+  isActive: boolean;
+  isGuest: boolean;
+  hasSession: boolean;
+  onSignIn: () => void;
+  onUpgrade: () => void;
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -220,6 +225,23 @@ function TopNavMenu({ isActive }: { isActive: boolean }) {
             <span>Profile</span>
           </Link>
         </DropdownMenuItem>
+        {!hasSession ? (
+          <DropdownMenuItem
+            onClick={onSignIn}
+            className="flex w-full items-center gap-2.5 cursor-pointer py-2 font-medium text-primary focus:text-primary"
+          >
+            <span>Sign in</span>
+          </DropdownMenuItem>
+        ) : null}
+        {isGuest ? (
+          <DropdownMenuItem
+            onClick={onUpgrade}
+            className="flex w-full items-center gap-2.5 cursor-pointer py-2 font-medium text-primary focus:text-primary"
+          >
+            <Sparkles className="size-4" />
+            <span>Save with Google</span>
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

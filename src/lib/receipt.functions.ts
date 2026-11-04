@@ -82,7 +82,8 @@ export const scanReceipt = createServerFn({ method: "POST" })
     }>(aiRes.text);
 
     const amountRaw = Number(String(parsed.amount ?? "").replace(/[^0-9.]/g, ""));
-    const amount = Number.isFinite(amountRaw) && amountRaw > 0 ? Math.round(amountRaw * 100) / 100 : null;
+    const amount =
+      Number.isFinite(amountRaw) && amountRaw > 0 ? Math.round(amountRaw * 100) / 100 : null;
     const catId =
       typeof parsed.category_id === "string" && list.some((c) => c.id === parsed.category_id)
         ? parsed.category_id

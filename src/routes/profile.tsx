@@ -6,15 +6,14 @@ import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { useSession } from "@/hooks/useSession";
 import { supabase } from "@/integrations/supabase/client";
-import { useCategories, usePoints, useProfile, useRecentExpenses, useUpdateProfile } from "@/lib/data";
 import {
-  addDays,
-  formatMoney,
-  monthKey,
-  TIER_CLASS,
-  tierFor,
-  toISODate,
-} from "@/lib/spendwise";
+  useCategories,
+  usePoints,
+  useProfile,
+  useRecentExpenses,
+  useUpdateProfile,
+} from "@/lib/data";
+import { addDays, formatMoney, monthKey, TIER_CLASS, tierFor, toISODate } from "@/lib/spendwise";
 import {
   normalizeUsername,
   PRIVACY_COPY,
@@ -64,7 +63,8 @@ const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AUD", "CAD", "SEK", "BRL"];
 function ProfilePage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { user, isGuest } = useSession();
+  const { user, isGuest, signOut, upgradeWithGoogle, signInWithGoogle, openAuthModal } =
+    useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: points = [] } = usePoints(user?.id);
   const { data: categories = [] } = useCategories();
@@ -78,11 +78,10 @@ function ProfilePage() {
   const [seeding, setSeeding] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+  const [showAccountExistsModal, setShowAccountExistsModal] = useState(false);
+  const [upgrading, setUpgrading] = useState(false);
 
-  const hasDemo = useMemo(
-    () => expenses.some((e: any) => Boolean(e.is_demo)),
-    [expenses],
-  );
+  const hasDemo = useMemo(() => expenses.some((e: any) => Boolean(e.is_demo)), [expenses]);
 
   const usernameState = useUsernameCheck(handle, profile?.username);
 
@@ -97,10 +96,7 @@ function ProfilePage() {
   const currency = profile?.currency ?? "INR";
   const totalPoints = points.reduce((s, p) => s + p.points, 0);
   const tier = tierFor(totalPoints);
-  const lifetime = useMemo(
-    () => expenses.reduce((s, e) => s + Number(e.amount), 0),
-    [expenses],
-  );
+  const lifetime = useMemo(() => expenses.reduce((s, e) => s + Number(e.amount), 0), [expenses]);
 
   function pickTheme(mode: ThemeMode) {
     setTheme(mode);
@@ -243,13 +239,74 @@ function ProfilePage() {
   }
 
   async function performSignOut() {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("spendwise_signed_out", "true");
-    }
     await qc.cancelQueries();
     qc.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
+    await signOut();
+    toast("You have been signed out.");
+  }
+
+  async function handleUpgradeClick() {
+    setUpgrading(true);
+    try {
+      const res = await upgradeWithGoogle();
+      if (res.error) {
+        const msg = res.error.message.toLowerCase();
+        const code = (res.error as any).code?.toLowerCase() ?? "";
+        if (
+          code.includes("identity_already_exists") ||
+          code.includes("user_already_exists") ||
+          msg.includes("already linked") ||
+          msg.includes("already exists") ||
+          msg.includes("identity")
+        ) {
+          setShowAccountExistsModal(true);
+        } else if (
+          msg.includes("provider is not enabled") ||
+          msg.includes("unsupported provider")
+        ) {
+          toast.error("Google sign-in isn't set up yet.");
+        } else if (msg.includes("failed to fetch") || msg.includes("network")) {
+          toast.error("Can't reach the server. Check your internet or enable Secure DNS.");
+        } else {
+          toast.error(res.error.message);
+        }
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not connect Google account");
+    } finally {
+      setUpgrading(false);
+    }
+  }
+
+  async function handleConfirmSwitchAccount() {
+    setShowAccountExistsModal(false);
+    await qc.cancelQueries();
+    qc.clear();
+    await signOut();
+    await signInWithGoogle();
+  }
+
+  if (!user) {
+    return (
+      <div className="space-y-6">
+        <PageTitle title="Profile" subtitle="Sign in to view your profile and settings." />
+        <div className="rise-in flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center shadow-sm">
+          <h2 className="font-display text-xl font-semibold text-foreground">
+            Sign in to view your profile
+          </h2>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+            Continue with Google or as a guest to manage your display name, currency, and theme.
+          </p>
+          <button
+            type="button"
+            onClick={() => openAuthModal()}
+            className="press mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
+          >
+            Sign in
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -268,18 +325,22 @@ function ProfilePage() {
                 <span className="inline-flex items-center rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
                   Guest Mode
                 </span>
-                <h2 className="font-display text-base font-semibold text-foreground">Save your account permanently</h2>
+                <h2 className="font-display text-base font-semibold text-foreground">
+                  Save your account permanently
+                </h2>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Your expenses, budgets, and badges live only on this device until you sign up. Create an account to sync across devices and access social features.
+                Your expenses, budgets, and badges live only on this device until you sign up. Sign
+                in with Google to sync across devices and access social features safely.
               </p>
             </div>
             <button
               type="button"
-              onClick={() => navigate({ to: "/auth" })}
-              className="press shrink-0 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"
+              disabled={upgrading}
+              onClick={handleUpgradeClick}
+              className="press shrink-0 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-50"
             >
-              Create account
+              {upgrading ? "Connecting Google…" : "Save account with Google"}
             </button>
           </div>
         </section>
@@ -355,7 +416,9 @@ function ProfilePage() {
           <div className="space-y-3 rounded-xl border border-dashed border-border bg-surface/50 p-4">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-foreground">Username & Privacy</span>
-              <span className="font-mono text-muted-foreground">@{profile?.username ?? "guest"}</span>
+              <span className="font-mono text-muted-foreground">
+                @{profile?.username ?? "guest"}
+              </span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Custom usernames and public/friends privacy controls are locked for guests.
@@ -498,13 +561,11 @@ function ProfilePage() {
       <section className="panel p-5">
         <h2 className="label-meta mb-3 text-muted-foreground">Appearance</h2>
         <div className="grid grid-cols-3 gap-2">
-          {(
-            [
-              { mode: "light" as const, label: "Light", Icon: Sun },
-              { mode: "dark" as const, label: "Dark", Icon: Moon },
-              { mode: "system" as const, label: "System", Icon: Monitor },
-            ]
-          ).map(({ mode, label, Icon }) => (
+          {[
+            { mode: "light" as const, label: "Light", Icon: Sun },
+            { mode: "dark" as const, label: "Dark", Icon: Moon },
+            { mode: "system" as const, label: "System", Icon: Monitor },
+          ].map(({ mode, label, Icon }) => (
             <button
               key={mode}
               onClick={() => pickTheme(mode)}
@@ -578,11 +639,15 @@ function ProfilePage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Lose guest data?</AlertDialogTitle>
             <AlertDialogDescription>
-              Signing out of your guest session will clear your session on this device. Any expenses, budgets, and badges logged as a guest will be permanently lost unless you create an account first.
+              Guest data will be lost unless you sign in with Google first. Signing out of your
+              guest session will clear your session on this device. Any expenses, budgets, and
+              badges logged as a guest will be permanently lost.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setShowSignOutModal(false)}>Keep my data</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setShowSignOutModal(false)}>
+              Keep my data
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={async () => {
                 setShowSignOutModal(false);
@@ -591,6 +656,31 @@ function ProfilePage() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Sign out & delete data
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirmation modal if Google identity already linked to another account */}
+      <AlertDialog open={showAccountExistsModal} onOpenChange={setShowAccountExistsModal}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Account already exists</AlertDialogTitle>
+            <AlertDialogDescription>
+              This Google account already has a SpendWise profile. Signing in will switch to that
+              account, and your guest data on this device will NOT be merged. Do you want to switch
+              accounts?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setShowAccountExistsModal(false)}>
+              Keep guest data
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmSwitchAccount}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              Switch account
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

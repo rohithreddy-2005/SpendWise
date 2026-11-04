@@ -48,8 +48,17 @@ const schema = z.object({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { session, loading } = useSession();
+  const { session, loading, openAuthModal } = useSession();
   const isGuest = Boolean(session?.user?.is_anonymous);
+
+  useEffect(() => {
+    if (!loading) {
+      if (!session) {
+        openAuthModal();
+      }
+      navigate({ to: "/", replace: true });
+    }
+  }, [loading, session, openAuthModal, navigate]);
 
   const [mode, setMode] = useState<"signin" | "signup">(isGuest ? "signup" : "signin");
   const [email, setEmail] = useState("");
@@ -69,13 +78,6 @@ function AuthPage() {
       setMode("signup");
     }
   }, [isGuest]);
-
-  // Non-anonymous users should not stay on the auth screen
-  useEffect(() => {
-    if (!loading && session && !session.user.is_anonymous) {
-      navigate({ to: "/", replace: true });
-    }
-  }, [loading, session, navigate]);
 
   async function continueAsGuest() {
     if (typeof window !== "undefined") {
@@ -115,7 +117,7 @@ function AuthPage() {
     try {
       const redirectTo =
         import.meta.env["VITE_AUTH_REDIRECT_URL"] ||
-        (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
+        (typeof window !== "undefined" ? window.location.origin : "");
 
       const { error } = await supabase.auth.linkIdentity({
         provider: "google",
@@ -135,7 +137,7 @@ function AuthPage() {
     try {
       const redirectTo =
         import.meta.env["VITE_AUTH_REDIRECT_URL"] ||
-        (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
+        (typeof window !== "undefined" ? window.location.origin : "");
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -186,7 +188,9 @@ function AuthPage() {
     if (mode === "signin") {
       if (isGuest) {
         // Warn guest about data replacement before logging in
-        setPendingAction(() => () => performPasswordSignIn(parsed.data.email, parsed.data.password));
+        setPendingAction(
+          () => () => performPasswordSignIn(parsed.data.email, parsed.data.password),
+        );
         setShowConfirmDialog(true);
         return;
       }
@@ -288,7 +292,8 @@ function AuthPage() {
                 <div>
                   <p className="font-semibold text-foreground">Guest session active</p>
                   <p className="mt-0.5">
-                    Create an account to keep your logged expenses permanently and unlock friends & leaderboards.
+                    Create an account to keep your logged expenses permanently and unlock friends &
+                    leaderboards.
                   </p>
                 </div>
                 <button
@@ -306,13 +311,22 @@ function AuthPage() {
             <div className="mt-6 space-y-4 rounded-2xl border border-border bg-card p-6 text-center">
               <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <svg className="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                  />
                 </svg>
               </div>
               <div>
-                <h3 className="font-display text-lg font-semibold text-foreground">Check your email</h3>
+                <h3 className="font-display text-lg font-semibold text-foreground">
+                  Check your email
+                </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  We sent a confirmation link to <span className="font-medium text-foreground">{emailSent}</span>. Click the link to finalize your account and save all your data.
+                  We sent a confirmation link to{" "}
+                  <span className="font-medium text-foreground">{emailSent}</span>. Click the link
+                  to finalize your account and save all your data.
                 </p>
               </div>
               <div className="pt-2">
@@ -338,15 +352,15 @@ function AuthPage() {
                 {isGuest && mode === "signup"
                   ? "Save your account"
                   : mode === "signin"
-                  ? "Welcome back"
-                  : "Create your account"}
+                    ? "Welcome back"
+                    : "Create your account"}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {isGuest && mode === "signup"
                   ? "Keep all your logged expenses and unlock social features."
                   : mode === "signin"
-                  ? "Pick up where your budgets left off."
-                  : "Start with the ten default categories — customise later."}
+                    ? "Pick up where your budgets left off."
+                    : "Start with the ten default categories — customise later."}
               </p>
 
               <button
@@ -408,13 +422,15 @@ function AuthPage() {
                   {isGuest && mode === "signup"
                     ? "Create account & save data"
                     : mode === "signin"
-                    ? "Sign in"
-                    : "Create account"}
+                      ? "Sign in"
+                      : "Create account"}
                 </button>
               </form>
 
               <p className="mt-5 text-center text-sm text-muted-foreground">
-                {mode === "signin" ? "New here or have a guest session?" : "Already have an account?"}{" "}
+                {mode === "signin"
+                  ? "New here or have a guest session?"
+                  : "Already have an account?"}{" "}
                 <button
                   className="font-medium text-primary underline-offset-4 hover:underline"
                   onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
@@ -450,7 +466,8 @@ function AuthPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Replace guest data?</AlertDialogTitle>
             <AlertDialogDescription>
-              Signing in to an existing account will end your guest session. Any expenses and budgets logged as a guest in this browser will not be transferred to that account.
+              Signing in to an existing account will end your guest session. Any expenses and
+              budgets logged as a guest in this browser will not be transferred to that account.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

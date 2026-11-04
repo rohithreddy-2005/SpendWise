@@ -26,7 +26,8 @@ function extractJson<T = Record<string, unknown>>(text: string): T {
   const useArray = arrStart !== -1 && (objStart === -1 || arrStart < objStart);
   const start = useArray ? arrStart : objStart;
   const end = useArray ? raw.lastIndexOf("]") : raw.lastIndexOf("}");
-  if (start === -1 || end === -1) throw new Error("Couldn't read this image, try again or enter manually.");
+  if (start === -1 || end === -1)
+    throw new Error("Couldn't read this image, try again or enter manually.");
   return JSON.parse(raw.slice(start, end + 1)) as T;
 }
 
@@ -109,7 +110,8 @@ export const scanExpenses = createServerFn({ method: "POST" })
     const items: ScannedItem[] = rawItems
       .map((it): ScannedItem | null => {
         const amountRaw = Number(String(it?.amount ?? "").replace(/[^0-9.]/g, ""));
-        const amount = Number.isFinite(amountRaw) && amountRaw > 0 ? Math.round(amountRaw * 100) / 100 : 0;
+        const amount =
+          Number.isFinite(amountRaw) && amountRaw > 0 ? Math.round(amountRaw * 100) / 100 : 0;
         const catId =
           typeof it?.category_id === "string" && list.some((c) => c.id === it.category_id)
             ? it.category_id
@@ -124,11 +126,16 @@ export const scanExpenses = createServerFn({ method: "POST" })
         return {
           description,
           amount,
-          currency: typeof it?.currency === "string" && it.currency.length <= 5 ? it.currency : currency,
+          currency:
+            typeof it?.currency === "string" && it.currency.length <= 5 ? it.currency : currency,
           date,
           category_id: catId,
           category: catId ? (list.find((c) => c.id === catId)?.name ?? "") : "unclear",
-          reason: catId ? null : typeof it?.reason === "string" ? it.reason.slice(0, 100) : "No matching category",
+          reason: catId
+            ? null
+            : typeof it?.reason === "string"
+              ? it.reason.slice(0, 100)
+              : "No matching category",
         };
       })
       .filter((x): x is ScannedItem => x !== null)

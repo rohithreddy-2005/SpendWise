@@ -188,7 +188,10 @@ function Reports() {
 
   return (
     <div>
-      <PageTitle title="Reports" subtitle={`${range.label} · ${view.rows.length} expenses logged`} />
+      <PageTitle
+        title="Reports"
+        subtitle={`${range.label} · ${view.rows.length} expenses logged`}
+      />
 
       <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
         <div className="flex rounded-full border border-border bg-surface p-1">

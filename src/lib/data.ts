@@ -43,18 +43,116 @@ export function useProfile(userId: string | undefined) {
   });
 }
 
+export const DEFAULT_CATEGORIES = [
+  {
+    id: "default-food",
+    name: "Food",
+    icon: "UtensilsCrossed",
+    kind: "essential" as CategoryKind,
+    sort_order: 10,
+    user_id: null,
+    created_at: "",
+  },
+  {
+    id: "default-transport",
+    name: "Transport",
+    icon: "Bus",
+    kind: "essential" as CategoryKind,
+    sort_order: 20,
+    user_id: null,
+    created_at: "",
+  },
+  {
+    id: "default-rent",
+    name: "Rent",
+    icon: "Home",
+    kind: "essential" as CategoryKind,
+    sort_order: 30,
+    user_id: null,
+    created_at: "",
+  },
+  {
+    id: "default-shopping",
+    name: "Shopping",
+    icon: "ShoppingBag",
+    kind: "discretionary" as CategoryKind,
+    sort_order: 40,
+    user_id: null,
+    created_at: "",
+  },
+  {
+    id: "default-entertainment",
+    name: "Entertainment",
+    icon: "Clapperboard",
+    kind: "discretionary" as CategoryKind,
+    sort_order: 50,
+    user_id: null,
+    created_at: "",
+  },
+  {
+    id: "default-health",
+    name: "Health",
+    icon: "HeartPulse",
+    kind: "essential" as CategoryKind,
+    sort_order: 60,
+    user_id: null,
+    created_at: "",
+  },
+  {
+    id: "default-alcohol",
+    name: "Alcohol",
+    icon: "Wine",
+    kind: "health_risk" as CategoryKind,
+    sort_order: 70,
+    user_id: null,
+    created_at: "",
+  },
+  {
+    id: "default-tobacco",
+    name: "Tobacco",
+    icon: "Cigarette",
+    kind: "health_risk" as CategoryKind,
+    sort_order: 80,
+    user_id: null,
+    created_at: "",
+  },
+  {
+    id: "default-subscriptions",
+    name: "Subscriptions",
+    icon: "Repeat",
+    kind: "discretionary" as CategoryKind,
+    sort_order: 90,
+    user_id: null,
+    created_at: "",
+  },
+  {
+    id: "default-other",
+    name: "Other",
+    icon: "CircleDashed",
+    kind: "discretionary" as CategoryKind,
+    sort_order: 100,
+    user_id: null,
+    created_at: "",
+  },
+];
+
 export function useCategories() {
   return useQuery({
     queryKey: ["categories"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("categories")
-        .select("*")
-        .order("sort_order", { ascending: true })
-        .order("name", { ascending: true });
-      if (error) throw error;
-      return data ?? [];
+      try {
+        const { data, error } = await supabase
+          .from("categories")
+          .select("*")
+          .order("sort_order", { ascending: true })
+          .order("name", { ascending: true });
+        if (error) return DEFAULT_CATEGORIES;
+        return data && data.length > 0 ? data : DEFAULT_CATEGORIES;
+      } catch {
+        return DEFAULT_CATEGORIES;
+      }
     },
+    initialData: DEFAULT_CATEGORIES,
   });
 }
 
@@ -332,7 +430,6 @@ export function useGamification(userId: string | undefined) {
   });
 }
 
-
 export function useUpdateProfile(userId: string | undefined) {
   const invalidate = useInvalidate();
   return useMutation({
@@ -343,7 +440,6 @@ export function useUpdateProfile(userId: string | undefined) {
       currency?: string;
       privacy?: "public" | "friends" | "private";
       bio?: string | null;
-
     }) => {
       const { error } = await supabase.from("profiles").update(patch).eq("id", userId!);
       if (error) throw error;
@@ -626,4 +722,3 @@ export function useMarkWishlistBought(userId: string | undefined) {
     onSuccess: () => invalidate(["wishlist", "expenses", "budgets", "gamification", "points"]),
   });
 }
-

@@ -19,7 +19,9 @@ export default async function globalTeardown() {
     }
 
     if (userIds.length > 20) {
-      console.warn(`[teardown] Refusing to delete batch larger than 20 ids (${userIds.length} requested).`);
+      console.warn(
+        `[teardown] Refusing to delete batch larger than 20 ids (${userIds.length} requested).`,
+      );
       return;
     }
 

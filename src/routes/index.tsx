@@ -1,6 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ArrowRight, Flame, PiggyBank, Plus, Sparkles, TrendingDown, TrendingUp, X } from "lucide-react";
+import {
+  ArrowRight,
+  Flame,
+  PiggyBank,
+  Plus,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from "lucide-react";
 import { AiChatPanel } from "@/components/AiChatPanel";
 import { AppShell } from "@/components/AppShell";
 import { BadgeShelf } from "@/components/BadgeShelf";
@@ -65,7 +74,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Dashboard() {
-  const { user, isGuest } = useSession();
+  const { user, isGuest, upgradeWithGoogle } = useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
   const { data: expenses = [] } = useRecentExpenses(user?.id);
@@ -180,17 +189,19 @@ function Dashboard() {
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground">Save your data permanently</p>
               <p className="truncate text-xs text-muted-foreground">
-                You've logged {expenses.length} expenses as a guest. Create an account so your data isn't lost.
+                You've logged {expenses.length} expenses as a guest. Create an account so your data
+                isn't lost.
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <Link
-              to="/auth"
+            <button
+              type="button"
+              onClick={() => upgradeWithGoogle()}
               className="press rounded-xl bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary/90"
             >
-              Save my data
-            </Link>
+              Save with Google
+            </button>
             <button
               type="button"
               onClick={dismissBanner}

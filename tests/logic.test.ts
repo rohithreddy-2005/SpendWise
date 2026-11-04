@@ -261,9 +261,7 @@ describe("Insight generation and threshold rules", () => {
 
   it("ignores trivial health-risk changes below min threshold", () => {
     // 50% increase but delta is only ₹30, which is below the ₹200 threshold
-    const rows = [
-      { name: "Alcohol", kind: "health_risk" as const, now: 90, before: 60, count: 1 },
-    ];
+    const rows = [{ name: "Alcohol", kind: "health_risk" as const, now: 90, before: 60, count: 1 }];
     const insights = buildInsights(rows, "INR");
     expect(insights.some((i) => i.id === "hr-up-Alcohol")).toBe(false);
     expect(insights[0]?.id).toBe("steady");
@@ -286,9 +284,7 @@ describe("Insight generation and threshold rules", () => {
   });
 
   it("returns steady info when spending has no notable swings", () => {
-    const rows = [
-      { name: "Food", kind: "essential" as const, now: 3000, before: 2950, count: 10 },
-    ];
+    const rows = [{ name: "Food", kind: "essential" as const, now: 3000, before: 2950, count: 10 }];
     const insights = buildInsights(rows, "INR");
     expect(insights[0]?.id).toBe("steady");
     expect(insights[0]?.tone).toBe("info");
@@ -302,4 +298,3 @@ describe("Budget limit demo flag contract", () => {
     expect(payload.is_demo).toBe(false);
   });
 });
-

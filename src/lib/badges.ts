@@ -13,7 +13,12 @@ export const BADGES: BadgeDef[] = [
   { code: "streak_7", name: "Week strong", icon: "Flame", hint: "Log 7 days in a row" },
   { code: "streak_30", name: "Unbroken", icon: "Zap", hint: "Log 30 days in a row" },
   { code: "planner", name: "Planner", icon: "Target", hint: "Set a budget for this month" },
-  { code: "budget_hero", name: "Under budget", icon: "ShieldCheck", hint: "Finish a month inside your limits" },
+  {
+    code: "budget_hero",
+    name: "Under budget",
+    icon: "ShieldCheck",
+    hint: "Finish a month inside your limits",
+  },
   { code: "social", name: "Better together", icon: "Users", hint: "Add your first friend" },
   { code: "silver", name: "Silver tier", icon: "Medal", hint: "Reach 750 points" },
   { code: "gold", name: "Gold tier", icon: "Trophy", hint: "Reach 2,000 points" },

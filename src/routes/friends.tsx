@@ -9,7 +9,6 @@ import { useBlockActions, useBlocks, usePeopleSearch } from "@/lib/social";
 import type { ShareLevel } from "@/lib/spendwise";
 import { cn } from "@/lib/utils";
 
-
 export const Route = createFileRoute("/friends")({
   ssr: false,
   head: () => ({
@@ -35,7 +34,37 @@ export const Route = createFileRoute("/friends")({
 });
 
 function Friends() {
-  const { isGuest } = useSession();
+  const { session, isGuest, openAuthModal, upgradeWithGoogle } = useSession();
+
+  if (!session) {
+    return (
+      <div className="space-y-6">
+        <PageTitle
+          title="Friends"
+          subtitle="Compare savings, send cheers, and climb the leaderboard."
+        />
+        <div className="rise-in flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center shadow-sm">
+          <div className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Trophy className="size-7" />
+          </div>
+          <h2 className="mt-4 font-display text-xl font-semibold text-foreground">
+            Friends & Leaderboard require an account
+          </h2>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+            Sign in with Google to add friends, send cheers, share budgets, and join the savings
+            leaderboard.
+          </p>
+          <button
+            type="button"
+            onClick={() => openAuthModal("Create an account to unlock friends & leaderboards.")}
+            className="press mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
+          >
+            Sign in to unlock
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (isGuest) {
     return (
@@ -52,14 +81,16 @@ function Friends() {
             Friends & Leaderboard are locked for guests
           </h2>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            Create an account to add friends, send cheers, share budgets, and join the savings leaderboard.
+            Save your account with Google to add friends, send cheers, share budgets, and join the
+            savings leaderboard.
           </p>
-          <Link
-            to="/auth"
+          <button
+            type="button"
+            onClick={() => upgradeWithGoogle()}
             className="press mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
           >
-            Create an account
-          </Link>
+            Save account with Google
+          </button>
         </div>
       </div>
     );
@@ -90,7 +121,6 @@ function FriendsContent() {
   );
   const accepted = useMemo(() => friends.filter((f) => f.status === "accepted"), [friends]);
   const knownIds = new Set(friends.map((f) => f.otherId));
-
 
   return (
     <div className="space-y-8">
@@ -254,7 +284,6 @@ function FriendsContent() {
         </section>
       ) : null}
 
-
       {/* Requests */}
       {pending.length > 0 ? (
         <section>
@@ -324,7 +353,6 @@ function FriendsContent() {
                   >
                     <Ban className="size-4" />
                   </button>
-
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="label-meta text-faint">They see</span>

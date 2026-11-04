@@ -49,7 +49,7 @@ export const Route = createFileRoute("/budgets")({
 });
 
 function Budgets() {
-  const { user } = useSession();
+  const { user, openAuthModal } = useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: categories = [], isLoading: categoriesLoading } = useCategories();
   const month = monthKey();
@@ -72,6 +72,10 @@ function Budgets() {
   }, [expenses]);
 
   async function saveLimit(categoryId: string) {
+    if (!user) {
+      openAuthModal("Sign in to set and save your category budgets.");
+      return;
+    }
     const value = Number(drafts[categoryId]);
     if (!Number.isFinite(value) || value < 0) {
       toast.error("Enter a number of 0 or more");
@@ -91,6 +95,10 @@ function Budgets() {
   }
 
   async function createCategory() {
+    if (!user) {
+      openAuthModal("Sign in to create custom categories.");
+      return;
+    }
     const name = newName.trim();
     if (name.length < 2 || name.length > 30) {
       toast.error("Name should be 2–30 characters");
@@ -177,22 +185,22 @@ function Budgets() {
                   </div>
                 </div>
 
-              <div className="mt-3 flex items-center gap-3">
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={cn("liquid-fill h-full rounded-full", TONE_BAR[tone])}
-                    style={{ width: `${limit > 0 ? Math.min(100, pct(spent, limit)) : 0}%` }}
-                  />
+                <div className="mt-3 flex items-center gap-3">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className={cn("liquid-fill h-full rounded-full", TONE_BAR[tone])}
+                      style={{ width: `${limit > 0 ? Math.min(100, pct(spent, limit)) : 0}%` }}
+                    />
+                  </div>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {formatMoney(spent, currency)}
+                    {limit > 0 ? ` / ${formatMoney(limit, currency)}` : ""}
+                  </span>
                 </div>
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {formatMoney(spent, currency)}
-                  {limit > 0 ? ` / ${formatMoney(limit, currency)}` : ""}
-                </span>
               </div>
-            </div>
-          );
-        })
-      )}
+            );
+          })
+        )}
       </div>
 
       {/* Custom category */}

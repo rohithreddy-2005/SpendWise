@@ -10,7 +10,7 @@ import { formatMoney, toISODate } from "@/lib/spendwise";
 import { cn } from "@/lib/utils";
 
 export function ReceiptScanner() {
-  const { user } = useSession();
+  const { user, openAuthModal } = useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
   const addExpense = useAddExpense(user?.id);
@@ -65,6 +65,10 @@ export function ReceiptScanner() {
   }
 
   async function save() {
+    if (!user) {
+      openAuthModal("Sign in to save scanned receipt expenses.");
+      return;
+    }
     const value = Number(amount);
     if (!Number.isFinite(value) || value <= 0) {
       toast.error("Enter the amount on the receipt");

@@ -9,7 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useCategories, useDeleteExpense, useUpdateExpense, type ExpenseWithCategory } from "@/lib/data";
+import {
+  useCategories,
+  useDeleteExpense,
+  useUpdateExpense,
+  type ExpenseWithCategory,
+} from "@/lib/data";
 import { addDays, getCurrencySymbol, toISODate } from "@/lib/spendwise";
 
 interface EditExpenseDialogProps {
@@ -213,7 +218,13 @@ export function EditExpenseDialog({
             </button>
             <button
               type="button"
-              disabled={saving || !isDateValid || parseFloat(amount) <= 0 || !categoryId || note.trim().length > 140}
+              disabled={
+                saving ||
+                !isDateValid ||
+                parseFloat(amount) <= 0 ||
+                !categoryId ||
+                note.trim().length > 140
+              }
               onClick={handleSave}
               className="rounded-xl bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >

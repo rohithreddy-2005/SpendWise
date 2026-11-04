@@ -19,12 +19,8 @@ function recordCreatedUserId(id: string) {
 
 test.describe("SpendWise Smoke Suite", () => {
   test.beforeEach(async ({ page }) => {
-
     page.on("response", async (response) => {
-      if (
-        response.url().includes("/auth/v1/signup") ||
-        response.url().includes("/auth/v1/token")
-      ) {
+      if (response.url().includes("/auth/v1/signup") || response.url().includes("/auth/v1/token")) {
         try {
           const json = await response.json();
           const uid = json?.user?.id;
@@ -46,7 +42,10 @@ test.describe("SpendWise Smoke Suite", () => {
     page.on("response", (response) => {
       if (response.status() >= 400) {
         console.log("RESPONSE ERROR:", response.status(), response.url());
-        response.text().then((body) => console.log("RESPONSE BODY:", body)).catch(() => {});
+        response
+          .text()
+          .then((body) => console.log("RESPONSE BODY:", body))
+          .catch(() => {});
       }
     });
 
@@ -175,8 +174,12 @@ test.describe("SpendWise Smoke Suite", () => {
     await page.goto("/profile");
     await page.waitForSelector("main", { timeout: 15000 });
 
-    const loadDemoBtn = page.locator("button:has-text('Load Demo Data'), button:has-text('Load demo data')");
-    const clearDemoBtn = page.locator("button:has-text('Clear Demo Data'), button:has-text('Clear demo data')");
+    const loadDemoBtn = page.locator(
+      "button:has-text('Load Demo Data'), button:has-text('Load demo data')",
+    );
+    const clearDemoBtn = page.locator(
+      "button:has-text('Clear Demo Data'), button:has-text('Clear demo data')",
+    );
 
     if (process.env.VITE_ENABLE_DEMO === "true") {
       await expect(loadDemoBtn).toBeEnabled({ timeout: 10000 });
@@ -249,7 +252,10 @@ test.describe("SpendWise Smoke Suite", () => {
     await expect(page).toHaveTitle(/Plan to buy/);
 
     // 3. Add an item: Sony Headphones, price 15000, priority high
-    await page.locator("button:has-text('Plan purchase'), button:has-text('Plan your first purchase')").first().click();
+    await page
+      .locator("button:has-text('Plan purchase'), button:has-text('Plan your first purchase')")
+      .first()
+      .click();
     const dialog = page.locator("[role='dialog']");
     await expect(dialog).toBeVisible();
 
@@ -312,7 +318,10 @@ test.describe("SpendWise Smoke Suite", () => {
 
     // 7. Add second item and mark bought WITH expense
     await page.locator("button:has-text('Planned')").click();
-    await page.locator("button:has-text('Plan purchase'), button:has-text('Plan your first purchase')").first().click();
+    await page
+      .locator("button:has-text('Plan purchase'), button:has-text('Plan your first purchase')")
+      .first()
+      .click();
     await expect(dialog).toBeVisible();
 
     await dialog.locator("input[placeholder*='headphones']").fill("Espresso Maker");
@@ -343,7 +352,10 @@ test.describe("SpendWise Smoke Suite", () => {
     await page.goto("/wishlist");
     await page.waitForSelector("main", { timeout: 15000 });
 
-    await page.locator("button:has-text('Plan purchase'), button:has-text('Plan your first purchase')").first().click();
+    await page
+      .locator("button:has-text('Plan purchase'), button:has-text('Plan your first purchase')")
+      .first()
+      .click();
     await expect(dialog).toBeVisible();
     await dialog.locator("input[placeholder*='headphones']").fill("Leather Jacket");
     await dialog.locator("input[type='number']").first().fill("6000");

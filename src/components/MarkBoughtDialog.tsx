@@ -8,11 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  useCategories,
-  useMarkWishlistBought,
-  type WishlistItemWithCategory,
-} from "@/lib/data";
+import { useCategories, useMarkWishlistBought, type WishlistItemWithCategory } from "@/lib/data";
 import { formatMoney, toISODate } from "@/lib/spendwise";
 
 interface MarkBoughtDialogProps {
@@ -74,7 +70,9 @@ export function MarkBoughtDialog({
       });
 
       if (logExpense) {
-        toast.success(`Marked as bought and logged ${formatMoney(Number(item.price), currency)} expense!`);
+        toast.success(
+          `Marked as bought and logged ${formatMoney(Number(item.price), currency)} expense!`,
+        );
       } else {
         toast.success(`Marked ${item.name} as bought!`);
       }
@@ -120,9 +118,7 @@ export function MarkBoughtDialog({
                 className="mt-0.5 size-4 rounded border-border text-primary focus:ring-primary"
               />
               <div className="text-xs">
-                <span className="font-medium text-foreground block">
-                  Log as an expense today
-                </span>
+                <span className="font-medium text-foreground block">Log as an expense today</span>
                 <span className="text-muted-foreground mt-0.5 block">
                   Adds this purchase to your expenses and awards points toward your rank and badges.
                 </span>

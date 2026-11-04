@@ -84,7 +84,8 @@ export function AiBudgetPanel({
             <div
               className={cn(
                 "text-sm leading-relaxed text-muted-foreground",
-                suggestions.length === 0 && "rounded-2xl border border-primary/20 bg-primary/8 p-3 text-xs",
+                suggestions.length === 0 &&
+                  "rounded-2xl border border-primary/20 bg-primary/8 p-3 text-xs",
               )}
             >
               {result.note}
@@ -102,14 +103,11 @@ export function AiBudgetPanel({
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{s.category}</p>
                       <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">
-                        {s.rationale ||
-                          `Averages ${formatMoney(s.average, currency)} a month`}
+                        {s.rationale || `Averages ${formatMoney(s.average, currency)} a month`}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="figure-md text-base">
-                        {formatMoney(s.suggested, currency)}
-                      </p>
+                      <p className="figure-md text-base">{formatMoney(s.suggested, currency)}</p>
                       <p className="label-meta text-faint">
                         {s.current > 0 ? `now ${formatMoney(s.current, currency)}` : "no limit yet"}
                       </p>

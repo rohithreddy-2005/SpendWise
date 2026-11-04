@@ -16,7 +16,11 @@ export type SearchResult = {
 export const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 
 export function normalizeUsername(value: string) {
-  return value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20);
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "")
+    .slice(0, 20);
 }
 
 /** Debounced availability check. `state` is idle | checking | free | taken | invalid. */

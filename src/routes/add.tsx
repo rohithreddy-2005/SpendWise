@@ -46,7 +46,7 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "del"];
 
 function QuickAdd() {
   const navigate = useNavigate();
-  const { user } = useSession();
+  const { user, openAuthModal } = useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
   const { data: expenses = [] } = useRecentExpenses(user?.id);
@@ -131,12 +131,15 @@ function QuickAdd() {
     note: string | null;
     spent_on: string;
   }) {
+    if (!user) {
+      openAuthModal("Sign in to start logging your expenses");
+      return;
+    }
     const category = categories.find((c) => c.id === input.category_id);
     try {
       const row = await addExpense.mutateAsync(input);
       haptic([10, 30, 14]);
       setConfirmed(true);
-
 
       toast.success(`${formatMoney(input.amount, currency)} · ${category?.name ?? "Expense"}`, {
         description: "Saved. Tap undo within a few seconds to reverse it.",

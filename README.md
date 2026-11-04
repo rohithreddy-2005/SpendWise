@@ -75,18 +75,18 @@ npm run build
 
 The application requires the following environment variables defined in `.env`:
 
-| Variable | Description |
-|---|---|
-| `SUPABASE_URL` | Your Supabase project URL (e.g. `https://your-ref.supabase.co`) |
-| `SUPABASE_PROJECT_ID` | Your Supabase project reference ID |
-| `SUPABASE_PUBLISHABLE_KEY` | Supabase anon/publishable API key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (used server-side only for admin operations) |
-| `VITE_SUPABASE_URL` | Client-exposed Supabase project URL |
-| `VITE_SUPABASE_PROJECT_ID` | Client-exposed Supabase project reference ID |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Client-exposed Supabase anon/publishable API key |
-| `VITE_AUTH_REDIRECT_URL` | Client redirect URL after authentication (e.g. `http://localhost:8080`) |
-| `AI_API_KEY` | *(Optional)* API key for AI features once an AI provider is added |
-| `AI_MODEL` | *(Optional)* Model identifier for AI features |
+| Variable                        | Description                                                             |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| `SUPABASE_URL`                  | Your Supabase project URL (e.g. `https://your-ref.supabase.co`)         |
+| `SUPABASE_PROJECT_ID`           | Your Supabase project reference ID                                      |
+| `SUPABASE_PUBLISHABLE_KEY`      | Supabase anon/publishable API key                                       |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Supabase service role key (used server-side only for admin operations)  |
+| `VITE_SUPABASE_URL`             | Client-exposed Supabase project URL                                     |
+| `VITE_SUPABASE_PROJECT_ID`      | Client-exposed Supabase project reference ID                            |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Client-exposed Supabase anon/publishable API key                        |
+| `VITE_AUTH_REDIRECT_URL`        | Client redirect URL after authentication (e.g. `http://localhost:8080`) |
+| `AI_API_KEY`                    | _(Optional)_ API key for AI features once an AI provider is added       |
+| `AI_MODEL`                      | _(Optional)_ Model identifier for AI features                           |
 
 ---
 
@@ -129,7 +129,7 @@ SpendWise features seamless **Guest Mode** powered by Supabase Anonymous Authent
 3. **Seamless Account Upgrade**:
    - **Email & Password**: When a guest creates an account via `/auth`, `supabase.auth.updateUser({ email, password })` upgrades the existing user record in place. All logged expenses, budgets, wishlist items, and history remain intact.
    - **Google OAuth**: Guests can click "Save account with Google", which invokes `supabase.auth.linkIdentity({ provider: 'google' })` to attach Google credentials directly to their current session without data loss.
-4. **Sign-In Replacement Safety**: If a guest chooses to sign in to an *existing* account, a confirmation modal warns them that un-upgraded device data will not merge and will be replaced.
+4. **Sign-In Replacement Safety**: If a guest chooses to sign in to an _existing_ account, a confirmation modal warns them that un-upgraded device data will not merge and will be replaced.
 5. **Server-Side Social Restrictions**:
    - Migration `supabase/migrations/20261014220000_guest_mode_server_enforcement.sql` enforces database-level RLS policies and triggers.
    - Guests cannot send friend requests, send cheers/reactions, search for people, claim custom usernames, or appear on the leaderboard.
@@ -149,6 +149,7 @@ To support Guest Mode and in-place upgrades, enable these two settings in your S
 ### Production Abuse Prevention (CAPTCHA)
 
 Before launching SpendWise to public traffic, it is strongly recommended to enable bot protection for anonymous endpoints:
+
 - In Supabase Dashboard, navigate to **Authentication** → **Bot Protection / Security**.
 - Enable **Cloudflare Turnstile** or **hCaptcha** to protect `signInAnonymously()` from automated spam creation.
 
@@ -163,4 +164,3 @@ DELETE FROM auth.users
 WHERE is_anonymous = true
   AND last_sign_in_at < NOW() - INTERVAL '30 days';
 ```
-

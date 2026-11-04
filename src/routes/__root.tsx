@@ -9,6 +9,8 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { SessionProvider } from "@/hooks/useSession";
+import { AuthPopup } from "@/components/AuthPopup";
 
 import appCss from "../styles.css?url";
 import { THEME_BOOTSTRAP } from "../lib/theme";
@@ -123,9 +125,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster position="top-center" richColors closeButton />
+      <SessionProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <AuthPopup />
+        <Toaster position="top-center" richColors closeButton />
+      </SessionProvider>
     </QueryClientProvider>
   );
 }

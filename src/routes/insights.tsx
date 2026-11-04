@@ -78,9 +78,7 @@ function Insights() {
         .filter((e) => e.category_id === c.id && e.spent_on >= thisMonth)
         .reduce((s, e) => s + Number(e.amount), 0);
       const before = expenses
-        .filter(
-          (e) => e.category_id === c.id && e.spent_on >= lastMonth && e.spent_on < thisMonth,
-        )
+        .filter((e) => e.category_id === c.id && e.spent_on >= lastMonth && e.spent_on < thisMonth)
         .reduce((s, e) => s + Number(e.amount), 0);
       const count = expenses.filter(
         (e) => e.category_id === c.id && e.spent_on >= thisMonth,

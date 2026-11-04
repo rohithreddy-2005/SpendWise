@@ -74,7 +74,7 @@ const PRIORITY_BADGE: Record<WishlistPriority, { label: string; className: strin
 };
 
 function WishlistPage() {
-  const { user } = useSession();
+  const { user, openAuthModal } = useSession();
   const { data: profile } = useProfile(user?.id);
   const currency = profile?.currency ?? "INR";
 
@@ -120,6 +120,30 @@ function WishlistPage() {
     const overallPct = totalValue > 0 ? Math.min(100, (totalSaved / totalValue) * 100) : 0;
     return { totalValue, totalSaved, totalNeeded, overallPct };
   }, [plannedItems]);
+
+  function handleOpenCreate() {
+    if (!user) {
+      openAuthModal("Sign in to plan and save for your wishlist purchases.");
+      return;
+    }
+    setCreateDialogOpen(true);
+  }
+
+  function handleSaveToward(item: WishlistItemWithCategory) {
+    if (!user) {
+      openAuthModal("Sign in to track your savings progress.");
+      return;
+    }
+    setSavingItem(item);
+  }
+
+  function handleMarkBought(item: WishlistItemWithCategory) {
+    if (!user) {
+      openAuthModal("Sign in to mark purchases as bought.");
+      return;
+    }
+    setBuyingItem(item);
+  }
 
   function handleDelete(item: WishlistItemWithCategory) {
     deleteMutation.mutate(item.id, {
@@ -172,7 +196,7 @@ function WishlistPage() {
           subtitle="Dream, save, and purchase without guilt. Give every big purchase a timeline and a jar."
         />
         <button
-          onClick={() => setCreateDialogOpen(true)}
+          onClick={handleOpenCreate}
           className="press flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
         >
           <Plus className="size-4" strokeWidth={2.25} />
@@ -191,7 +215,9 @@ function WishlistPage() {
         </div>
         <div className="panel rise-in p-4" style={{ animationDelay: "50ms" }}>
           <p className="label-meta text-muted-foreground">Total Saved</p>
-          <p className="figure-xl mt-1 text-2xl text-good">{formatMoney(totals.totalSaved, currency)}</p>
+          <p className="figure-xl mt-1 text-2xl text-good">
+            {formatMoney(totals.totalSaved, currency)}
+          </p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
             <div
               className="liquid-fill h-full rounded-full bg-good"
@@ -201,7 +227,9 @@ function WishlistPage() {
         </div>
         <div className="panel rise-in p-4" style={{ animationDelay: "100ms" }}>
           <p className="label-meta text-muted-foreground">Still Needed</p>
-          <p className="figure-xl mt-1 text-2xl text-primary">{formatMoney(totals.totalNeeded, currency)}</p>
+          <p className="figure-xl mt-1 text-2xl text-primary">
+            {formatMoney(totals.totalNeeded, currency)}
+          </p>
           <p className="mt-1 font-mono text-[11px] text-faint">
             {Math.round(totals.overallPct)}% funded overall
           </p>
@@ -275,7 +303,7 @@ function WishlistPage() {
           </p>
           {activeFilter === "planned" ? (
             <button
-              onClick={() => setCreateDialogOpen(true)}
+              onClick={handleOpenCreate}
               className="press mt-5 flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-medium text-primary-foreground"
             >
               <Plus className="size-3.5" />
@@ -398,9 +426,7 @@ function WishlistPage() {
                     </div>
 
                     {item.note ? (
-                      <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
-                        {item.note}
-                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{item.note}</p>
                     ) : null}
                   </div>
 
@@ -462,13 +488,13 @@ function WishlistPage() {
                 {item.status === "planned" ? (
                   <div className="mt-5 flex items-center gap-2 border-t border-border/60 pt-3">
                     <button
-                      onClick={() => setSavingItem(item)}
+                      onClick={() => handleSaveToward(item)}
                       className="press flex-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-center text-xs font-medium text-foreground hover:bg-muted transition-colors"
                     >
                       + I saved towards this
                     </button>
                     <button
-                      onClick={() => setBuyingItem(item)}
+                      onClick={() => handleMarkBought(item)}
                       className="press flex items-center gap-1.5 rounded-xl bg-good/15 px-3 py-1.5 text-xs font-medium text-good hover:bg-good/25 transition-colors"
                     >
                       <Check className="size-3.5" />
