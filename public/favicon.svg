@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#bgGrad)" stroke="#334155" stroke-width="2"/>
+  <circle cx="64" cy="64" r="42" fill="none" stroke="#fbbf24" stroke-opacity="0.15" stroke-width="3"/>
+  <path d="M 76 34 C 85 34 91 38 93 45 C 94 48 91 50 88 50 C 85 50 84 48 82 45 C 79 42 75 40 69 40 C 58 40 52 46 52 54 C 52 62 58 66 72 70 C 88 74 96 80 96 92 C 96 104 86 112 70 112 C 60 112 52 108 47 101 C 45 98 48 95 51 95 C 54 95 55 97 58 101 C 61 105 66 106 71 106 C 81 106 87 100 87 92 C 87 84 81 80 67 76 C 51 72 43 66 43 54 C 43 42 53 34 76 34 Z" fill="url(#goldGrad)"/>
+  <path d="M 92 24 Q 98 26 100 32 Q 102 26 108 24 Q 102 22 100 16 Q 98 22 92 24 Z" fill="url(#emeraldGrad)"/>
+</svg>
