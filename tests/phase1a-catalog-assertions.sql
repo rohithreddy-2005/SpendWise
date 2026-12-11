@@ -4,10 +4,11 @@
 --   20261211180000_phase1a_security_hardening.sql
 --   20261211180100_phase1a_profile_private_columns.sql
 --   20261211180200_phase1a_friendships_update.sql
+--   20261211180300_phase1a_profile_select_contract.sql
 -- NEVER run against the production remote project.
 -- ====================================================================
 
--- 1. Assert zero duplicate permissive policies on expenses, group_members, profiles, friendships
+-- 1. Assert zero duplicate permissive policies on core tables
 DO $$
 DECLARE
   dup_count int;
@@ -18,7 +19,15 @@ BEGIN
     FROM pg_policies
     WHERE schemaname = 'public'
       AND permissive = 'PERMISSIVE'
-      AND tablename IN ('expenses', 'group_members', 'profiles', 'friendships')
+      AND tablename IN (
+        'expenses',
+        'budgets',
+        'groups',
+        'group_members',
+        'wishlist_items',
+        'profiles',
+        'friendships'
+      )
     GROUP BY schemaname, tablename, cmd, roles
     HAVING count(*) > 1
   ) d;
@@ -71,9 +80,10 @@ BEGIN
       'set_updated_at',
       'handle_new_user',
       'guard_guest_profile_update',
-      'guard_profile_username_columns',
       'guard_group_member_immutable',
+      'guard_friendships_insert',
       'guard_friendships_update',
+      'on_block_cleanup_friendship',
       'on_expense_points',
       'award_points',
       'grant_badge',
@@ -85,13 +95,14 @@ BEGIN
   END IF;
 END $$;
 
--- 4. Assert private profile columns are excluded from authenticated SELECT grant
+-- 4. Assert private/immutable profile columns are excluded from authenticated SELECT & UPDATE grants
 DO $$
 DECLARE
-  exposed_cols text;
+  exposed_select text;
+  exposed_update text;
 BEGIN
   SELECT string_agg(column_name, ', ')
-    INTO exposed_cols
+    INTO exposed_select
   FROM information_schema.column_privileges
   WHERE table_schema = 'public'
     AND table_name = 'profiles'
@@ -99,7 +110,39 @@ BEGIN
     AND privilege_type = 'SELECT'
     AND column_name IN ('monthly_income', 'username_changes', 'username_period_start');
 
-  IF exposed_cols IS NOT NULL THEN
-    RAISE EXCEPTION 'Sensitive profiles columns exposed to direct SELECT: %', exposed_cols;
+  IF exposed_select IS NOT NULL THEN
+    RAISE EXCEPTION 'Sensitive profiles columns exposed to direct SELECT: %', exposed_select;
+  END IF;
+
+  SELECT string_agg(column_name, ', ')
+    INTO exposed_update
+  FROM information_schema.column_privileges
+  WHERE table_schema = 'public'
+    AND table_name = 'profiles'
+    AND grantee = 'authenticated'
+    AND privilege_type = 'UPDATE'
+    AND column_name IN ('id', 'username', 'username_changes', 'username_period_start', 'monthly_income');
+
+  IF exposed_update IS NOT NULL THEN
+    RAISE EXCEPTION 'Restricted profiles columns exposed to direct UPDATE: %', exposed_update;
+  END IF;
+END $$;
+
+-- 5. Assert friendships INSERT only permits requester_id and addressee_id for authenticated
+DO $$
+DECLARE
+  bad_friendship_ins text;
+BEGIN
+  SELECT string_agg(column_name, ', ')
+    INTO bad_friendship_ins
+  FROM information_schema.column_privileges
+  WHERE table_schema = 'public'
+    AND table_name = 'friendships'
+    AND grantee = 'authenticated'
+    AND privilege_type = 'INSERT'
+    AND column_name NOT IN ('requester_id', 'addressee_id');
+
+  IF bad_friendship_ins IS NOT NULL THEN
+    RAISE EXCEPTION 'Unexpected friendships columns grantable on INSERT: %', bad_friendship_ins;
   END IF;
 END $$;

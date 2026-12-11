@@ -201,6 +201,31 @@ describe("Item 18: AI & Financial server function isolation and input validation
     expect(snapshot.income).toBe(0);
   });
 
+  it("buildSnapshot safely defaults income to 0 if get_my_private_profile returns an error", async () => {
+    const mockSupabase = {
+      from() {
+        const builder: Record<string, unknown> = {
+          select: () => builder,
+          eq: () => builder,
+          gte: () => builder,
+          or: () => builder,
+          maybeSingle: async () => ({ data: { currency: "USD" }, error: null }),
+          then: (resolve: (val: { data: unknown[]; error: null }) => void) =>
+            resolve({ data: [], error: null }),
+        };
+        return builder;
+      },
+      rpc: async () => ({
+        data: null,
+        error: { code: "PGRST202", message: "Could not find function" },
+      }),
+    };
+
+    const snapshot = await buildSnapshot(mockSupabase as never, "user-verified-1");
+    expect(snapshot.income).toBe(0);
+    expect(snapshot.currency).toBe("USD");
+  });
+
   it("validates suggestBudgets goal strictly against allowlist", () => {
     expect(validateSuggestBudgetsInput(undefined)).toEqual({ goal: "balanced" });
     expect(validateSuggestBudgetsInput({ goal: "tighten" })).toEqual({ goal: "tighten" });

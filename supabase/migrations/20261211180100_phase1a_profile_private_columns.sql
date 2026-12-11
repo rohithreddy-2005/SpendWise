@@ -1,28 +1,13 @@
 -- ====================================================================
--- Migration: Protect Private Profile Columns (monthly_income, username_changes)
+-- Migration: Expand Private Profile Access via SECURITY DEFINER RPC
 -- File: supabase/migrations/20261211180100_phase1a_profile_private_columns.sql
--- Scope (Decision 3):
---   - Restrict SELECT privileges on public.profiles to non-sensitive columns
---     so other users cannot query monthly_income or username quota columns.
+-- Scope (Expand phase — backward-compatible with pre-cutover clients):
 --   - Provide get_my_private_profile() SECURITY DEFINER RPC (authenticated only)
---     to return the caller's own monthly_income, username_changes, and
---     username_period_start strictly WHERE id = auth.uid().
+--     returning the caller's own monthly_income, username_changes, and
+--     username_period_start strictly WHERE auth.uid() IS NOT NULL AND p.id = auth.uid().
+--   - Direct SELECT column restrictions on public.profiles are enforced in
+--     20261211180300_phase1a_profile_select_contract.sql AFTER app deploy.
 -- ====================================================================
-
-REVOKE SELECT ON public.profiles FROM PUBLIC, anon, authenticated;
-
-GRANT SELECT (
-  id,
-  display_name,
-  avatar_url,
-  anonymous_leaderboard,
-  currency,
-  privacy,
-  bio,
-  username,
-  created_at,
-  updated_at
-) ON public.profiles TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_my_private_profile()
 RETURNS TABLE (
