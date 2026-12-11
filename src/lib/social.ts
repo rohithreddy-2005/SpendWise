@@ -61,7 +61,10 @@ export function useSetUsername() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["profile"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["profile"] });
+      void qc.invalidateQueries({ queryKey: ["private-profile"] });
+    },
   });
 }
 
@@ -89,7 +92,7 @@ export function useBlocks(userId: string | undefined) {
     queryKey: ["blocks", userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase.from("blocks").select("*");
+      const { data, error } = await supabase.from("blocks").select("*").eq("blocker_id", userId!);
       if (error) throw error;
       return data ?? [];
     },

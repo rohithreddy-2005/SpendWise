@@ -56,7 +56,21 @@ function monthStartOffset(offset: number) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
 }
 
-async function buildSnapshot(
+export type PrivateProfileRow = {
+  id: string;
+  monthly_income: number;
+  username_changes: number;
+  username_period_start: string;
+};
+
+type RpcClient = {
+  rpc: (fn: "get_my_private_profile") => Promise<{
+    data: PrivateProfileRow[] | null;
+    error: { message: string; code?: string } | null;
+  }>;
+};
+
+export async function buildSnapshot(
   supabase: SupabaseClient<Database>,
   userId: string,
 ): Promise<Snapshot> {
@@ -65,17 +79,27 @@ async function buildSnapshot(
   const lastStart = iso(monthStartOffset(-1));
   const month = thisStart.slice(0, 7);
 
-  const [{ data: expenses }, { data: categories }, { data: budgets }, { data: profile }] =
-    await Promise.all([
-      supabase
-        .from("expenses")
-        .select("amount,spent_on,category_id")
-        .eq("user_id", userId)
-        .gte("spent_on", start),
-      supabase.from("categories").select("id,name,kind"),
-      supabase.from("budgets").select("category_id,limit_amount").eq("month", month),
-      supabase.from("profiles").select("currency,monthly_income").eq("id", userId).maybeSingle(),
-    ]);
+  const [
+    { data: expenses },
+    { data: categories },
+    { data: budgets },
+    { data: profile },
+    { data: privateRows, error: privateErr },
+  ] = await Promise.all([
+    supabase
+      .from("expenses")
+      .select("amount,spent_on,category_id")
+      .eq("user_id", userId)
+      .gte("spent_on", start),
+    supabase.from("categories").select("id,name,kind").or(`user_id.is.null,user_id.eq.${userId}`),
+    supabase
+      .from("budgets")
+      .select("category_id,limit_amount")
+      .eq("user_id", userId)
+      .eq("month", month),
+    supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
+    (supabase as unknown as RpcClient).rpc("get_my_private_profile"),
+  ]);
 
   const rows = (expenses ?? []) as { amount: number; spent_on: string; category_id: string }[];
   const budgetBy = new Map<string, number>(
@@ -84,6 +108,11 @@ async function buildSnapshot(
       Number(b.limit_amount),
     ]),
   );
+
+  const privateRow =
+    !privateErr && Array.isArray(privateRows)
+      ? privateRows.find((r) => r.id === userId)
+      : undefined;
 
   const stats: CategoryStat[] = ((categories ?? []) as { id: string; name: string; kind: string }[])
     .map((c) => {
@@ -116,7 +145,7 @@ async function buildSnapshot(
     daysInMonth: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate(),
     totalThisMonth: stats.reduce((s, c) => s + c.thisMonth, 0),
     totalLastMonth: stats.reduce((s, c) => s + c.lastMonth, 0),
-    income: Number(profile?.monthly_income ?? 0) || 0,
+    income: Number(privateRow?.monthly_income ?? 0) || 0,
     categories: stats,
   };
 }
@@ -159,11 +188,97 @@ function snapshotForPrompt(s: Snapshot) {
 
 /* ---------------------------- server fns --------------------------------- */
 
+const ALLOWED_GOALS = new Set(["tighten", "balanced", "relaxed"] as const);
+const MAX_QUESTION_LEN = 300;
+const MAX_CHAT_INPUT_TURNS = 40;
+const MAX_CHAT_HISTORY_TURNS = 14;
+const MAX_CHAT_MESSAGE_LEN = 2000;
+const MAX_CHAT_TOTAL_CHARS = 12000;
+
+function stripControlChars(text: string, allowNewlinesAndTabs: boolean): string {
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    const isControl = code < 32 || code === 127;
+    if (!isControl) {
+      out += text[i];
+      continue;
+    }
+    if (allowNewlinesAndTabs) {
+      if (code === 9 || code === 10 || code === 13) {
+        out += text[i];
+      }
+    } else {
+      out += " ";
+    }
+  }
+  return out.trim();
+}
+
+export function validateCoachQuestionInput(input: { question?: unknown } | undefined): {
+  question: string;
+} {
+  if (input?.question == null) return { question: "" };
+  if (typeof input.question !== "string") {
+    throw new Error("Question must be text.");
+  }
+  const cleaned = stripControlChars(input.question, false);
+  if (cleaned.length > MAX_QUESTION_LEN) {
+    throw new Error(`Question must be ${MAX_QUESTION_LEN} characters or less.`);
+  }
+  return { question: cleaned };
+}
+
+export function validateSuggestBudgetsInput(input: { goal?: unknown } | undefined): {
+  goal: "tighten" | "balanced" | "relaxed";
+} {
+  const goal = input?.goal ?? "balanced";
+  if (typeof goal !== "string" || !ALLOWED_GOALS.has(goal as "tighten" | "balanced" | "relaxed")) {
+    throw new Error("Invalid budget goal. Choose tighten, balanced, or relaxed.");
+  }
+  return { goal: goal as "tighten" | "balanced" | "relaxed" };
+}
+
+export function validateChatMessagesInput(input: { messages?: unknown } | undefined): {
+  messages: ChatTurn[];
+} {
+  const turns = Array.isArray(input?.messages) ? input.messages : [];
+  if (turns.length > MAX_CHAT_INPUT_TURNS) {
+    throw new Error(`Conversation history exceeds maximum of ${MAX_CHAT_INPUT_TURNS} messages.`);
+  }
+
+  const clean: ChatTurn[] = [];
+  for (const rawTurn of turns) {
+    if (!rawTurn || typeof rawTurn !== "object") continue;
+    const turn = rawTurn as { role?: unknown; content?: unknown };
+    if (turn.role !== "user" && turn.role !== "assistant") {
+      throw new Error("Invalid chat message role.");
+    }
+    if (typeof turn.content !== "string") {
+      throw new Error("Invalid chat message content.");
+    }
+    const content = stripControlChars(turn.content, true);
+    if (!content) continue;
+    if (content.length > MAX_CHAT_MESSAGE_LEN) {
+      throw new Error(`Message exceeds maximum length of ${MAX_CHAT_MESSAGE_LEN} characters.`);
+    }
+    clean.push({ role: turn.role, content });
+  }
+
+  const bounded = clean.slice(-MAX_CHAT_HISTORY_TURNS);
+  if (bounded.length === 0) throw new Error("Ask a question first.");
+
+  const totalChars = bounded.reduce((sum, m) => sum + m.content.length, 0);
+  if (totalChars > MAX_CHAT_TOTAL_CHARS) {
+    throw new Error(`Conversation exceeds total character limit (${MAX_CHAT_TOTAL_CHARS}).`);
+  }
+
+  return { messages: bounded };
+}
+
 export const getCoachBriefing = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { question?: string } | undefined) => ({
-    question: typeof input?.question === "string" ? input.question.slice(0, 300) : "",
-  }))
+  .inputValidator((input: { question?: string } | undefined) => validateCoachQuestionInput(input))
   .handler(async ({ data, context }): Promise<CoachBriefing & { snapshotEmpty: boolean }> => {
     const snapshot = await buildSnapshot(context.supabase, context.userId);
     if (snapshot.totalThisMonth === 0 && snapshot.totalLastMonth === 0) {
@@ -232,9 +347,8 @@ export const getCoachBriefing = createServerFn({ method: "POST" })
 
 export const suggestBudgets = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (input: { goal?: "tighten" | "balanced" | "relaxed" } | undefined) =>
-      ({ goal: input?.goal ?? "balanced" }) as { goal: "tighten" | "balanced" | "relaxed" },
+  .inputValidator((input: { goal?: "tighten" | "balanced" | "relaxed" } | undefined) =>
+    validateSuggestBudgetsInput(input),
   )
   .handler(
     async ({
@@ -322,17 +436,9 @@ export type ChatTurn = { role: "user" | "assistant"; content: string };
 
 export const chatWithCoach = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { messages?: ChatTurn[] } | undefined) => {
-    const turns = Array.isArray(input?.messages) ? input!.messages : [];
-    const clean = turns
-      .filter(
-        (m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string",
-      )
-      .slice(-14)
-      .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
-    if (clean.length === 0) throw new Error("Ask a question first.");
-    return { messages: clean };
-  })
+  .inputValidator((input: { messages?: ChatTurn[] } | undefined) =>
+    validateChatMessagesInput(input),
+  )
   .handler(async ({ data, context }): Promise<{ reply: string }> => {
     const snapshot = await buildSnapshot(context.supabase, context.userId);
     const empty = snapshot.totalThisMonth === 0 && snapshot.totalLastMonth === 0;

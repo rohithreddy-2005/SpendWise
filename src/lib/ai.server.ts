@@ -1,3 +1,5 @@
+import { getServerEnv } from "./env.server";
+
 export type AIMessageContentPart =
   { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 
@@ -25,7 +27,7 @@ export type AICallOutput = {
  * When ready, plug in Gemini, Claude, OpenAI, or any other provider here.
  */
 export async function callAI(_input: AICallInput): Promise<AICallOutput> {
-  const apiKey = process.env["AI_API_KEY"];
+  const { AI_API_KEY: apiKey } = getServerEnv();
 
   if (!apiKey) {
     return {
@@ -34,7 +36,7 @@ export async function callAI(_input: AICallInput): Promise<AICallOutput> {
     };
   }
 
-  // Future provider integration can be added here using apiKey and process.env.AI_MODEL.
+  // Future provider integration can be added here using apiKey and getServerEnv().AI_MODEL.
   return {
     configured: false,
     text: "AI features are not configured yet.",

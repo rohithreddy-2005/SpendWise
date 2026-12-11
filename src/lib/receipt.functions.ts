@@ -34,7 +34,10 @@ export const scanReceipt = createServerFn({ method: "POST" })
     return { image };
   })
   .handler(async ({ data, context }): Promise<ReceiptScan> => {
-    const { data: categories } = await context.supabase.from("categories").select("id,name,kind");
+    const { data: categories } = await context.supabase
+      .from("categories")
+      .select("id,name,kind")
+      .or(`user_id.is.null,user_id.eq.${context.userId}`);
     const list = (categories ?? []) as Array<{ id: string; name: string; kind: string }>;
 
     const aiRes = await callAI({

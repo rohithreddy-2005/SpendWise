@@ -45,7 +45,10 @@ export const scanExpenses = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }): Promise<ScanResult> => {
     const [{ data: categories }, { data: profile }] = await Promise.all([
-      context.supabase.from("categories").select("id,name,kind"),
+      context.supabase
+        .from("categories")
+        .select("id,name,kind")
+        .or(`user_id.is.null,user_id.eq.${context.userId}`),
       context.supabase.from("profiles").select("currency").eq("id", context.userId).maybeSingle(),
     ]);
     const list = (categories ?? []) as Array<{ id: string; name: string; kind: string }>;

@@ -27,6 +27,16 @@ export type ExpenseWithCategory = {
 
 /* ------------------------------- reads ---------------------------------- */
 
+export type PrivateProfile = {
+  id: string;
+  monthly_income: number;
+  username_changes: number;
+  username_period_start: string;
+};
+
+const PROFILE_PUBLIC_COLUMNS =
+  "id,display_name,avatar_url,anonymous_leaderboard,currency,privacy,bio,username,created_at,updated_at";
+
 export function useProfile(userId: string | undefined) {
   return useQuery({
     queryKey: ["profile", userId],
@@ -34,11 +44,36 @@ export function useProfile(userId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("*")
+        .select(PROFILE_PUBLIC_COLUMNS)
         .eq("id", userId!)
         .maybeSingle();
       if (error) throw error;
       return data;
+    },
+  });
+}
+
+export function usePrivateProfile(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["private-profile", userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<PrivateProfile | null> => {
+      const { data, error } = await (
+        supabase as unknown as {
+          rpc: (fn: "get_my_private_profile") => Promise<{
+            data: PrivateProfile[] | null;
+            error: { message: string; code?: string } | null;
+          }>;
+        }
+      ).rpc("get_my_private_profile");
+
+      if (error) {
+        // Gracefully degrade if the Phase 1A migration has not been applied yet
+        if (error.code === "PGRST202") return null;
+        throw new Error(error.message);
+      }
+
+      return Array.isArray(data) ? (data[0] ?? null) : null;
     },
   });
 }
@@ -253,7 +288,10 @@ export function useFriends(userId: string | undefined) {
     queryKey: ["friends", userId],
     enabled: !!userId,
     queryFn: async (): Promise<FriendEdge[]> => {
-      const { data, error } = await supabase.from("friendships").select("*");
+      const { data, error } = await supabase
+        .from("friendships")
+        .select("*")
+        .or(`requester_id.eq.${userId!},addressee_id.eq.${userId!}`);
       if (error) throw error;
       const rows = data ?? [];
       const ids = rows.map((r) => (r.requester_id === userId ? r.addressee_id : r.requester_id));

@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   useCategories,
   usePoints,
+  usePrivateProfile,
   useProfile,
   useRecentExpenses,
   useUpdateProfile,
@@ -66,6 +67,7 @@ function ProfilePage() {
   const { user, isGuest, signOut, upgradeWithGoogle, signInWithGoogle, openAuthModal } =
     useSession();
   const { data: profile } = useProfile(user?.id);
+  const { data: privateProfile } = usePrivateProfile(user?.id);
   const { data: points = [] } = usePoints(user?.id);
   const { data: categories = [] } = useCategories();
   const { data: expenses = [] } = useRecentExpenses(user?.id);
@@ -485,7 +487,7 @@ function ProfilePage() {
                       ? "That username is taken"
                       : usernameState === "invalid"
                         ? "3–20 characters: letters, numbers or underscore"
-                        : `Up to 3 changes a year · ${3 - (profile?.username_changes ?? 0)} left`}
+                        : `Up to 3 changes a year · ${3 - (privateProfile?.username_changes ?? 0)} left`}
               </p>
             </div>
 
