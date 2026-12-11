@@ -53,6 +53,9 @@ CREATE POLICY "update own expenses" ON public.expenses
   USING (user_id = auth.uid())
   WITH CHECK (user_id = auth.uid());
 
+REVOKE ALL ON FUNCTION app_private.expense_group_unchanged(uuid, uuid) FROM authenticated, service_role;
+DROP FUNCTION IF EXISTS app_private.expense_group_unchanged(uuid, uuid);
+
 -- Restore group_members policy & drop immutability trigger
 DROP TRIGGER IF EXISTS guard_group_member_immutable ON public.group_members;
 DROP FUNCTION IF EXISTS public.guard_group_member_immutable();

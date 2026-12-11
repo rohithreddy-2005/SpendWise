@@ -43,3 +43,9 @@ supabase/.temp/
 test-results/
 playwright-report/
 scratch/
+
+# Antigravity local/sensitive MCP config
+.agents/mcp_config.json
+.agents/mcp_config.*.json
+.agents/plugins/*/mcp_config.json
+.env.mcp

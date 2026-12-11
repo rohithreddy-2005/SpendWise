@@ -337,9 +337,9 @@ export const getCoachBriefing = createServerFn({ method: "POST" })
       observations: Array.isArray(out.observations) ? out.observations.map(String).slice(0, 4) : [],
       actions: Array.isArray(out.actions)
         ? out.actions
-            .slice(0, 3)
-            .map((a) => ({ label: String(a?.label ?? ""), detail: String(a?.detail ?? "") }))
-            .filter((a: CoachAction) => Boolean(a.label))
+          .slice(0, 3)
+          .map((a) => ({ label: String(a?.label ?? ""), detail: String(a?.detail ?? "") }))
+          .filter((a: CoachAction) => Boolean(a.label))
         : [],
       snapshotEmpty: false,
     };

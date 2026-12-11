@@ -190,6 +190,24 @@ GRANT EXECUTE ON FUNCTION public.guard_group_member_immutable() TO service_role;
 -- --------------------------------------------------------------------
 -- 3. Item 9: Ensure expenses group_id cannot inject rows into foreign groups
 -- --------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION app_private.expense_group_unchanged(eid uuid, new_gid uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.expenses e
+    WHERE e.id = eid
+      AND e.user_id = auth.uid()
+      AND e.group_id IS NOT DISTINCT FROM new_gid
+  );
+$$;
+
+REVOKE ALL ON FUNCTION app_private.expense_group_unchanged(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION app_private.expense_group_unchanged(uuid, uuid) TO authenticated, service_role;
+
 DROP POLICY IF EXISTS "insert own expenses" ON public.expenses;
 CREATE POLICY "insert own expenses" ON public.expenses
   FOR INSERT TO authenticated
@@ -213,6 +231,7 @@ CREATE POLICY "update own expenses" ON public.expenses
     user_id = auth.uid()
     AND (
       group_id IS NULL
+      OR app_private.expense_group_unchanged(id, group_id)
       OR app_private.is_group_member(group_id, auth.uid())
       OR EXISTS (
         SELECT 1 FROM public.groups g

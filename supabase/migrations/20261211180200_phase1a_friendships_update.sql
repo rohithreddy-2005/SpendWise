@@ -64,6 +64,8 @@ BEGIN
         END IF;
       ELSIF NEW.status = 'pending'::public.friend_status THEN
         RAISE EXCEPTION 'Cannot revert friendship status to pending.';
+      ELSE
+        RAISE EXCEPTION 'Unsupported friendship status transition.';
       END IF;
     END IF;
   END IF;
