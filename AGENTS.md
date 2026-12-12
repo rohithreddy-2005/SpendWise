@@ -4,20 +4,30 @@ Guidelines and best practices for automated agents working on the SpendWise code
 
 ## Development & Workflow Rules
 
-- **Branch Integrity**: Keep commits organized and clean. Test builds (`npx tsc --noEmit` and `npm run build`) before committing changes. Do not push to remote git repositories without explicit user instruction.
-- **Secrets & Security**: Never log, echo, print, or commit sensitive credentials (API keys, service role keys, tokens) found in `.env` or configuration files.
+- **Branch Integrity**: Keep commits organized and clean. Run checks (`npx tsc --noEmit`, `npm run lint`, `npm run test`, and `npm run build`) before committing changes. Do not push branches, create PRs, or merge into `main` without explicit user authorization.
+- **Secrets & Security**: Never log, echo, print, or commit sensitive credentials (API keys, service role keys, PATs, OAuth tokens) found in `.env` or configuration files. Never place server secrets or service-role keys in `VITE_`-prefixed variables.
+- **TLS & Transport Safety**: Never disable SSL/TLS certificate verification (`sslVerify = false`, insecure TLS bypass flags, or similar).
 - **Provider-Neutral Architecture**: All AI functionalities route through `src/lib/ai.server.ts`. When adding or modifying AI features, keep abstractions modular and provider-neutral.
-- **Database & RLS**: SpendWise uses Supabase PostgreSQL with strict Row Level Security (RLS). Never bypass RLS in client-facing server functions or client queries. Only use service role operations in trusted admin contexts.
+- **Database & RLS**: SpendWise uses Supabase PostgreSQL with strict Row Level Security (RLS). Never weaken or disable RLS to fix errors, and never bypass RLS in client-facing server functions or client queries. Only use service role operations in trusted server/admin contexts.
 
-## Supabase MCP & Database Security Rules
+## Supabase, Vercel & Project Isolation Rules
 
-- **Strict Project Isolation**: Connect exclusively to the authorized SpendWise Supabase project (project reference `oxsnubephyhdpjrldzqz`, unless explicitly reassigned to a dedicated SpendWise development project by the user). Verify the target project reference in `supabase/config.toml` / `.env` / `.agents/mcp_config.json` before every database modification. Never access, inspect, modify, delete, or manage any other Supabase project (existing or future), and never use unrestricted organization-wide credentials or account-wide MCP access.
-- **Workspace Scoping & Git Hygiene**: Keep the Supabase MCP configuration strictly scoped to the SpendWise workspace (`.agents/mcp_config.json`), never in global `~/.gemini/config/mcp_config.json`. Never commit sensitive MCP configs, PATs, OAuth tokens, service-role keys, or database passwords to Git (`.agents/mcp_config.json` and `.env.mcp` are gitignored).
-- **Mandatory Approval Gates**: Never reset the database, wipe/delete existing user or financial data, or weaken/disable RLS simply to make a feature work. Always stop and obtain explicit user approval before running destructive database operations (`DROP`, `TRUNCATE`, bulk `DELETE`) or applying migrations to a production database (confirm dev vs. production target first if only `oxsnubephyhdpjrldzqz` is configured). Execute only operations directly required for the user's task.
-- **Code & Database Sync Workflow**: For any feature, bug fix, or schema change:
-  1. Inspect existing SpendWise source code and live schema.
-  2. Determine whether database changes are needed; prefer backward-compatible, version-controlled SQL migrations in `supabase/migrations/`.
-  3. Create migration files locally and update relevant frontend/backend code.
-  4. Apply authorized migrations to the designated SpendWise development database (or obtain explicit approval first if targeting production).
-  5. Regenerate TypeScript database types (`src/integrations/supabase/types.ts`) whenever schema changes.
-  6. Verify live schema and source code are synchronized, run `npx tsc --noEmit`, tests, and `npm run build`, and report all changes clearly.
+- **Strict Project Isolation**: Connect exclusively to the authorized SpendWise Supabase project (project reference `oxsnubephyhdpjrldzqz`, unless explicitly reassigned to a dedicated SpendWise development/test project by the user). Verify the target project reference in `supabase/config.toml` / `.env` / `.agents/plugins/spendwise-supabase/mcp_config.json` before every database modification. Never access, inspect, modify, delete, or manage any other Supabase or Vercel project (existing or future), and never enable unrestricted global/organization-wide Supabase MCP access.
+- **Workspace Scoping & Git Hygiene**: Keep the SpendWise Supabase MCP configuration strictly scoped inside the SpendWise workspace (`.agents/plugins/spendwise-supabase/mcp_config.json` or `.agents/mcp_config.json`), never in global `~/.gemini/config/mcp_config.json`. Never commit `.env`, `.agents/mcp_config.json`, `.agents/plugins/*/mcp_config.json`, or `.env.mcp` to Git.
+- **Mandatory Approval Gates**: Keep tool approval controls enabled. Never reset the database, wipe/delete existing financial data, run destructive DDL/DML (`DROP`, `TRUNCATE`, bulk `DELETE`), modify production Vercel environment config, trigger production deployments, or apply unapproved production migrations without explicit user approval. Once the user authorizes a database change or migration plan, execute it directly through the authorized SpendWise MCP connection (`apply_migration`) rather than asking the user to paste SQL into the Supabase dashboard.
+
+## Permanent Integrated Development Workflow
+
+Whenever the user requests a feature, bug fix, or improvement, execute this end-to-end loop:
+
+1. **Inspect existing code**: Read relevant frontend routes, components, hooks, server functions, and tests.
+2. **Inspect authorized SpendWise database**: Check live tables, policies, functions, and `supabase_migrations` via the project-pinned `spendwise-supabase` MCP connection (`oxsnubephyhdpjrldzqz`, or the designated dev/test DB).
+3. **Design full-stack changes**: Determine coordinated frontend, backend, and SQL schema/RLS updates.
+4. **Create version-controlled migrations**: Write backward-compatible SQL migrations in `supabase/migrations/` (never edit previously applied migration files; use expand-and-contract steps when tightening column or RPC privileges).
+5. **Implement application changes**: Update TypeScript types, UI, queries/mutations, server functions, and tests cleanly.
+6. **Apply authorized migrations directly**: Execute approved database migrations directly via the authorized SpendWise MCP connection (with explicit user approval before production writes).
+7. **Synchronize TypeScript types**: Regenerate `src/integrations/supabase/types.ts` via `generate_typescript_types` whenever schema or RPC signatures change.
+8. **Run verification checks**: Execute `npx tsc --noEmit`, `npm run lint`, `npx prettier --check`, unit tests (`npm run test`), DB security tests (when `TEST_SUPABASE_*` points to a non-production dev DB), and `npm run build`.
+9. **Resolve errors**: Fix any type, lint, build, migration, RLS, or test issues before wrapping up.
+10. **Prepare/perform GitHub & Vercel operations**: Only when authorized by the user, commit, push, open PRs, inspect/verify Vercel config/deployments, and trigger deployments without touching unrelated projects.
+11. **Verify final state**: Confirm source code, live database schema, types, local runtime (`http://localhost:8080`), and deployment are synchronized and report results accurately (never claiming unexecuted checks passed).
