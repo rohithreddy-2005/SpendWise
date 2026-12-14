@@ -155,6 +155,61 @@ export type Database = {
           },
         ];
       };
+      financial_accounts: {
+        Row: {
+          account_class: Database["public"]["Enums"]["account_class"];
+          account_type: Database["public"]["Enums"]["account_type"];
+          created_at: string;
+          currency: string;
+          description: string | null;
+          id: string;
+          institution_name: string | null;
+          is_default: boolean;
+          name: string;
+          opening_balance_date: string;
+          opening_balance_paise: number;
+          sort_order: number;
+          status: Database["public"]["Enums"]["account_status"];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_class?: Database["public"]["Enums"]["account_class"];
+          account_type: Database["public"]["Enums"]["account_type"];
+          created_at?: string;
+          currency?: string;
+          description?: string | null;
+          id?: string;
+          institution_name?: string | null;
+          is_default?: boolean;
+          name: string;
+          opening_balance_date?: string;
+          opening_balance_paise?: number;
+          sort_order?: number;
+          status?: Database["public"]["Enums"]["account_status"];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          account_class?: Database["public"]["Enums"]["account_class"];
+          account_type?: Database["public"]["Enums"]["account_type"];
+          created_at?: string;
+          currency?: string;
+          description?: string | null;
+          id?: string;
+          institution_name?: string | null;
+          is_default?: boolean;
+          name?: string;
+          opening_balance_date?: string;
+          opening_balance_paise?: number;
+          sort_order?: number;
+          status?: Database["public"]["Enums"]["account_status"];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       friendships: {
         Row: {
           addressee_id: string;
@@ -251,6 +306,251 @@ export type Database = {
             columns: ["category_id"];
             isOneToOne: false;
             referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      income_sources: {
+        Row: {
+          created_at: string;
+          icon: string;
+          id: string;
+          name: string;
+          sort_order: number;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          icon?: string;
+          id?: string;
+          name: string;
+          sort_order?: number;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          icon?: string;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
+      ledger_audit_log: {
+        Row: {
+          account_id: string | null;
+          action: string;
+          created_at: string;
+          id: string;
+          new_values: Json | null;
+          old_values: Json | null;
+          reason: string | null;
+          transaction_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id?: string | null;
+          action: string;
+          created_at?: string;
+          id?: string;
+          new_values?: Json | null;
+          old_values?: Json | null;
+          reason?: string | null;
+          transaction_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          account_id?: string | null;
+          action?: string;
+          created_at?: string;
+          id?: string;
+          new_values?: Json | null;
+          old_values?: Json | null;
+          reason?: string | null;
+          transaction_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ledger_audit_log_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_audit_log_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "financial_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_audit_log_transaction_id_fkey";
+            columns: ["transaction_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_transactions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ledger_postings: {
+        Row: {
+          account_id: string;
+          created_at: string;
+          id: string;
+          posting_role: string;
+          signed_amount_paise: number;
+          transaction_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          created_at?: string;
+          id?: string;
+          posting_role: string;
+          signed_amount_paise: number;
+          transaction_id: string;
+          user_id: string;
+        };
+        Update: {
+          account_id?: string;
+          created_at?: string;
+          id?: string;
+          posting_role?: string;
+          signed_amount_paise?: number;
+          transaction_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ledger_postings_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "ledger_postings_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "financial_accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "ledger_postings_tx_fk";
+            columns: ["transaction_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_transactions";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      ledger_transactions: {
+        Row: {
+          amount_paise: number;
+          client_request_id: string | null;
+          created_at: string;
+          currency: string;
+          expense_category_id: string | null;
+          id: string;
+          income_source_id: string | null;
+          is_demo: boolean;
+          legacy_expense_id: string | null;
+          metadata: NonNullable<Json>;
+          note: string | null;
+          occurred_on: string;
+          related_tx_id: string | null;
+          request_fingerprint: string | null;
+          revision: number;
+          status: Database["public"]["Enums"]["ledger_tx_status"];
+          title: string;
+          tx_type: Database["public"]["Enums"]["ledger_tx_type"];
+          updated_at: string;
+          user_id: string;
+          void_reason: string | null;
+          voided_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise: number;
+          client_request_id?: string | null;
+          created_at?: string;
+          currency?: string;
+          expense_category_id?: string | null;
+          id?: string;
+          income_source_id?: string | null;
+          is_demo?: boolean;
+          legacy_expense_id?: string | null;
+          metadata?: NonNullable<Json>;
+          note?: string | null;
+          occurred_on?: string;
+          related_tx_id?: string | null;
+          request_fingerprint?: string | null;
+          revision?: number;
+          status?: Database["public"]["Enums"]["ledger_tx_status"];
+          title: string;
+          tx_type: Database["public"]["Enums"]["ledger_tx_type"];
+          updated_at?: string;
+          user_id: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Update: {
+          amount_paise?: number;
+          client_request_id?: string | null;
+          created_at?: string;
+          currency?: string;
+          expense_category_id?: string | null;
+          id?: string;
+          income_source_id?: string | null;
+          is_demo?: boolean;
+          legacy_expense_id?: string | null;
+          metadata?: NonNullable<Json>;
+          note?: string | null;
+          occurred_on?: string;
+          related_tx_id?: string | null;
+          request_fingerprint?: string | null;
+          revision?: number;
+          status?: Database["public"]["Enums"]["ledger_tx_status"];
+          title?: string;
+          tx_type?: Database["public"]["Enums"]["ledger_tx_type"];
+          updated_at?: string;
+          user_id?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ledger_transactions_expense_category_id_fkey";
+            columns: ["expense_category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_transactions_income_source_id_fkey";
+            columns: ["income_source_id"];
+            isOneToOne: false;
+            referencedRelation: "income_sources";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_transactions_legacy_expense_id_fkey";
+            columns: ["legacy_expense_id"];
+            isOneToOne: true;
+            referencedRelation: "expenses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_transactions_related_tx_id_fkey";
+            columns: ["related_tx_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_transactions";
             referencedColumns: ["id"];
           },
         ];
@@ -485,13 +785,51 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      account_balances: {
+        Row: {
+          account_class: Database["public"]["Enums"]["account_class"] | null;
+          account_type: Database["public"]["Enums"]["account_type"] | null;
+          created_at: string | null;
+          currency: string | null;
+          current_balance_paise: number | null;
+          description: string | null;
+          id: string | null;
+          institution_name: string | null;
+          is_default: boolean | null;
+          name: string | null;
+          opening_balance_date: string | null;
+          opening_balance_paise: number | null;
+          posting_count: number | null;
+          posting_total_paise: number | null;
+          sort_order: number | null;
+          status: Database["public"]["Enums"]["account_status"] | null;
+          updated_at: string | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      ledger_monthly_summary: {
+        Row: {
+          currency: string | null;
+          gross_expense_paise: number | null;
+          income_paise: number | null;
+          month: string | null;
+          net_expense_paise: number | null;
+          refund_paise: number | null;
+          surplus_paise: number | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
     };
     Functions: {
       award_points: {
         Args: { _on: string; _points: number; _reason: string; _user: string };
         Returns: undefined;
       };
+      clear_demo_expenses: { Args: Record<PropertyKey, never>; Returns: number };
       friends_leaderboard: {
         Args: { period: string };
         Returns: {
@@ -517,10 +855,40 @@ export type Database = {
       };
       mark_wishlist_bought: {
         Args: {
+          account_id?: string;
+          client_request_id?: string;
           expense_category?: string;
           item: string;
           log_expense?: boolean;
           spent?: string;
+        };
+        Returns: string;
+      };
+      reconcile_account_balance: {
+        Args: {
+          p_account_id: string;
+          p_actual_balance_paise: number;
+          p_client_request_id?: string;
+          p_note?: string;
+          p_occurred_on?: string;
+        };
+        Returns: string;
+      };
+      record_ledger_transaction: {
+        Args: {
+          p_account_id?: string;
+          p_amount_paise: number;
+          p_client_request_id?: string;
+          p_expense_category_id?: string;
+          p_group_id?: string;
+          p_income_source_id?: string;
+          p_metadata?: Json;
+          p_note?: string;
+          p_occurred_on: string;
+          p_related_tx_id?: string;
+          p_title: string;
+          p_to_account_id?: string;
+          p_tx_type: Database["public"]["Enums"]["ledger_tx_type"];
         };
         Returns: string;
       };
@@ -535,13 +903,45 @@ export type Database = {
           username: string;
         }[];
       };
+      seed_demo_expenses: { Args: { p_rows: Json }; Returns: number };
+      set_financial_account_status: {
+        Args: {
+          p_account_id: string;
+          p_status: Database["public"]["Enums"]["account_status"];
+        };
+        Returns: undefined;
+      };
       set_username: { Args: { u: string }; Returns: string };
       sync_gamification: { Args: Record<PropertyKey, never>; Returns: Json };
+      update_ledger_transaction: {
+        Args: {
+          p_account_id?: string;
+          p_amount_paise: number;
+          p_expense_category_id?: string;
+          p_income_source_id?: string;
+          p_note?: string;
+          p_occurred_on: string;
+          p_reason?: string;
+          p_title: string;
+          p_to_account_id?: string;
+          p_tx_id: string;
+        };
+        Returns: string;
+      };
       username_available: { Args: { u: string }; Returns: boolean };
+      void_ledger_transaction: {
+        Args: { p_reason?: string; p_tx_id: string };
+        Returns: string;
+      };
     };
     Enums: {
+      account_class: "asset" | "liability" | "investment";
+      account_status: "active" | "archived";
+      account_type: "cash" | "savings_bank" | "current_bank" | "digital_wallet" | "custom";
       category_kind: "essential" | "discretionary" | "health_risk";
       friend_status: "pending" | "accepted" | "declined" | "blocked";
+      ledger_tx_status: "posted" | "voided";
+      ledger_tx_type: "income" | "expense" | "transfer" | "refund" | "adjustment";
       privacy_mode: "public" | "friends" | "private";
       share_level: "full" | "summary";
     };
@@ -665,8 +1065,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      account_class: ["asset", "liability", "investment"],
+      account_status: ["active", "archived"],
+      account_type: ["cash", "savings_bank", "current_bank", "digital_wallet", "custom"],
       category_kind: ["essential", "discretionary", "health_risk"],
       friend_status: ["pending", "accepted", "declined", "blocked"],
+      ledger_tx_status: ["posted", "voided"],
+      ledger_tx_type: ["income", "expense", "transfer", "refund", "adjustment"],
       privacy_mode: ["public", "friends", "private"],
       share_level: ["full", "summary"],
     },

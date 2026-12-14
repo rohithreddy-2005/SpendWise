@@ -14,7 +14,7 @@ The Supabase MCP `apply_migration` tool assigns the **UTC wall-clock timestamp a
 3. Never run `supabase db push` blindly against `oxsnubephyhdpjrldzqz` without first reconciling the 6 version mismatches below via `supabase migration repair --status applied <version>` (if you ever adopt Supabase CLI later).
 4. Continue applying new migrations strictly via `spendwise-supabase_db / apply_migration` after inspecting `list_migrations`, and record each new local filename ↔ remote timestamp pair here.
 
-## Complete Reconciliation Table (21 Local ↔ 21 Remote)
+## Complete Reconciliation Table (25 Local ↔ 25 Remote)
 
 | #   | Local File (`supabase/migrations/`)                                 | Remote Version (`schema_migrations`) | Remote Name                                      | Status                    |
 | :-- | :------------------------------------------------------------------ | :----------------------------------- | :----------------------------------------------- | :------------------------ |
@@ -40,3 +40,6 @@ The Supabase MCP `apply_migration` tool assigns the **UTC wall-clock timestamp a
 | 20  | `20261211180300_phase1a_profile_select_contract.sql`                | `20261214144342`                     | `phase1a_profile_select_contract`                | Applied via MCP           |
 | 21  | `20261214200000_phase1a_seed_default_categories_and_privileges.sql` | `20261214144351`                     | `phase1a_seed_default_categories_and_privileges` | Applied via MCP           |
 | 22  | `20261214210000_phase1b_rls_initplan_optimization.sql`              | `20261214145415`                     | `phase1b_rls_initplan_optimization`              | Applied via MCP           |
+| 23  | `20261214220000_phase2a_ledger_schema.sql`                          | `20261214160126`                     | `phase2a_ledger_schema`                          | Applied via MCP           |
+| 24  | `20261214220100_phase2a_ledger_rpcs.sql`                            | `20261214160202`                     | `phase2a_ledger_rpcs`                            | Applied via MCP           |
+| 25  | `20261214220200_phase2a_ledger_composite_indexes.sql`               | `20261214160254`                     | `phase2a_ledger_composite_indexes`               | Applied via MCP           |

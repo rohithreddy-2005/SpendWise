@@ -1,0 +1,118 @@
+# SpendItWise — Product Requirements Document
+
+**Last Updated:** 2026-12-14  
+**Status:** Active Blueprint (Phase 2A & 2B in progress; Phase 2C+ postponed)
+
+---
+
+## 1. Brand Identity
+
+- **Official Product Name:** SpendItWise
+- **Tagline:** _Your financial life, simplified._
+- **Future Deployment URL:** `https://spenditwise.vercel.app`
+- **Identity:** Premium international fintech identity
+- **Initial Language:** English
+- **Initial Currency:** INR (`₹`, Indian `en-IN` grouping and formatting)
+- **Repository / Supabase Project:** Existing repo and Supabase project (`oxsnubephyhdpjrldzqz`) remain unchanged (not renamed).
+
+---
+
+## 2. Product Vision & Principles
+
+SpendItWise is a **completely free, privacy-first, comprehensive personal financial management PWA**.
+
+- Simple enough for someone recording everyday expenses in ~10 seconds.
+- Capable enough to support full personal financial management for experienced users.
+- **No paid feature locks.**
+- **No permanent feature restrictions based on occupation or lifestyle.**
+- **Private individual financial workspaces by default.**
+- **Optional social features only with explicit per-side sharing consent** (never exposing private account balances, income, or account metadata).
+- **Never request banking passwords, full card numbers, UPI PINs, or OTPs.**
+
+---
+
+## 3. Target Audience
+
+- Students
+- Working professionals
+- Freelancers
+- Self-employed individuals
+- Everyday users
+- Advanced financial users
+
+---
+
+## 4. Confirmed User Experience Direction
+
+- Personalized onboarding based on financial goals (Phase 2C+).
+- Optional lifestyle or occupation selection — strictly for tailored defaults, never locking features.
+- Simple experience by default with individually customizable advanced modules (Phase 2C+).
+- Quick transaction entry (~10 seconds for a standard expense) with optional advanced details tucked out of the way.
+- Authentication options: **Google OAuth**, **email/password**, and **guest mode** (with safe guest-to-Google upgrade via `linkIdentity`).
+- Offline transaction drafts with safe idempotent synchronization in a future PWA phase.
+
+---
+
+## 5. Complete Product Feature Scope
+
+### Phase 2A & 2B (Current Scope)
+
+- Unified financial ledger and exact monetary arithmetic (single authoritative source of truth).
+- Financial accounts (`cash`, `savings_bank`, `current_bank`, `digital_wallet`, `custom`) with opening balances, reconciliation adjustments, and safe archiving.
+- Income tracking (`Salary`, `Pocket money`, `Allowance`, `Freelance`, `Business / Self-employment`, `Gifts`, `Other income`, plus custom sources).
+- Expense tracking integrated cleanly with the unified ledger, existing categories, budgets, reports, wishlist, gamification, and groups.
+- Atomic account-to-account transfers (excluded from income/expense totals).
+- Refund and balance-adjustment support.
+- Unified transaction history (type/account/category/date filters, search, sorting, pagination, edit, void/reverse).
+- Quick transaction entry (`Expense`, `Income`, `Transfer`) with duplicate-submit protection and draft preservation.
+- Accurate dashboard summaries distinguishing **Available money** from **Monthly surplus (Income − Expenses)**.
+
+### Future Scope (Postponed — Phase 2C+)
+
+- Full brand & visual redesign (Emerald light + Obsidian dark themes).
+- Personalized onboarding & customizable module toggles.
+- Credit cards (purchases, statements, repayments).
+- Loans, debts, and EMIs (disbursal, principal, interest).
+- Savings goals (unified with Plan to Buy).
+- Manual investment portfolio management (purchases, sales, valuations — no live market data APIs).
+- Complete net worth (only shown once assets & liabilities are modeled completely).
+- CSV bank statement imports (no automatic bank sync).
+- Recurring transactions, reminders, and optional auto-recording.
+- Financial calendar & financial simulator.
+- AI chatbot & proactive personalized insights (via provider-neutral `src/lib/ai.server.ts`).
+- Full PWA installation & offline draft queue synchronization.
+- Vercel production deployment & public launch.
+
+---
+
+## 6. Approved Design Direction (Deferred to Phase 2C)
+
+Premium minimalist fintech UI/UX with accessible semantic colors, consistent typography, tabular financial numerals (`font-variant-numeric: tabular-nums`), subtle transitions, refined spacing, and responsive mobile-first layouts.
+
+### Emerald Light Theme
+
+| Token      | Hex       |
+| :--------- | :-------- |
+| Background | `#F4F6F2` |
+| Surface    | `#FFFFFF` |
+| Primary    | `#174C3B` |
+| Accent     | `#68B391` |
+| Text       | `#18251E` |
+
+### Obsidian Dark Theme
+
+| Token            | Hex       |
+| :--------------- | :-------- |
+| Background       | `#101010` |
+| Surface          | `#1D1D1D` |
+| Elevated surface | `#292929` |
+| Accent           | `#C6E8A0` |
+| Text             | `#F5F5F5` |
+
+---
+
+## 7. Non-Goals & Technical Constraints
+
+- Stay on existing stack: React + TypeScript + TanStack Start / Router / Query + Nitro + Tailwind CSS + shadcn/ui + Supabase PostgreSQL.
+- Free tier only on localhost pre-launch (`oxsnubephyhdpjrldzqz`).
+- No Docker, no extra Supabase projects, no paid services, no automatic bank sync, no live market data APIs, no live AI APIs until explicitly approved.
