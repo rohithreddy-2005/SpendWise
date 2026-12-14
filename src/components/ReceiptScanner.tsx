@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useSession } from "@/hooks/useSession";
 import { useAddExpense, useCategories, useProfile } from "@/lib/data";
+import { getPreferredAccountId, setPreferredAccountId, useAccounts } from "@/lib/ledger";
+import { newClientRequestId } from "@/lib/money";
 import { haptic } from "@/lib/motion";
 import { compressImage, useReceiptScan } from "@/lib/receipt";
 import { formatMoney, toISODate } from "@/lib/spendwise";
@@ -13,6 +15,8 @@ export function ReceiptScanner() {
   const { user, openAuthModal } = useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
+  const { data: accounts = [] } = useAccounts(user?.id);
+  const activeAccounts = accounts.filter((a) => a.status === "active" && a.id);
   const addExpense = useAddExpense(user?.id);
   const scan = useReceiptScan();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -78,12 +82,22 @@ export function ReceiptScanner() {
       toast.error("Pick a category");
       return;
     }
+    const pref = getPreferredAccountId(user.id);
+    const chosenAccount =
+      activeAccounts.find((a) => a.id === pref)?.id ?? activeAccounts[0]?.id ?? null;
+    if (!chosenAccount) {
+      toast.error("Create an account on Accounts first before saving a receipt.");
+      return;
+    }
     try {
+      setPreferredAccountId(user.id, chosenAccount);
       await addExpense.mutateAsync({
         amount: value,
         category_id: categoryId,
+        account_id: chosenAccount,
         note: merchant.trim() || null,
         spent_on: spentOn,
+        client_request_id: newClientRequestId(),
       });
       haptic([10, 30, 14]);
       setSaved(true);

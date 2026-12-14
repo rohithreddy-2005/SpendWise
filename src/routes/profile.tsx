@@ -148,14 +148,12 @@ function ProfilePage() {
       ];
 
       const rows = plan.map((p) => ({
-        user_id: user.id,
         category_id: pick(p.name).id,
         amount: p.amount,
         note: p.note,
         spent_on: toISODate(addDays(new Date(), -p.daysAgo)),
-        is_demo: true,
       }));
-      const { error } = await supabase.from("expenses").insert(rows);
+      const { error } = await supabase.rpc("seed_demo_expenses", { p_rows: rows });
       if (error) throw error;
 
       const budgetPlan: Record<string, number> = {
@@ -211,11 +209,7 @@ function ProfilePage() {
     if (!user) return;
     setClearing(true);
     try {
-      const { error: ee } = await supabase
-        .from("expenses")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("is_demo", true);
+      const { error: ee } = await supabase.rpc("clear_demo_expenses");
       if (ee) throw ee;
 
       const { error: be } = await supabase

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import {
@@ -9,7 +9,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCategories, useMarkWishlistBought, type WishlistItemWithCategory } from "@/lib/data";
-import { formatMoney, toISODate } from "@/lib/spendwise";
+import { getPreferredAccountId, useAccounts } from "@/lib/ledger";
+import { formatPaise, newClientRequestId, todayIST } from "@/lib/money";
+import { formatMoney } from "@/lib/spendwise";
 
 interface MarkBoughtDialogProps {
   item: WishlistItemWithCategory | null;
@@ -27,24 +29,41 @@ export function MarkBoughtDialog({
   currency = "INR",
 }: MarkBoughtDialogProps) {
   const { data: categories = [] } = useCategories();
+  const { data: accounts = [] } = useAccounts(userId);
+  const activeAccounts = useMemo(
+    () => accounts.filter((a) => a.status === "active" && a.id),
+    [accounts],
+  );
   const markBought = useMarkWishlistBought(userId);
 
   const [logExpense, setLogExpense] = useState(true);
   const [categoryId, setCategoryId] = useState("");
-  const [spentOn, setSpentOn] = useState(() => toISODate(new Date()));
+  const [accountId, setAccountId] = useState("");
+  const [spentOn, setSpentOn] = useState(() => todayIST());
+  const [reqId, setReqId] = useState(() => newClientRequestId());
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const initItemRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (item) {
-      setLogExpense(true);
-      setSpentOn(toISODate(new Date()));
-      if (item.category_id) {
-        setCategoryId(item.category_id);
-      } else if (categories.length > 0 && categories[0]) {
-        setCategoryId(categories[0].id);
-      }
+    if (!item || !open) {
+      initItemRef.current = null;
+      return;
     }
-  }, [item, open, categories]);
+    if (initItemRef.current === item.id) return;
+    initItemRef.current = item.id;
+    setLogExpense(true);
+    setSpentOn(todayIST());
+    setReqId(newClientRequestId());
+    if (item.category_id) {
+      setCategoryId(item.category_id);
+    } else if (categories.length > 0 && categories[0]) {
+      setCategoryId(categories[0].id);
+    }
+    const pref = getPreferredAccountId(userId);
+    const validPref = activeAccounts.find((a) => a.id === pref)?.id;
+    setAccountId(validPref ?? activeAccounts[0]?.id ?? "");
+  }, [item, open, categories, activeAccounts, userId]);
 
   if (!item) return null;
 
@@ -59,7 +78,7 @@ export function MarkBoughtDialog({
 
     setIsSubmitting(true);
     try {
-      const targetSpentDate = spentOn || toISODate(new Date());
+      const targetSpentDate = spentOn || todayIST();
       await markBought.mutateAsync({
         itemId: item.id,
         price: Number(item.price),
@@ -67,6 +86,8 @@ export function MarkBoughtDialog({
         logExpense,
         categoryId: logExpense ? categoryId : null,
         spentOn: targetSpentDate,
+        accountId: logExpense && accountId ? accountId : null,
+        clientRequestId: reqId,
       });
 
       if (logExpense) {
@@ -153,6 +174,31 @@ export function MarkBoughtDialog({
                     className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
+
+                {activeAccounts.length > 0 ? (
+                  <div>
+                    <label className="label-meta mb-1 block text-muted-foreground">
+                      Paid from account
+                    </label>
+                    <select
+                      value={accountId}
+                      onChange={(e) => setAccountId(e.target.value)}
+                      className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                    >
+                      <option value="">Unassigned (don&apos;t adjust account balance)</option>
+                      {activeAccounts.map((a) => (
+                        <option key={a.id} value={a.id!}>
+                          {a.name} ({formatPaise(Number(a.current_balance_paise ?? 0))})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground">
+                    No account created yet — this expense will log as unassigned without inventing a
+                    balance.
+                  </p>
+                )}
               </div>
             ) : null}
           </div>

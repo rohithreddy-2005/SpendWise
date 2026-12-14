@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/hooks/useSession";
 import { supabase } from "@/integrations/supabase/client";
+import { parseRupeesToPaise, todayIST } from "./money";
 import {
   addMonths,
   isUuid,
@@ -363,22 +364,68 @@ export function useAddExpense(userId: string | undefined) {
     mutationFn: async (input: {
       amount: number;
       category_id: string;
+      account_id?: string | null;
       note?: string | null;
       spent_on: string;
       group_id?: string | null;
+      client_request_id?: string;
     }) => {
       if (!isUuid(input.category_id)) {
         throw new Error("Categories are not ready in the database yet. Please try again shortly.");
       }
-      const { data, error } = await supabase
-        .from("expenses")
-        .insert({ ...input, user_id: userId! })
-        .select("*")
-        .single();
+      if (!input.account_id || !isUuid(input.account_id)) {
+        throw new Error("Please select an account before saving an expense.");
+      }
+      const amountPaise = parseRupeesToPaise(String(input.amount));
+      const { data: txId, error } = await supabase.rpc("record_ledger_transaction", {
+        p_tx_type: "expense",
+        p_amount_paise: amountPaise,
+        p_occurred_on: input.spent_on,
+        p_title: (input.note?.trim() || "Expense").slice(0, 120),
+        p_account_id: input.account_id,
+        p_expense_category_id: input.category_id,
+        ...(input.group_id ? { p_group_id: input.group_id } : {}),
+        ...(input.note?.trim() ? { p_note: input.note.trim() } : {}),
+        ...(input.client_request_id ? { p_client_request_id: input.client_request_id } : {}),
+      });
       if (error) throw error;
-      return data;
+      // Fetch linked legacy expense row for callers expecting Expense shape
+      const { data: tx } = await supabase
+        .from("ledger_transactions")
+        .select("legacy_expense_id")
+        .eq("id", txId)
+        .single();
+      if (!tx?.legacy_expense_id) {
+        return {
+          id: txId,
+          user_id: userId ?? "",
+          category_id: input.category_id,
+          group_id: input.group_id ?? null,
+          amount: amountPaise / 100,
+          note: input.note ?? null,
+          spent_on: input.spent_on,
+          is_demo: false,
+          created_at: new Date().toISOString(),
+        };
+      }
+      const { data: exp, error: expErr } = await supabase
+        .from("expenses")
+        .select("*")
+        .eq("id", tx.legacy_expense_id)
+        .single();
+      if (expErr) throw expErr;
+      return exp;
     },
-    onSuccess: () => invalidate(["expenses", "budgets", "points", "gamification"]),
+    onSuccess: () =>
+      invalidate([
+        "expenses",
+        "budgets",
+        "points",
+        "gamification",
+        "accounts",
+        "ledger",
+        "ledger-summary",
+      ]),
   });
 }
 
@@ -389,23 +436,65 @@ export function useUpdateExpense() {
       id: string;
       amount?: number;
       category_id?: string;
+      account_id?: string;
       note?: string | null;
       spent_on?: string;
     }) => {
       if (input.category_id !== undefined && !isUuid(input.category_id)) {
         throw new Error("Categories are not ready in the database yet. Please try again shortly.");
       }
-      const { id, ...patch } = input;
+      const { data: tx, error: txErr } = await supabase
+        .from("ledger_transactions")
+        .select(
+          "id,amount_paise,occurred_on,title,note,expense_category_id,ledger_postings(account_id)",
+        )
+        .eq("legacy_expense_id", input.id)
+        .eq("status", "posted")
+        .single();
+      if (txErr || !tx) throw txErr ?? new Error("Linked transaction not found");
+
+      const currentAcct =
+        input.account_id ||
+        (tx.ledger_postings as Array<{ account_id: string }> | null)?.[0]?.account_id;
+      if (!currentAcct) {
+        throw new Error("Please assign an account to this legacy expense from Transactions.");
+      }
+      const amountPaise =
+        input.amount !== undefined ? parseRupeesToPaise(String(input.amount)) : tx.amount_paise;
+      const categoryId = input.category_id ?? tx.expense_category_id;
+      if (!categoryId) throw new Error("Category is required");
+
+      const { error: updErr } = await supabase.rpc("update_ledger_transaction", {
+        p_tx_id: tx.id,
+        p_amount_paise: amountPaise,
+        p_occurred_on: input.spent_on ?? tx.occurred_on,
+        p_title: ((input.note !== undefined ? input.note : tx.title) || "Expense").slice(0, 120),
+        p_account_id: currentAcct,
+        p_expense_category_id: categoryId,
+        ...((input.note !== undefined ? input.note : tx.note)?.trim()
+          ? { p_note: (input.note !== undefined ? input.note : tx.note)!.trim() }
+          : {}),
+      });
+      if (updErr) throw updErr;
+
       const { data, error } = await supabase
         .from("expenses")
-        .update(patch)
-        .eq("id", id)
         .select("*, categories(id,name,icon,kind)")
+        .eq("id", input.id)
         .single();
       if (error) throw error;
       return data;
     },
-    onSuccess: () => invalidate(["expenses", "budgets", "points", "gamification"]),
+    onSuccess: () =>
+      invalidate([
+        "expenses",
+        "budgets",
+        "points",
+        "gamification",
+        "accounts",
+        "ledger",
+        "ledger-summary",
+      ]),
   });
 }
 
@@ -413,10 +502,30 @@ export function useDeleteExpense() {
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("expenses").delete().eq("id", id);
+      const { data: tx, error: txErr } = await supabase
+        .from("ledger_transactions")
+        .select("id")
+        .eq("legacy_expense_id", id)
+        .maybeSingle();
+      if (txErr) throw txErr;
+      if (!tx) throw new Error("Transaction not found or already voided.");
+      const { error } = await supabase.rpc("void_ledger_transaction", {
+        p_tx_id: tx.id,
+        p_reason: "Deleted by user",
+      });
       if (error) throw error;
     },
-    onSuccess: () => invalidate(["expenses", "budgets", "points", "gamification"]),
+    onSuccess: () =>
+      invalidate([
+        "expenses",
+        "budgets",
+        "points",
+        "gamification",
+        "accounts",
+        "ledger",
+        "ledger-summary",
+        "wishlist",
+      ]),
   });
 }
 
@@ -731,11 +840,11 @@ export function useMarkWishlistBought(userId: string | undefined) {
   return useMutation({
     mutationFn: async ({
       itemId,
-      price,
-      name,
       logExpense,
       categoryId,
       spentOn,
+      accountId,
+      clientRequestId,
     }: {
       itemId: string;
       price: number;
@@ -743,17 +852,20 @@ export function useMarkWishlistBought(userId: string | undefined) {
       logExpense: boolean;
       categoryId?: string | null;
       spentOn?: string;
+      accountId?: string | null;
+      clientRequestId?: string;
     }) => {
-      // 1. Call atomic mark_wishlist_bought RPC
       const rpcArgs: {
         item: string;
         log_expense: boolean;
         spent: string;
         expense_category?: string;
+        account_id?: string;
+        client_request_id?: string;
       } = {
         item: itemId,
         log_expense: logExpense,
-        spent: spentOn || toISODate(new Date()),
+        spent: spentOn || todayIST(),
       };
       if (logExpense && categoryId) {
         if (!isUuid(categoryId)) {
@@ -763,6 +875,12 @@ export function useMarkWishlistBought(userId: string | undefined) {
         }
         rpcArgs.expense_category = categoryId;
       }
+      if (logExpense && accountId && isUuid(accountId)) {
+        rpcArgs.account_id = accountId;
+      }
+      if (clientRequestId) {
+        rpcArgs.client_request_id = clientRequestId;
+      }
 
       const { data: expenseId, error: rpcError } = await supabase.rpc(
         "mark_wishlist_bought",
@@ -771,7 +889,6 @@ export function useMarkWishlistBought(userId: string | undefined) {
 
       if (rpcError) throw rpcError;
 
-      // Fetch the updated item
       const { data, error } = await supabase
         .from("wishlist_items")
         .select("*, categories(id,name,icon,kind)")
@@ -780,6 +897,16 @@ export function useMarkWishlistBought(userId: string | undefined) {
       if (error) throw error;
       return { data, expenseId };
     },
-    onSuccess: () => invalidate(["wishlist", "expenses", "budgets", "gamification", "points"]),
+    onSuccess: () =>
+      invalidate([
+        "wishlist",
+        "expenses",
+        "budgets",
+        "gamification",
+        "points",
+        "accounts",
+        "ledger",
+        "ledger-summary",
+      ]),
   });
 }

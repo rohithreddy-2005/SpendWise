@@ -19,6 +19,7 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { EditExpenseDialog } from "@/components/EditExpenseDialog";
 import { PanelSkeleton, QueryErrorBanner } from "@/components/QueryState";
 import { useSession } from "@/hooks/useSession";
+import { useRefundsRange } from "@/lib/ledger";
 import {
   useCategories,
   useDeleteExpense,
@@ -112,6 +113,7 @@ function Reports() {
     isError: expensesError,
     refetch: refetchExpenses,
   } = useExpensesRange(user?.id, range.start, range.end);
+  const { data: refunds = [] } = useRefundsRange(user?.id, range.start, range.end);
   const { data: allCategories = [] } = useCategories();
 
   const view = useMemo(() => {
@@ -126,7 +128,11 @@ function Reports() {
       return true;
     });
 
-    const total = rows.reduce((s, e) => s + Number(e.amount), 0);
+    const filteredRefundsPaise = refunds
+      .filter((r) => categoryFilter === "all" || r.expense_category_id === categoryFilter)
+      .reduce((s, r) => s + Number(r.amount_paise), 0);
+    const grossTotal = rows.reduce((s, e) => s + Number(e.amount), 0);
+    const total = Math.max(0, grossTotal - filteredRefundsPaise / 100);
 
     const byDay = new Map<string, number>();
     let cursor = new Date(`${range.start}T12:00:00`);
@@ -163,8 +169,16 @@ function Reports() {
     const categories = [...byCat.values()].sort((a, b) => b.value - a.value);
     const days = Math.max(1, trend.length);
 
-    return { rows, total, trend, categories, average: total / days };
-  }, [expenses, range, period, search, categoryFilter]);
+    return {
+      rows,
+      total,
+      grossTotal,
+      refunds: filteredRefundsPaise / 100,
+      trend,
+      categories,
+      average: total / days,
+    };
+  }, [expenses, refunds, range, period, search, categoryFilter]);
 
   function exportCsv() {
     if (view.rows.length === 0) {
@@ -329,7 +343,11 @@ function Reports() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Stat label="Total spent" value={formatMoney(view.total, currency)} />
+        <Stat
+          label="Total spent (net)"
+          value={formatMoney(view.total, currency)}
+          {...(view.refunds > 0 ? { hint: `${formatMoney(view.refunds, currency)} refunded` } : {})}
+        />
         <Stat label="Daily average" value={formatMoney(view.average, currency)} />
         <Stat
           label="Top category"

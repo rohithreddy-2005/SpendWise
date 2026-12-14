@@ -106,11 +106,24 @@ test.describe("SpendWise Smoke Suite", () => {
     const mainText = await page.locator("main").innerText();
     expect(mainText).toContain("₹");
 
-    // 4. Add expense by keypad (Food: 180)
+    // 4. Create first account inline and add expense by keypad (Food: 180)
     await page.goto("/add");
     await page.waitForSelector("main", { timeout: 15000 });
 
-    const foodBtn = page.locator("button:has-text('Food')").first();
+    const addCashPrompt = page.getByRole("button", { name: /\+ Add Cash/i });
+    const hasCashPrompt = await addCashPrompt
+      .waitFor({ state: "visible", timeout: 10000 })
+      .then(() => true)
+      .catch(() => false);
+    if (hasCashPrompt) {
+      await addCashPrompt.click();
+      const acctDialog = page.locator("[role='dialog']");
+      await expect(acctDialog).toBeVisible();
+      await acctDialog.getByRole("button", { name: /Create account/i }).click();
+      await expect(acctDialog).not.toBeVisible({ timeout: 10000 });
+    }
+
+    const foodBtn = page.getByRole("button", { name: "Food", exact: true }).first();
     await expect(foodBtn).toBeVisible();
     await foodBtn.click();
 
@@ -136,7 +149,9 @@ test.describe("SpendWise Smoke Suite", () => {
       await expenseItem.click();
       const dialog = page.locator("[role='dialog']");
       if (await dialog.isVisible({ timeout: 5000 })) {
-        const noteInput = dialog.locator("input[placeholder='What was this for?']");
+        const noteInput = dialog
+          .locator("input#tx-note, input[placeholder='What was this for?']")
+          .first();
         await noteInput.fill("Thali lunch");
         await dialog.locator("button:has-text('Save changes')").click();
         await expect(dialog).not.toBeVisible();
@@ -236,6 +251,8 @@ test.describe("SpendWise Smoke Suite", () => {
     const routes = [
       "/",
       "/add",
+      "/accounts",
+      "/transactions",
       "/budgets",
       "/wishlist",
       "/reports",

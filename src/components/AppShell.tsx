@@ -1,7 +1,9 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  ArrowLeftRight,
   BarChart3,
   House,
+  Landmark,
   Lightbulb,
   Loader2,
   Menu,
@@ -31,6 +33,8 @@ const FRIENDS: NavItem = { to: "/friends", label: "Friends", icon: Users };
 const PROFILE: NavItem = { to: "/profile", label: "Profile", icon: UserRound };
 
 const DESKTOP_EXTRA: NavItem[] = [
+  { to: "/accounts", label: "Accounts", icon: Landmark },
+  { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { to: "/budgets", label: "Budgets", icon: Target },
   { to: "/wishlist", label: "Plan to buy", icon: Sparkles },
   { to: "/insights", label: "Insights", icon: Lightbulb },
@@ -61,7 +65,12 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
   const isMoreActive =
-    isActive("/budgets") || isActive("/wishlist") || isActive("/insights") || isActive("/profile");
+    isActive("/accounts") ||
+    isActive("/transactions") ||
+    isActive("/budgets") ||
+    isActive("/wishlist") ||
+    isActive("/insights") ||
+    isActive("/profile");
 
   return (
     <div className="min-h-screen bg-background">
@@ -95,7 +104,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
           className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary/90 active:translate-y-px"
         >
           <Plus className="size-4" strokeWidth={2.25} />
-          Add expense
+          Add transaction
         </Link>
 
         {!session ? (
@@ -201,6 +210,18 @@ function TopNavMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end" className="w-52 mt-1 shadow-card">
+        <DropdownMenuItem asChild>
+          <Link to="/accounts" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+            <Landmark className="size-4 text-muted-foreground" />
+            <span>Accounts</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/transactions" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+            <ArrowLeftRight className="size-4 text-muted-foreground" />
+            <span>Transactions</span>
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/budgets" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
             <Target className="size-4 text-muted-foreground" />

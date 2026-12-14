@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountsRouteImport } from './routes/accounts'
 import { Route as AddRouteImport } from './routes/add'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BudgetsRouteImport } from './routes/budgets'
@@ -17,11 +18,17 @@ import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as TransactionsRouteImport } from './routes/transactions'
 import { Route as WishlistRouteImport } from './routes/wishlist'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountsRoute = AccountsRouteImport.update({
+  id: '/accounts',
+  path: '/accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AddRoute = AddRouteImport.update({
@@ -59,6 +66,11 @@ const ReportsRoute = ReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TransactionsRoute = TransactionsRouteImport.update({
+  id: '/transactions',
+  path: '/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WishlistRoute = WishlistRouteImport.update({
   id: '/wishlist',
   path: '/wishlist',
@@ -67,6 +79,7 @@ const WishlistRoute = WishlistRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/accounts': typeof AccountsRoute
   '/add': typeof AddRoute
   '/auth': typeof AuthRoute
   '/budgets': typeof BudgetsRoute
@@ -74,10 +87,12 @@ export interface FileRoutesByFullPath {
   '/insights': typeof InsightsRoute
   '/profile': typeof ProfileRoute
   '/reports': typeof ReportsRoute
+  '/transactions': typeof TransactionsRoute
   '/wishlist': typeof WishlistRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/accounts': typeof AccountsRoute
   '/add': typeof AddRoute
   '/auth': typeof AuthRoute
   '/budgets': typeof BudgetsRoute
@@ -85,11 +100,13 @@ export interface FileRoutesByTo {
   '/insights': typeof InsightsRoute
   '/profile': typeof ProfileRoute
   '/reports': typeof ReportsRoute
+  '/transactions': typeof TransactionsRoute
   '/wishlist': typeof WishlistRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/accounts': typeof AccountsRoute
   '/add': typeof AddRoute
   '/auth': typeof AuthRoute
   '/budgets': typeof BudgetsRoute
@@ -97,12 +114,14 @@ export interface FileRoutesById {
   '/insights': typeof InsightsRoute
   '/profile': typeof ProfileRoute
   '/reports': typeof ReportsRoute
+  '/transactions': typeof TransactionsRoute
   '/wishlist': typeof WishlistRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/accounts'
     | '/add'
     | '/auth'
     | '/budgets'
@@ -110,10 +129,12 @@ export interface FileRouteTypes {
     | '/insights'
     | '/profile'
     | '/reports'
+    | '/transactions'
     | '/wishlist'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/accounts'
     | '/add'
     | '/auth'
     | '/budgets'
@@ -121,10 +142,12 @@ export interface FileRouteTypes {
     | '/insights'
     | '/profile'
     | '/reports'
+    | '/transactions'
     | '/wishlist'
   id:
     | '__root__'
     | '/'
+    | '/accounts'
     | '/add'
     | '/auth'
     | '/budgets'
@@ -132,11 +155,13 @@ export interface FileRouteTypes {
     | '/insights'
     | '/profile'
     | '/reports'
+    | '/transactions'
     | '/wishlist'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountsRoute: typeof AccountsRoute
   AddRoute: typeof AddRoute
   AuthRoute: typeof AuthRoute
   BudgetsRoute: typeof BudgetsRoute
@@ -144,6 +169,7 @@ export interface RootRouteChildren {
   InsightsRoute: typeof InsightsRoute
   ProfileRoute: typeof ProfileRoute
   ReportsRoute: typeof ReportsRoute
+  TransactionsRoute: typeof TransactionsRoute
   WishlistRoute: typeof WishlistRoute
 }
 
@@ -154,6 +180,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accounts': {
+      id: '/accounts'
+      path: '/accounts'
+      fullPath: '/accounts'
+      preLoaderRoute: typeof AccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/add': {
@@ -205,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/transactions': {
+      id: '/transactions'
+      path: '/transactions'
+      fullPath: '/transactions'
+      preLoaderRoute: typeof TransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wishlist': {
       id: '/wishlist'
       path: '/wishlist'
@@ -217,6 +257,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountsRoute: AccountsRoute,
   AddRoute: AddRoute,
   AuthRoute: AuthRoute,
   BudgetsRoute: BudgetsRoute,
@@ -224,6 +265,7 @@ const rootRouteChildren: RootRouteChildren = {
   InsightsRoute: InsightsRoute,
   ProfileRoute: ProfileRoute,
   ReportsRoute: ReportsRoute,
+  TransactionsRoute: TransactionsRoute,
   WishlistRoute: WishlistRoute,
 }
 export const routeTree = rootRouteImport

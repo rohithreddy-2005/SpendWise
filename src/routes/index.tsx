@@ -1,8 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
+  ArrowDownLeft,
+  ArrowLeftRight,
   ArrowRight,
+  ArrowUpRight,
   Flame,
+  Landmark,
   PiggyBank,
   Plus,
   Sparkles,
@@ -18,6 +22,7 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { EditExpenseDialog } from "@/components/EditExpenseDialog";
 import { PanelSkeleton, QueryErrorBanner } from "@/components/QueryState";
 import { ReceiptScanner } from "@/components/ReceiptScanner";
+import { TransactionDialog } from "@/components/TransactionDialog";
 import { WishlistDashboardCard } from "@/components/WishlistDashboardCard";
 import { useSession } from "@/hooks/useSession";
 import {
@@ -28,6 +33,15 @@ import {
   useRecentExpenses,
   type ExpenseWithCategory,
 } from "@/lib/data";
+import {
+  TX_TYPE_LABEL,
+  useAccounts,
+  useLedgerSummary,
+  useLedgerTransactions,
+  useRefundsRange,
+  type LedgerTransactionDetail,
+} from "@/lib/ledger";
+import { formatPaise, monthStartISO, sumPaise } from "@/lib/money";
 import {
   addMonths,
   budgetTone,
@@ -91,6 +105,37 @@ function Dashboard() {
     refetch: refetchBudgets,
   } = useBudgets(user?.id);
   const { data: game } = useGamification(user?.id);
+  const {
+    data: accounts = [],
+    isError: accountsError,
+    refetch: refetchAccounts,
+  } = useAccounts(user?.id);
+  const { data: ledgerSummary } = useLedgerSummary(user?.id, monthStartISO());
+  const { data: recentTx = [] } = useLedgerTransactions(user?.id, { limit: 6, status: "active" });
+  const { data: monthRefunds = [] } = useRefundsRange(user?.id, monthStartISO());
+
+  const [selectedTx, setSelectedTx] = useState<LedgerTransactionDetail | null>(null);
+
+  const activeAssets = useMemo(
+    () => accounts.filter((a) => a.status === "active" && a.account_class === "asset"),
+    [accounts],
+  );
+  const availablePaise = useMemo(
+    () => sumPaise(activeAssets.map((a) => Number(a.current_balance_paise ?? 0))),
+    [activeAssets],
+  );
+  const archivedAssetPaise = useMemo(
+    () =>
+      sumPaise(
+        accounts
+          .filter((a) => a.status === "archived" && a.account_class === "asset")
+          .map((a) => Number(a.current_balance_paise ?? 0)),
+      ),
+    [accounts],
+  );
+  const monthIncomePaise = Number(ledgerSummary?.income_paise ?? 0);
+  const monthNetExpensePaise = Number(ledgerSummary?.net_expense_paise ?? 0);
+  const monthSurplusPaise = Number(ledgerSummary?.surplus_paise ?? 0);
 
   const [bannerDismissed, setBannerDismissed] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -125,6 +170,16 @@ function Dashboard() {
     for (const e of inMonth) {
       byCategory.set(e.category_id, (byCategory.get(e.category_id) ?? 0) + Number(e.amount));
     }
+    const refundedPaise = monthRefunds.reduce((s, r) => s + Number(r.amount_paise), 0);
+    for (const r of monthRefunds) {
+      if (r.expense_category_id) {
+        byCategory.set(
+          r.expense_category_id,
+          Math.max(0, (byCategory.get(r.expense_category_id) ?? 0) - Number(r.amount_paise) / 100),
+        );
+      }
+    }
+    const netTotal = Math.max(0, total - refundedPaise / 100);
 
     const limitTotal = budgets.reduce((s, b) => s + Number(b.limit_amount), 0);
     const streak = loggingStreak(expenses.map((e) => e.spent_on));
@@ -148,11 +203,11 @@ function Dashboard() {
     const today = new Date();
     const dayOfMonth = today.getDate();
     const days = daysInMonth(today);
-    const dailyAverage = total / dayOfMonth;
+    const dailyAverage = netTotal / dayOfMonth;
     const projected = dailyAverage * days;
-    const saved = Math.max(0, limitTotal - total);
+    const saved = Math.max(0, limitTotal - netTotal);
     const pace = limitTotal > 0 ? (limitTotal / days) * dayOfMonth : 0;
-    const onPace = limitTotal > 0 ? total <= pace : null;
+    const onPace = limitTotal > 0 ? netTotal <= pace : null;
     const overCount = rows.filter((r) => r.limit > 0 && r.spent >= r.limit).length;
     const warnCount = rows.filter(
       (r) => r.limit > 0 && r.spent < r.limit && pct(r.spent, r.limit) >= 80,
@@ -160,13 +215,13 @@ function Dashboard() {
 
     return {
       inMonth,
-      total,
+      total: netTotal,
       prevTotal,
       limitTotal,
       streak,
       totalPoints,
       rows,
-      change,
+      change: prevTotal > 0 ? ((netTotal - prevTotal) / prevTotal) * 100 : null,
       dailyAverage,
       projected,
       saved,
@@ -175,7 +230,7 @@ function Dashboard() {
       warnCount,
       daysLeft: days - dayOfMonth,
     };
-  }, [expenses, budgets, categories, thisMonth, nextMonth, lastMonth]);
+  }, [expenses, budgets, categories, monthRefunds, thisMonth, nextMonth, lastMonth]);
 
   const totalPoints = game?.points ?? stats.totalPoints;
   const streak = game?.streak ?? stats.streak;
@@ -190,12 +245,13 @@ function Dashboard() {
 
   return (
     <div className="space-y-7 pb-24 lg:pb-8">
-      {expensesError || budgetsError ? (
+      {expensesError || budgetsError || accountsError ? (
         <QueryErrorBanner
           message="Couldn't refresh your latest spending data. Check your connection and retry."
           onRetry={() => {
             if (expensesError) void refetchExpenses();
             if (budgetsError) void refetchBudgets();
+            if (accountsError) void refetchAccounts();
           }}
         />
       ) : null}
@@ -436,11 +492,132 @@ function Dashboard() {
         )}
       </section>
 
+      {/* Unified Ledger Financial Snapshot */}
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Link to="/accounts" className="panel press px-4 py-4">
+          <p className="label-meta flex items-center gap-1.5 text-muted-foreground">
+            <Landmark className="size-3.5 text-primary" />
+            Available money
+          </p>
+          <p className="figure-md mt-2 text-2xl tabular-nums">{formatPaise(availablePaise)}</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            {activeAssets.length} active account{activeAssets.length === 1 ? "" : "s"}
+            {archivedAssetPaise !== 0 ? " · +archived" : ""}
+          </p>
+        </Link>
+
+        <div className="panel px-4 py-4">
+          <p className="label-meta flex items-center gap-1.5 text-muted-foreground">
+            <ArrowDownLeft className="size-3.5 text-good" />
+            Monthly income
+          </p>
+          <p className="figure-md mt-2 text-2xl text-good tabular-nums">
+            {formatPaise(monthIncomePaise)}
+          </p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Excl. opening &amp; transfers</p>
+        </div>
+
+        <div className="panel px-4 py-4">
+          <p className="label-meta flex items-center gap-1.5 text-muted-foreground">
+            <ArrowUpRight className="size-3.5 text-muted-foreground" />
+            Monthly expenses
+          </p>
+          <p className="figure-md mt-2 text-2xl tabular-nums">
+            {formatPaise(monthNetExpensePaise)}
+          </p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Net after refunds</p>
+        </div>
+
+        <div className="panel px-4 py-4">
+          <p className="label-meta flex items-center gap-1.5 text-muted-foreground">
+            <ArrowLeftRight className="size-3.5 text-primary" />
+            Monthly surplus
+          </p>
+          <p
+            className={cn(
+              "figure-md mt-2 text-2xl tabular-nums",
+              monthSurplusPaise < 0 ? "text-bad" : monthSurplusPaise > 0 ? "text-good" : "",
+            )}
+          >
+            {formatPaise(monthSurplusPaise)}
+          </p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Income − Expenses</p>
+        </div>
+      </section>
+
+      {activeAssets.length > 0 ? (
+        <section>
+          <SectionHead title="Accounts" href="/accounts" action="Manage" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {activeAssets.slice(0, 6).map((a) => (
+              <Link
+                key={a.id}
+                to="/transactions"
+                search={{ account: a.id! }}
+                className="panel press flex items-center justify-between gap-3 px-4 py-3"
+              >
+                <span className="truncate text-sm font-medium">{a.name}</span>
+                <span className="font-mono text-sm font-semibold tabular-nums">
+                  {formatPaise(Number(a.current_balance_paise ?? 0))}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {/* Recent */}
       <section>
-        <SectionHead title="Recently logged" href="/reports" action="All reports" />
+        <SectionHead title="Recent activity" href="/transactions" action="All transactions" />
         {expensesLoading || budgetsLoading ? (
           <PanelSkeleton rows={3} />
+        ) : recentTx.length > 0 ? (
+          <ul className="panel divide-y divide-border/60 overflow-hidden">
+            {recentTx.map((tx) => {
+              const isCredit = tx.tx_type === "income" || tx.tx_type === "refund";
+              const isTransfer = tx.tx_type === "transfer";
+              const acctName = isTransfer
+                ? "Transfer"
+                : (tx.ledger_postings[0]?.financial_accounts?.name ?? "Unassigned");
+              return (
+                <li
+                  key={tx.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedTx(tx)}
+                  onKeyDown={(ev) => {
+                    if (ev.key === "Enter" || ev.key === " ") {
+                      ev.preventDefault();
+                      setSelectedTx(tx);
+                    }
+                  }}
+                  className="flex cursor-pointer items-center gap-3.5 px-4 py-3 transition-colors hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
+                >
+                  <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
+                    <CategoryIcon
+                      name={tx.categories?.icon ?? tx.income_sources?.icon ?? "CircleDashed"}
+                      className="size-4"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{tx.title}</p>
+                    <p className="truncate font-mono text-[11px] text-faint">
+                      {tx.occurred_on} · {TX_TYPE_LABEL[tx.tx_type]} · {acctName}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "font-mono text-sm tabular-nums",
+                      !isTransfer && isCredit && "text-good",
+                    )}
+                  >
+                    {isTransfer ? "" : isCredit ? "+" : "-"}
+                    {formatPaise(Number(tx.amount_paise))}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         ) : recent.length === 0 ? (
           <EmptyCard
             title="Nothing logged this month"
@@ -496,6 +673,13 @@ function Dashboard() {
         open={!!editingExpense}
         onOpenChange={(open) => !open && setEditingExpense(null)}
         currency={currency}
+      />
+
+      <TransactionDialog
+        transaction={selectedTx}
+        open={Boolean(selectedTx)}
+        onOpenChange={(o) => !o && setSelectedTx(null)}
+        userId={user?.id}
       />
 
       {/* One-tap quick add — thumb reach */}

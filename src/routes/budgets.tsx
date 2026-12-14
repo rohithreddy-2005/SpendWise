@@ -8,6 +8,7 @@ import { ICON_NAMES } from "@/components/categoryIcons";
 import { AiBudgetPanel } from "@/components/AiBudgetPanel";
 import { PanelSkeleton, QueryErrorBanner } from "@/components/QueryState";
 import { useSession } from "@/hooks/useSession";
+import { useRefundsRange } from "@/lib/ledger";
 import {
   useAddCategory,
   useBudgets,
@@ -70,6 +71,7 @@ function Budgets() {
     isError: expensesError,
     refetch: refetchExpenses,
   } = useExpensesSince(user?.id, month);
+  const { data: refunds = [] } = useRefundsRange(user?.id, month);
   const upsert = useUpsertBudget(user?.id);
   const addCategory = useAddCategory(user?.id);
 
@@ -84,8 +86,16 @@ function Budgets() {
   const spentByCategory = useMemo(() => {
     const m = new Map<string, number>();
     for (const e of expenses) m.set(e.category_id, (m.get(e.category_id) ?? 0) + Number(e.amount));
+    for (const r of refunds) {
+      if (r.expense_category_id) {
+        m.set(
+          r.expense_category_id,
+          Math.max(0, (m.get(r.expense_category_id) ?? 0) - Number(r.amount_paise) / 100),
+        );
+      }
+    }
     return m;
-  }, [expenses]);
+  }, [expenses, refunds]);
 
   async function saveLimit(categoryId: string) {
     if (!user) {

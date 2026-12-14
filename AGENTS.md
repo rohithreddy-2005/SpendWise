@@ -8,7 +8,8 @@ Guidelines and best practices for automated agents working on the SpendWise code
 - **Secrets & Security**: Never log, echo, print, or commit sensitive credentials (API keys, service role keys, PATs, OAuth tokens) found in `.env` or configuration files. Never place server secrets or service-role keys in `VITE_`-prefixed variables.
 - **TLS & Transport Safety**: Never disable SSL/TLS certificate verification (`sslVerify = false`, insecure TLS bypass flags, or similar).
 - **Provider-Neutral Architecture**: All AI functionalities route through `src/lib/ai.server.ts`. When adding or modifying AI features, keep abstractions modular and provider-neutral.
-- **Database & RLS**: SpendWise uses Supabase PostgreSQL with strict Row Level Security (RLS). Never weaken or disable RLS to fix errors, and never bypass RLS in client-facing server functions or client queries. Only use service role operations in trusted server/admin contexts.
+- **Database & RLS**: SpendItWise uses Supabase PostgreSQL with strict Row Level Security (RLS). Never weaken or disable RLS to fix errors, and never bypass RLS in client-facing server functions or client queries. Only use service role operations in trusted server/admin contexts.
+- **Unified Financial Ledger & Brand**: Official product brand is **SpendItWise** (repository and Supabase project remain named `SpendWise`). Authoritative financial state lives in `financial_accounts`, `income_sources`, `ledger_transactions`, `ledger_postings`, and `ledger_audit_log` (exact integer paise, `INR`, default business/reporting timezone `Asia/Kolkata` / IST). `public.expenses` is an RPC-only compatibility bridge (direct `INSERT`/`UPDATE`/`DELETE` revoked from `authenticated`). Never fabricate opening balances, auto-create accounts silently, or delete authoritative ledger rows instead of voiding them.
 
 ## Supabase, Vercel & Project Isolation Rules
 
