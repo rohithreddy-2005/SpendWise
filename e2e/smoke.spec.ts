@@ -160,7 +160,11 @@ test.describe("SpendWise Smoke Suite", () => {
     const budgetInput = page.locator("input[id^='budget-limit-']").first();
     if (await budgetInput.isVisible()) {
       await budgetInput.fill("12000");
-      await page.locator("button:has-text('Save')").first().click();
+      await page
+        .getByRole("button", { name: /Save .* budget limit/i })
+        .first()
+        .click();
+      await page.waitForTimeout(500);
     }
 
     // 9. Reports: search, category filter, charts
@@ -180,7 +184,7 @@ test.describe("SpendWise Smoke Suite", () => {
     await page.goto("/friends");
     await page.waitForSelector("main", { timeout: 15000 });
     await expect(page.locator("main")).toContainText("Friends & Leaderboard are locked for guests");
-    await expect(page.locator("a:has-text('Create an account')")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Save account with Google/i })).toBeVisible();
 
     // 11. Demo data: verify buttons are hidden when VITE_ENABLE_DEMO is not "true"
     await page.goto("/profile");
@@ -409,19 +413,10 @@ test.describe("SpendWise Smoke Suite", () => {
       await expect(page.locator("div.panel:has-text('Leather Jacket')")).toBeVisible();
     }
 
-    // 9. Guest upgrade keeps items
+    // 9. /auth redirects an existing guest safely back to / without losing wishlist items
+    // (Live Google linkIdentity OAuth upgrade cannot be completed headless without OAuth credentials.)
     await page.goto("/auth");
-    await page.waitForSelector("form", { timeout: 15000 });
-
-    const emailField = page.locator("input[type='email']");
-    const passField = page.locator("input[type='password']");
-    if (await emailField.isVisible()) {
-      await emailField.fill(`test-user-${Date.now()}@example.com`);
-      await passField.fill("SpendWiseTest123!");
-      const submitBtn = page.locator("button[type='submit']");
-      await submitBtn.click();
-      await page.waitForTimeout(1000);
-    }
+    await page.waitForURL("/", { timeout: 15000 });
 
     // Navigate back to Wishlist and verify items persisted
     await page.goto("/wishlist");

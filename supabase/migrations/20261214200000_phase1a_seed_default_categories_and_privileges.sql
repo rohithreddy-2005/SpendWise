@@ -2,11 +2,12 @@
 -- Migration: Seed Default Categories, Tighten Table Grants & Add FK Indexes
 -- File: supabase/migrations/20261214200000_phase1a_seed_default_categories_and_privileges.sql
 -- Scope (Backward-compatible / additive — safe to run after 20261211180000–180300):
---   1. Idempotently ensure the 10 system default categories exist (live DB
---      currently has 0 rows in public.categories, breaking FK-backed writes).
+--   1. Idempotently ensure the 10 system default categories exist (prevents
+--      missing-row FK failures on fresh or empty DBs).
 --   2. Revoke excess TRUNCATE, TRIGGER, and REFERENCES privileges from
---      authenticated across all public tables, and remove unused direct write
---      grants on server-managed points_log and user_badges tables.
+--      authenticated across all public tables, remove unused direct write
+--      grants on server-managed points_log and user_badges tables, and revoke
+--      direct RPC EXECUTE on event-trigger helper rls_auto_enable() from PUBLIC/anon/authenticated.
 --   3. Add covering indexes for the 11 unindexed foreign keys reported by
 --      Supabase performance advisors.
 -- ====================================================================
@@ -47,6 +48,17 @@ REVOKE INSERT, UPDATE, DELETE ON TABLE
   public.points_log,
   public.user_badges
 FROM authenticated;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'rls_auto_enable'
+  ) THEN
+    REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
+  END IF;
+END $$;
 
 -- 3. Add covering indexes for unindexed foreign keys
 CREATE INDEX IF NOT EXISTS blocks_blocked_id_idx

@@ -4,7 +4,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18";
+    PostgrestVersion: "17.1";
   };
   public: {
     Tables: {
@@ -15,6 +15,7 @@ export type Database = {
           created_at: string;
           id: string;
         };
+        ComputedFields: never;
         Insert: {
           blocked_id: string;
           blocker_id: string;
@@ -40,6 +41,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           category_id: string;
           created_at?: string;
@@ -80,6 +82,7 @@ export type Database = {
           sort_order: number;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           icon?: string;
@@ -112,6 +115,7 @@ export type Database = {
           spent_on: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           amount: number;
           category_id: string;
@@ -162,6 +166,7 @@ export type Database = {
           status: Database["public"]["Enums"]["friend_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           addressee_id: string;
           addressee_share?: Database["public"]["Enums"]["share_level"];
@@ -190,6 +195,7 @@ export type Database = {
           share: number;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           group_id: string;
           share?: number;
@@ -220,6 +226,7 @@ export type Database = {
           owner_id: string;
           split_mode: string;
         };
+        ComputedFields: never;
         Insert: {
           category_id?: string | null;
           created_at?: string;
@@ -257,6 +264,7 @@ export type Database = {
           reason: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           earned_on?: string;
@@ -291,6 +299,7 @@ export type Database = {
           username_changes: number;
           username_period_start: string;
         };
+        ComputedFields: never;
         Insert: {
           anonymous_leaderboard?: boolean;
           avatar_url?: string | null;
@@ -332,6 +341,7 @@ export type Database = {
           message: string | null;
           to_user: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           from_user: string;
@@ -357,16 +367,17 @@ export type Database = {
           period_end: string;
           period_start: string;
           period_type: string;
-          summary: Json;
+          summary: NonNullable<Json>;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
           period_end: string;
           period_start: string;
           period_type: string;
-          summary?: Json;
+          summary?: NonNullable<Json>;
           user_id: string;
         };
         Update: {
@@ -375,7 +386,7 @@ export type Database = {
           period_end?: string;
           period_start?: string;
           period_type?: string;
-          summary?: Json;
+          summary?: NonNullable<Json>;
           user_id?: string;
         };
         Relationships: [];
@@ -388,6 +399,7 @@ export type Database = {
           id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           code: string;
           created_at?: string;
@@ -421,6 +433,7 @@ export type Database = {
           url: string | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           bought_expense_id?: string | null;
           category_id?: string | null;
@@ -489,6 +502,15 @@ export type Database = {
           user_id: string;
         }[];
       };
+      get_my_private_profile: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          monthly_income: number;
+          username_changes: number;
+          username_period_start: string;
+        }[];
+      };
       grant_badge: {
         Args: { _code: string; _user: string };
         Returns: undefined;
@@ -514,7 +536,7 @@ export type Database = {
         }[];
       };
       set_username: { Args: { u: string }; Returns: string };
-      sync_gamification: { Args: never; Returns: Json };
+      sync_gamification: { Args: Record<PropertyKey, never>; Returns: Json };
       username_available: { Args: { u: string }; Returns: boolean };
     };
     Enums: {
