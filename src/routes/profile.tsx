@@ -91,7 +91,7 @@ function ProfilePage() {
   const [showAccountExistsModal, setShowAccountExistsModal] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
 
-  const hasDemo = useMemo(() => expenses.some((e: any) => Boolean(e.is_demo)), [expenses]);
+  const hasDemo = useMemo(() => expenses.some((e) => Boolean(e.is_demo)), [expenses]);
 
   const usernameState = useUsernameCheck(handle, profile?.username);
 
@@ -265,7 +265,10 @@ function ProfilePage() {
       const res = await upgradeWithGoogle();
       if (res.error) {
         const msg = res.error.message.toLowerCase();
-        const code = (res.error as any).code?.toLowerCase() ?? "";
+        const code =
+          "code" in res.error && typeof res.error.code === "string"
+            ? res.error.code.toLowerCase()
+            : "";
         if (
           code.includes("identity_already_exists") ||
           code.includes("user_already_exists") ||

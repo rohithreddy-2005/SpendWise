@@ -3,8 +3,10 @@ import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
-import { CategoryIcon, ICON_NAMES } from "@/components/CategoryIcon";
+import { CategoryIcon } from "@/components/CategoryIcon";
+import { ICON_NAMES } from "@/components/categoryIcons";
 import { AiBudgetPanel } from "@/components/AiBudgetPanel";
+import { PanelSkeleton, QueryErrorBanner } from "@/components/QueryState";
 import { useSession } from "@/hooks/useSession";
 import {
   useAddCategory,
@@ -51,15 +53,29 @@ export const Route = createFileRoute("/budgets")({
 function Budgets() {
   const { user, openAuthModal } = useSession();
   const { data: profile } = useProfile(user?.id);
-  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
+  const {
+    data: categories = [],
+    isLoading: categoriesLoading,
+    isError: categoriesError,
+    refetch: refetchCategories,
+  } = useCategories();
   const month = monthKey();
-  const { data: budgets = [] } = useBudgets(user?.id, month);
-  const { data: expenses = [] } = useExpensesSince(user?.id, month);
+  const {
+    data: budgets = [],
+    isError: budgetsError,
+    refetch: refetchBudgets,
+  } = useBudgets(user?.id, month);
+  const {
+    data: expenses = [],
+    isError: expensesError,
+    refetch: refetchExpenses,
+  } = useExpensesSince(user?.id, month);
   const upsert = useUpsertBudget(user?.id);
   const addCategory = useAddCategory(user?.id);
 
   const currency = profile?.currency ?? "INR";
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [savingId, setSavingId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newIcon, setNewIcon] = useState("Sparkles");
@@ -76,11 +92,13 @@ function Budgets() {
       openAuthModal("Sign in to set and save your category budgets.");
       return;
     }
+    if (savingId) return;
     const value = Number(drafts[categoryId]);
     if (!Number.isFinite(value) || value < 0) {
       toast.error("Enter a number of 0 or more");
       return;
     }
+    setSavingId(categoryId);
     try {
       await upsert.mutateAsync({ category_id: categoryId, month, limit_amount: value });
       setDrafts((d) => {
@@ -91,6 +109,8 @@ function Budgets() {
       toast.success("Budget saved");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save budget");
+    } finally {
+      setSavingId(null);
     }
   }
 
@@ -134,11 +154,22 @@ function Budgets() {
         }}
       />
 
+      {categoriesError || budgetsError || expensesError ? (
+        <div className="mb-4">
+          <QueryErrorBanner
+            message="Couldn't load all budget data. Check your connection and retry."
+            onRetry={() => {
+              if (categoriesError) void refetchCategories();
+              if (budgetsError) void refetchBudgets();
+              if (expensesError) void refetchExpenses();
+            }}
+          />
+        </div>
+      ) : null}
+
       <div className="space-y-2.5">
         {categoriesLoading ? (
-          <div className="panel p-8 text-center text-sm text-muted-foreground">
-            Loading categories...
-          </div>
+          <PanelSkeleton rows={5} />
         ) : categories.length === 0 ? (
           <div className="panel p-8 text-center text-sm text-muted-foreground">
             No categories found.
@@ -177,10 +208,10 @@ function Budgets() {
                     <button
                       onClick={() => saveLimit(c.id)}
                       aria-label={`Save ${c.name} budget limit`}
-                      disabled={draft === undefined || upsert.isPending}
+                      disabled={draft === undefined || savingId !== null}
                       className="rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground disabled:opacity-30"
                     >
-                      {upsert.isPending && drafts[c.id] !== undefined ? "Saving..." : "Save"}
+                      {savingId === c.id ? "Saving..." : "Save"}
                     </button>
                   </div>
                 </div>

@@ -45,7 +45,7 @@ export function EditExpenseDialog({
   const twoDaysAgo = toISODate(addDays(new Date(), -2));
   const isDateValid = spentOn >= minDate && spentOn <= maxDate;
   const isOlderThanTwoDays = isDateValid && spentOn < twoDaysAgo;
-  const isDemo = Boolean((expense as any)?.is_demo);
+  const isDemo = Boolean(expense?.is_demo);
 
   useEffect(() => {
     if (expense) {

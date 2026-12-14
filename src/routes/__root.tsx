@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
-import { SessionProvider } from "@/hooks/useSession";
+import { SessionProvider } from "@/components/SessionProvider";
 import { AuthPopup } from "@/components/AuthPopup";
 
 import appCss from "../styles.css?url";

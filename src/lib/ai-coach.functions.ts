@@ -278,7 +278,7 @@ export function validateChatMessagesInput(input: { messages?: unknown } | undefi
 
 export const getCoachBriefing = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { question?: string } | undefined) => validateCoachQuestionInput(input))
+  .validator((input: { question?: string } | undefined) => validateCoachQuestionInput(input))
   .handler(async ({ data, context }): Promise<CoachBriefing & { snapshotEmpty: boolean }> => {
     const snapshot = await buildSnapshot(context.supabase, context.userId);
     if (snapshot.totalThisMonth === 0 && snapshot.totalLastMonth === 0) {
@@ -347,7 +347,7 @@ export const getCoachBriefing = createServerFn({ method: "POST" })
 
 export const suggestBudgets = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { goal?: "tighten" | "balanced" | "relaxed" } | undefined) =>
+  .validator((input: { goal?: "tighten" | "balanced" | "relaxed" } | undefined) =>
     validateSuggestBudgetsInput(input),
   )
   .handler(
@@ -436,9 +436,7 @@ export type ChatTurn = { role: "user" | "assistant"; content: string };
 
 export const chatWithCoach = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { messages?: ChatTurn[] } | undefined) =>
-    validateChatMessagesInput(input),
-  )
+  .validator((input: { messages?: ChatTurn[] } | undefined) => validateChatMessagesInput(input))
   .handler(async ({ data, context }): Promise<{ reply: string }> => {
     const snapshot = await buildSnapshot(context.supabase, context.userId);
     const empty = snapshot.totalThisMonth === 0 && snapshot.totalLastMonth === 0;

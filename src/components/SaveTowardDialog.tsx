@@ -54,8 +54,8 @@ export function SaveTowardDialog({
       toast.success(`Saved ${formatMoney(val, currency)} toward ${item.name}!`);
       setAmount("");
       onOpenChange(false);
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to update savings");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to update savings");
     } finally {
       setIsSubmitting(false);
     }

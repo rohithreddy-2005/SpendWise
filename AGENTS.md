@@ -24,7 +24,7 @@ Whenever the user requests a feature, bug fix, or improvement, execute this end-
 1. **Inspect existing code**: Read relevant frontend routes, components, hooks, server functions, and tests.
 2. **Inspect authorized SpendWise database**: Check live tables, policies, functions, and `supabase_migrations` via the project-pinned `spendwise-supabase` MCP connection (`oxsnubephyhdpjrldzqz`).
 3. **Design full-stack changes**: Determine coordinated frontend, backend, and SQL schema/RLS updates.
-4. **Create version-controlled migrations**: Write backward-compatible SQL migrations in `supabase/migrations/` (never edit previously applied migration files; use expand-and-contract steps when tightening column or RPC privileges).
+4. **Create version-controlled migrations**: Write backward-compatible SQL migrations in `supabase/migrations/` (never edit or rename previously applied migration files; use expand-and-contract steps when tightening column or RPC privileges; keep `docs/MIGRATION_MAP.md` updated with local filename ↔ remote timestamp pairs).
 5. **Implement application changes**: Update TypeScript types, UI, queries/mutations, server functions, and tests cleanly.
 6. **Apply authorized migrations directly**: Execute approved database migrations directly via the authorized SpendWise MCP connection (with explicit user approval before destructive or production-impacting writes).
 7. **Synchronize TypeScript types**: Regenerate `src/integrations/supabase/types.ts` via `generate_typescript_types` whenever schema or RPC signatures change.

@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Lightbulb, ShieldCheck, TrendingUp } from "lucide-react";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { AiCoachPanel } from "@/components/AiCoachPanel";
+import { QueryErrorBanner } from "@/components/QueryState";
 import { useSession } from "@/hooks/useSession";
 import {
   useBudgets,
@@ -64,9 +65,21 @@ function Insights() {
   const { user } = useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
-  const { data: expenses = [] } = useRecentExpenses(user?.id);
-  const { data: budgets = [] } = useBudgets(user?.id);
-  const { data: wishlist = [] } = useWishlistItems(user?.id, "planned");
+  const {
+    data: expenses = [],
+    isError: expensesError,
+    refetch: refetchExpenses,
+  } = useRecentExpenses(user?.id);
+  const {
+    data: budgets = [],
+    isError: budgetsError,
+    refetch: refetchBudgets,
+  } = useBudgets(user?.id);
+  const {
+    data: wishlist = [],
+    isError: wishlistError,
+    refetch: refetchWishlist,
+  } = useWishlistItems(user?.id, "planned");
   const currency = profile?.currency ?? "INR";
 
   const { insights, atRisk } = useMemo(() => {
@@ -148,6 +161,19 @@ function Insights() {
         title="Insights"
         subtitle="Quiet observations from your own numbers — no judgement, just patterns worth seeing."
       />
+
+      {expensesError || budgetsError || wishlistError ? (
+        <div className="mb-4">
+          <QueryErrorBanner
+            message="Couldn't load all insights data. Check your connection and retry."
+            onRetry={() => {
+              if (expensesError) void refetchExpenses();
+              if (budgetsError) void refetchBudgets();
+              if (wishlistError) void refetchWishlist();
+            }}
+          />
+        </div>
+      ) : null}
 
       <AiCoachPanel />
 

@@ -25,7 +25,12 @@ export default async function globalTeardown() {
       return;
     }
 
-    if (!fs.existsSync(".env")) return;
+    if (!fs.existsSync(".env")) {
+      console.warn(
+        `[teardown] .env not found; ${userIds.length} Playwright guest user(s) remain listed in ${trackingFile}.`,
+      );
+      return;
+    }
     const envContent = fs.readFileSync(".env", "utf-8");
     const env: Record<string, string> = {};
     for (const line of envContent.split("\n")) {
@@ -38,7 +43,12 @@ export default async function globalTeardown() {
     const url = env["SUPABASE_URL"] || env["VITE_SUPABASE_URL"];
     const serviceKey = env["SUPABASE_SERVICE_ROLE_KEY"];
 
-    if (!url || !serviceKey) return;
+    if (!url || !serviceKey) {
+      console.warn(
+        `[teardown] SUPABASE_SERVICE_ROLE_KEY not set in .env; ${userIds.length} Playwright synthetic guest user(s) remain tracked in ${trackingFile} for cleanup.`,
+      );
+      return;
+    }
 
     const supabaseAdmin = createClient(url, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },

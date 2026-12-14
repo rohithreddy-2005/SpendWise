@@ -135,6 +135,7 @@ function QuickAdd() {
       openAuthModal("Sign in to start logging your expenses");
       return;
     }
+    if (addExpense.isPending) return;
     const category = categories.find((c) => c.id === input.category_id);
     try {
       const row = await addExpense.mutateAsync(input);
@@ -147,8 +148,11 @@ function QuickAdd() {
         action: {
           label: "Undo",
           onClick: () => {
-            deleteExpense.mutate(row.id);
-            toast("Expense removed");
+            deleteExpense.mutate(row.id, {
+              onSuccess: () => toast("Expense removed"),
+              onError: (err) =>
+                toast.error(err instanceof Error ? err.message : "Could not undo expense"),
+            });
           },
         },
       });

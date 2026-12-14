@@ -24,6 +24,7 @@ export type ExpenseWithCategory = {
   group_id: string | null;
   category_id: string;
   created_at: string;
+  is_demo?: boolean;
   categories: { id: string; name: string; icon: string; kind: CategoryKind } | null;
 };
 

@@ -77,7 +77,7 @@ function AuthPage() {
     if (isGuest && mode !== "signup" && !emailSent) {
       setMode("signup");
     }
-  }, [isGuest]);
+  }, [isGuest, mode, emailSent]);
 
   async function continueAsGuest() {
     if (typeof window !== "undefined") {

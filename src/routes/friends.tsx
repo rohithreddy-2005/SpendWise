@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Ban, Check, Crown, HandHeart, Loader2, Search, Trophy, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
+import { QueryErrorBanner } from "@/components/QueryState";
 import { useSession } from "@/hooks/useSession";
 import { useFriendActions, useFriends, useLeaderboard } from "@/lib/data";
 import { useBlockActions, useBlocks, usePeopleSearch } from "@/lib/social";
@@ -101,11 +102,19 @@ function Friends() {
 
 function FriendsContent() {
   const { user } = useSession();
-  const { data: friends = [] } = useFriends(user?.id);
+  const {
+    data: friends = [],
+    isError: friendsError,
+    refetch: refetchFriends,
+  } = useFriends(user?.id);
   const [period, setPeriod] = useState<"weekly" | "monthly">("weekly");
-  const { data: board = [] } = useLeaderboard(period);
+  const { data: board = [], isError: boardError, refetch: refetchBoard } = useLeaderboard(period);
   const actions = useFriendActions(user?.id);
-  const { data: blocked = [] } = useBlocks(user?.id);
+  const {
+    data: blocked = [],
+    isError: blockedError,
+    refetch: refetchBlocked,
+  } = useBlocks(user?.id);
   const blockActions = useBlockActions(user?.id);
 
   const [query, setQuery] = useState("");
@@ -128,6 +137,17 @@ function FriendsContent() {
         title="Friends"
         subtitle="Savings points, side by side. You choose whether each friend sees full detail or just a summary."
       />
+
+      {friendsError || boardError || blockedError ? (
+        <QueryErrorBanner
+          message="Couldn't load all social data. Check your connection and retry."
+          onRetry={() => {
+            if (friendsError) void refetchFriends();
+            if (boardError) void refetchBoard();
+            if (blockedError) void refetchBlocked();
+          }}
+        />
+      ) : null}
 
       {/* Leaderboard */}
       <section>

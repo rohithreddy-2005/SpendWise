@@ -1,58 +1,35 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import type { Session, User } from "@supabase/supabase-js";
+  REDIRECT_STORAGE_KEY,
+  SessionContext,
+  type AuthErrorWithCode,
+  type SessionContextValue,
+} from "@/hooks/sessionContext";
 import { supabase } from "@/integrations/supabase/client";
-
-export const REDIRECT_STORAGE_KEY = "spendwise_auth_redirect";
-
-export type SessionContextValue = {
-  session: Session | null;
-  user: User | null;
-  loading: boolean;
-  isGuest: boolean;
-  error: string | null;
-  isAuthModalOpen: boolean;
-  authModalReason: string | null;
-  openAuthModal: (reason?: string) => void;
-  closeAuthModal: () => void;
-  signInAsGuest: () => Promise<{ session: Session | null; error: Error | null }>;
-  signInWithGoogle: () => Promise<void>;
-  upgradeWithGoogle: () => Promise<{ error: Error | null }>;
-  signOut: () => Promise<void>;
-  retryGuest: () => Promise<void>;
-};
-
-const SessionContext = createContext<SessionContextValue | null>(null);
 
 // Guard against duplicate anonymous sign-ins under React StrictMode or concurrent mounts
 let anonSignInPromise: Promise<{
   session: Session | null;
-  error: Error | null;
+  error: AuthErrorWithCode | null;
 }> | null = null;
 
 async function performAnonymousSignIn(): Promise<{
   session: Session | null;
-  error: Error | null;
+  error: AuthErrorWithCode | null;
 }> {
   if (anonSignInPromise) {
     return anonSignInPromise;
   }
 
-  anonSignInPromise = (async () => {
+  const pending = (async () => {
     try {
       const isTest = import.meta.env["VITE_E2E"] === "true";
 
       const { data, error } = await supabase.auth.signInAnonymously(
         isTest ? { options: { data: { is_test_user: true } } } : undefined,
       );
-      return { session: data?.session ?? null, error: error ? new Error(error.message) : null };
+      return { session: data?.session ?? null, error: error ?? null };
     } catch (err) {
       return {
         session: null,
@@ -63,7 +40,8 @@ async function performAnonymousSignIn(): Promise<{
     }
   })();
 
-  return anonSignInPromise;
+  anonSignInPromise = pending;
+  return pending;
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -210,7 +188,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const upgradeWithGoogle = useCallback(async (): Promise<{ error: Error | null }> => {
+  const upgradeWithGoogle = useCallback(async (): Promise<{ error: AuthErrorWithCode | null }> => {
     setError(null);
     if (typeof window !== "undefined") {
       try {
@@ -232,7 +210,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     if (linkErr) {
       setError(linkErr.message);
-      return { error: linkErr ? new Error(linkErr.message) : null };
+      // Preserve AuthError.code (e.g. identity_already_exists) for callers
+      return { error: linkErr };
     }
     return { error: null };
   }, []);
@@ -308,12 +287,4 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
-}
-
-export function useSession(): SessionContextValue {
-  const ctx = useContext(SessionContext);
-  if (!ctx) {
-    throw new Error("useSession must be used within a SessionProvider");
-  }
-  return ctx;
 }

@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { MarkBoughtDialog } from "@/components/MarkBoughtDialog";
+import { PanelSkeleton, QueryErrorBanner } from "@/components/QueryState";
 import { SaveTowardDialog } from "@/components/SaveTowardDialog";
 import { WishlistDialog } from "@/components/WishlistDialog";
 import {
@@ -78,7 +79,7 @@ function WishlistPage() {
   const { data: profile } = useProfile(user?.id);
   const currency = profile?.currency ?? "INR";
 
-  const { data: allItems = [], isLoading } = useWishlistItems(user?.id);
+  const { data: allItems = [], isLoading, isError, refetch } = useWishlistItems(user?.id);
   const addMutation = useAddWishlistItem(user?.id);
   const updateMutation = useUpdateWishlistItem();
   const deleteMutation = useDeleteWishlistItem();
@@ -166,8 +167,8 @@ function WishlistPage() {
           },
         });
       },
-      onError: (err: any) => {
-        toast.error(err?.message || "Failed to delete item");
+      onError: (err: unknown) => {
+        toast.error(err instanceof Error ? err.message : "Failed to delete item");
       },
     });
   }
@@ -180,8 +181,8 @@ function WishlistPage() {
           if (newStatus === "dropped") toast.info("Item moved to dropped");
           if (newStatus === "planned") toast.success("Item restored to planned");
         },
-        onError: (err: any) => {
-          toast.error(err?.message || "Failed to update item");
+        onError: (err: unknown) => {
+          toast.error(err instanceof Error ? err.message : "Failed to update item");
         },
       },
     );
@@ -275,8 +276,15 @@ function WishlistPage() {
         </div>
       </div>
 
-      {/* Cards List or Empty State */}
-      {displayedItems.length === 0 ? (
+      {/* Cards List, Loading, Error, or Empty State */}
+      {isError ? (
+        <QueryErrorBanner
+          message="Couldn't load your planned purchases. Check your connection and retry."
+          onRetry={() => void refetch()}
+        />
+      ) : isLoading ? (
+        <PanelSkeleton rows={3} />
+      ) : displayedItems.length === 0 ? (
         <div className="panel rise-in flex flex-col items-center justify-center p-8 text-center sm:p-12">
           <div className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
             {activeFilter === "planned" ? (

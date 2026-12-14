@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { EditExpenseDialog } from "@/components/EditExpenseDialog";
+import { PanelSkeleton, QueryErrorBanner } from "@/components/QueryState";
 import { useSession } from "@/hooks/useSession";
 import {
   useCategories,
@@ -105,7 +106,12 @@ function Reports() {
     };
   }, [period, selectedDate]);
 
-  const { data: expenses = [] } = useExpensesRange(user?.id, range.start, range.end);
+  const {
+    data: expenses = [],
+    isLoading: expensesLoading,
+    isError: expensesError,
+    refetch: refetchExpenses,
+  } = useExpensesRange(user?.id, range.start, range.end);
   const { data: allCategories = [] } = useCategories();
 
   const view = useMemo(() => {
@@ -161,6 +167,10 @@ function Reports() {
   }, [expenses, range, period, search, categoryFilter]);
 
   function exportCsv() {
+    if (view.rows.length === 0) {
+      toast.info("No expenses in this period to export.");
+      return;
+    }
     const header = "date,category,amount,currency,note\n";
     const body = view.rows
       .map((e) =>
@@ -275,7 +285,8 @@ function Reports() {
         <div className="ml-auto flex gap-2">
           <button
             onClick={exportCsv}
-            className="press inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3.5 py-2 text-xs font-medium shadow-jar"
+            disabled={view.rows.length === 0}
+            className="press inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3.5 py-2 text-xs font-medium shadow-jar disabled:opacity-40"
           >
             <Download className="size-3.5" />
             CSV
@@ -440,66 +451,80 @@ function Reports() {
 
       <section className="mt-4">
         <h2 className="label-meta mb-3 text-muted-foreground">All expenses in this period</h2>
-        <ul className="panel divide-y divide-border/60 overflow-hidden">
-          {view.rows.length === 0 ? (
-            <li className="px-4 py-8 text-center text-sm text-muted-foreground">
-              {search || categoryFilter !== "all"
-                ? "No expenses matching your filters."
-                : "No expenses yet — log one and it will show up here."}
-            </li>
-          ) : (
-            view.rows.map((e) => (
-              <li
-                key={e.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setEditingExpense(e)}
-                onKeyDown={(ev) => {
-                  if (ev.key === "Enter" || ev.key === " ") setEditingExpense(e);
-                }}
-                className="group flex cursor-pointer items-center gap-3.5 px-4 py-3 transition-colors hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
-              >
-                <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
-                  <CategoryIcon name={e.categories?.icon ?? "CircleDashed"} className="size-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <p className="truncate text-sm font-medium">{e.categories?.name ?? "Other"}</p>
-                    {(e as any).is_demo ? (
-                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                        demo
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="truncate font-mono text-[11px] text-faint">
-                    {e.spent_on}
-                    {e.note ? ` · ${e.note}` : ""}
-                  </p>
-                </div>
-                <span className="font-mono text-sm tabular-nums">
-                  {formatMoney(Number(e.amount), currency)}
-                </span>
-                <button
-                  type="button"
-                  onClick={(ev) => {
-                    ev.stopPropagation();
-                    del.mutate(e.id, {
-                      onSuccess: () => toast.success("Expense deleted"),
-                      onError: (err) =>
-                        toast.error(
-                          err instanceof Error ? err.message : "Could not delete expense",
-                        ),
-                    });
-                  }}
-                  aria-label="Delete expense"
-                  className="rounded-lg p-1.5 text-faint transition-colors hover:text-bad print:hidden"
-                >
-                  <Trash2 className="size-4" />
-                </button>
+        {expensesError ? (
+          <QueryErrorBanner
+            message="Couldn't load expenses for this period. Check your connection and retry."
+            onRetry={() => void refetchExpenses()}
+          />
+        ) : expensesLoading ? (
+          <PanelSkeleton rows={4} />
+        ) : (
+          <ul className="panel divide-y divide-border/60 overflow-hidden">
+            {view.rows.length === 0 ? (
+              <li className="px-4 py-8 text-center text-sm text-muted-foreground">
+                {search || categoryFilter !== "all"
+                  ? "No expenses matching your filters."
+                  : "No expenses yet — log one and it will show up here."}
               </li>
-            ))
-          )}
-        </ul>
+            ) : (
+              view.rows.map((e) => (
+                <li
+                  key={e.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setEditingExpense(e)}
+                  onKeyDown={(ev) => {
+                    if (ev.key === "Enter" || ev.key === " ") {
+                      ev.preventDefault();
+                      setEditingExpense(e);
+                    }
+                  }}
+                  className="group flex cursor-pointer items-center gap-3.5 px-4 py-3 transition-colors hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
+                >
+                  <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
+                    <CategoryIcon name={e.categories?.icon ?? "CircleDashed"} className="size-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-sm font-medium">
+                        {e.categories?.name ?? "Other"}
+                      </p>
+                      {e.is_demo ? (
+                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                          demo
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="truncate font-mono text-[11px] text-faint">
+                      {e.spent_on}
+                      {e.note ? ` · ${e.note}` : ""}
+                    </p>
+                  </div>
+                  <span className="font-mono text-sm tabular-nums">
+                    {formatMoney(Number(e.amount), currency)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      del.mutate(e.id, {
+                        onSuccess: () => toast.success("Expense deleted"),
+                        onError: (err) =>
+                          toast.error(
+                            err instanceof Error ? err.message : "Could not delete expense",
+                          ),
+                      });
+                    }}
+                    aria-label="Delete expense"
+                    className="rounded-lg p-1.5 text-faint transition-colors hover:text-bad print:hidden"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
       </section>
 
       {/* Edit Expense Dialog */}

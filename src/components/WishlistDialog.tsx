@@ -139,8 +139,8 @@ export function WishlistDialog({
         toast.success("Added to Plan to buy");
       }
       onOpenChange(false);
-    } catch (err: any) {
-      const msg = err?.message || "Failed to save item";
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to save item";
       if (msg.toLowerCase().includes("limit reached")) {
         toast.error("Wishlist limit reached (max 200 items)");
       } else {

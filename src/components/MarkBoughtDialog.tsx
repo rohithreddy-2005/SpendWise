@@ -77,8 +77,8 @@ export function MarkBoughtDialog({
         toast.success(`Marked ${item.name} as bought!`);
       }
       onOpenChange(false);
-    } catch (err: any) {
-      const msg = err?.message || "";
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "";
       if (
         msg.includes("not in planned status") ||
         msg.includes("already marked as bought") ||
@@ -87,7 +87,7 @@ export function MarkBoughtDialog({
         toast.info("This item is already marked as bought");
         onOpenChange(false);
       } else {
-        toast.error(err?.message || "Failed to mark as bought");
+        toast.error(msg || "Failed to mark as bought");
       }
     } finally {
       setIsSubmitting(false);

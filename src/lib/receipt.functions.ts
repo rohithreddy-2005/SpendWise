@@ -27,7 +27,7 @@ function today() {
 
 export const scanReceipt = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { image: string }) => {
+  .validator((input: { image: string }) => {
     const image = typeof input?.image === "string" ? input.image : "";
     if (!image.startsWith("data:image/")) throw new Error("Please pick a photo of a receipt.");
     if (image.length > 8_000_000) throw new Error("That photo is too large — try again.");

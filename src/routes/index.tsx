@@ -16,6 +16,7 @@ import { BadgeShelf } from "@/components/BadgeShelf";
 import { BudgetBar } from "@/components/BudgetBar";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { EditExpenseDialog } from "@/components/EditExpenseDialog";
+import { PanelSkeleton, QueryErrorBanner } from "@/components/QueryState";
 import { ReceiptScanner } from "@/components/ReceiptScanner";
 import { WishlistDashboardCard } from "@/components/WishlistDashboardCard";
 import { useSession } from "@/hooks/useSession";
@@ -77,8 +78,18 @@ function Dashboard() {
   const { user, isGuest, upgradeWithGoogle } = useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
-  const { data: expenses = [] } = useRecentExpenses(user?.id);
-  const { data: budgets = [] } = useBudgets(user?.id);
+  const {
+    data: expenses = [],
+    isLoading: expensesLoading,
+    isError: expensesError,
+    refetch: refetchExpenses,
+  } = useRecentExpenses(user?.id);
+  const {
+    data: budgets = [],
+    isLoading: budgetsLoading,
+    isError: budgetsError,
+    refetch: refetchBudgets,
+  } = useBudgets(user?.id);
   const { data: game } = useGamification(user?.id);
 
   const [bannerDismissed, setBannerDismissed] = useState(() => {
@@ -179,6 +190,15 @@ function Dashboard() {
 
   return (
     <div className="space-y-7 pb-24 lg:pb-8">
+      {expensesError || budgetsError ? (
+        <QueryErrorBanner
+          message="Couldn't refresh your latest spending data. Check your connection and retry."
+          onRetry={() => {
+            if (expensesError) void refetchExpenses();
+            if (budgetsError) void refetchBudgets();
+          }}
+        />
+      ) : null}
       {/* Guest save data banner */}
       {showGuestBanner ? (
         <div className="rise-in flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 shadow-sm">
@@ -419,7 +439,9 @@ function Dashboard() {
       {/* Recent */}
       <section>
         <SectionHead title="Recently logged" href="/reports" action="All reports" />
-        {recent.length === 0 ? (
+        {expensesLoading || budgetsLoading ? (
+          <PanelSkeleton rows={3} />
+        ) : recent.length === 0 ? (
           <EmptyCard
             title="Nothing logged this month"
             body="Two taps: pick a category, punch in the amount."
@@ -435,7 +457,10 @@ function Dashboard() {
                 tabIndex={0}
                 onClick={() => setEditingExpense(e)}
                 onKeyDown={(ev) => {
-                  if (ev.key === "Enter" || ev.key === " ") setEditingExpense(e);
+                  if (ev.key === "Enter" || ev.key === " ") {
+                    ev.preventDefault();
+                    setEditingExpense(e);
+                  }
                 }}
                 className="flex cursor-pointer items-center gap-3.5 px-4 py-3 transition-colors hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
               >
@@ -445,7 +470,7 @@ function Dashboard() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <p className="truncate text-sm font-medium">{e.categories?.name ?? "Other"}</p>
-                    {(e as any).is_demo ? (
+                    {e.is_demo ? (
                       <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
                         demo
                       </span>
