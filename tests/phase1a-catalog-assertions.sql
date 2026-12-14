@@ -5,6 +5,7 @@
 --   20261211180100_phase1a_profile_private_columns.sql
 --   20261211180200_phase1a_friendships_update.sql
 --   20261211180300_phase1a_profile_select_contract.sql
+--   20261214200000_phase1a_seed_default_categories_and_privileges.sql
 -- NEVER run against the production remote project.
 -- ====================================================================
 
@@ -144,5 +145,42 @@ BEGIN
 
   IF bad_friendship_ins IS NOT NULL THEN
     RAISE EXCEPTION 'Unexpected friendships columns grantable on INSERT: %', bad_friendship_ins;
+  END IF;
+END $$;
+
+-- 6. Assert 10 system default categories exist (preventing fake UUID fallback errors)
+DO $$
+DECLARE
+  default_cat_count int;
+BEGIN
+  SELECT count(*) INTO default_cat_count
+  FROM public.categories
+  WHERE user_id IS NULL;
+
+  IF default_cat_count < 10 THEN
+    RAISE EXCEPTION 'Expected at least 10 system default categories, found %', default_cat_count;
+  END IF;
+END $$;
+
+-- 7. Assert authenticated holds zero TRUNCATE/TRIGGER/REFERENCES grants and no writes on points_log/user_badges
+DO $$
+DECLARE
+  excess_auth text;
+BEGIN
+  SELECT string_agg(table_name || ':' || privilege_type, ', ')
+    INTO excess_auth
+  FROM information_schema.table_privileges
+  WHERE table_schema = 'public'
+    AND grantee = 'authenticated'
+    AND (
+      privilege_type IN ('TRUNCATE', 'TRIGGER', 'REFERENCES')
+      OR (
+        table_name IN ('points_log', 'user_badges')
+        AND privilege_type IN ('INSERT', 'UPDATE', 'DELETE')
+      )
+    );
+
+  IF excess_auth IS NOT NULL THEN
+    RAISE EXCEPTION 'Excess table privileges granted to authenticated: %', excess_auth;
   END IF;
 END $$;

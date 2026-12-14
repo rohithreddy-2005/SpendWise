@@ -6,9 +6,11 @@ import {
   buildInsights,
   CURRENCY_LOCALES,
   daysInMonth,
+  escapeCsvCell,
   formatMoney,
   getCurrencySymbol,
   improvementPoints,
+  isUuid,
   loggingStreak,
   monthEnd,
   monthKey,
@@ -296,5 +298,27 @@ describe("Budget limit demo flag contract", () => {
     const input = { category_id: "cat-1", month: "2026-10-01", limit_amount: 5000 };
     const payload = { ...input, user_id: "user-123", is_demo: false };
     expect(payload.is_demo).toBe(false);
+  });
+});
+
+describe("Safety utilities: isUuid and escapeCsvCell", () => {
+  it("validates UUID strings and rejects fake preview category IDs", () => {
+    expect(isUuid("550e8400-e29b-41d4-a716-446655440000")).toBe(true);
+    expect(isUuid("default-food")).toBe(false);
+    expect(isUuid("")).toBe(false);
+    expect(isUuid(null)).toBe(false);
+    expect(isUuid(undefined)).toBe(false);
+  });
+
+  it("neutralizes spreadsheet formula prefixes and escapes RFC-4180 quotes", () => {
+    expect(escapeCsvCell('=CMD("calc")')).toBe('"\'=CMD(""calc"")"');
+    expect(escapeCsvCell("+1+2")).toBe('"\'+1+2"');
+    expect(escapeCsvCell("-100")).toBe('"\'-100"');
+    expect(escapeCsvCell("@SUM(A1)")).toBe('"\'@SUM(A1)"');
+    expect(escapeCsvCell("\tfoo")).toBe('"\'\tfoo"');
+    expect(escapeCsvCell("\rbar")).toBe('"\'\rbar"');
+    expect(escapeCsvCell('Coffee "latte"')).toBe('"Coffee ""latte"""');
+    expect(escapeCsvCell(null)).toBe('""');
+    expect(escapeCsvCell("Lunch bowl")).toBe('"Lunch bowl"');
   });
 });

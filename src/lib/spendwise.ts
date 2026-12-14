@@ -410,3 +410,22 @@ export function computeWishlistSavings(
     monthlySaving,
   };
 }
+
+/* ----------------------------- safety utils ----------------------------- */
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string | null | undefined): value is string {
+  return typeof value === "string" && UUID_RE.test(value);
+}
+
+/**
+ * RFC-4180 CSV cell escaping with spreadsheet formula neutralization.
+ * Prefixes values starting with =, +, -, @, tab, or CR with a single quote
+ * so Excel / Sheets cannot evaluate user-supplied notes as formulas.
+ */
+export function escapeCsvCell(value: string | number | null | undefined): string {
+  const raw = value == null ? "" : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}

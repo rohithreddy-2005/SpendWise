@@ -14,7 +14,15 @@ import {
   useRecentExpenses,
   useUpdateProfile,
 } from "@/lib/data";
-import { addDays, formatMoney, monthKey, TIER_CLASS, tierFor, toISODate } from "@/lib/spendwise";
+import {
+  addDays,
+  formatMoney,
+  isUuid,
+  monthKey,
+  TIER_CLASS,
+  tierFor,
+  toISODate,
+} from "@/lib/spendwise";
 import {
   normalizeUsername,
   PRIVACY_COPY,
@@ -117,6 +125,10 @@ function ProfilePage() {
 
   async function seedDemo() {
     if (!user || categories.length === 0) return;
+    if (!categories.every((c) => isUuid(c.id))) {
+      toast.error("Default categories are not seeded in the database yet.");
+      return;
+    }
     setSeeding(true);
     try {
       const pick = (n: string) => categories.find((c) => c.name === n) ?? categories[0]!;
@@ -236,7 +248,7 @@ function ProfilePage() {
     if (isGuest) {
       setShowSignOutModal(true);
     } else {
-      performSignOut();
+      void performSignOut();
     }
   }
 
@@ -258,8 +270,7 @@ function ProfilePage() {
           code.includes("identity_already_exists") ||
           code.includes("user_already_exists") ||
           msg.includes("already linked") ||
-          msg.includes("already exists") ||
-          msg.includes("identity")
+          msg.includes("already exists")
         ) {
           setShowAccountExistsModal(true);
         } else if (
@@ -427,10 +438,11 @@ function ProfilePage() {
             </p>
             <button
               type="button"
-              onClick={() => navigate({ to: "/auth" })}
-              className="press inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+              onClick={handleUpgradeClick}
+              disabled={upgrading}
+              className="press inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline disabled:opacity-50"
             >
-              Create an account to use this →
+              {upgrading ? "Connecting Google…" : "Create an account to use this →"}
             </button>
           </div>
         ) : (

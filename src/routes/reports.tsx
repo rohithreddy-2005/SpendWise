@@ -28,6 +28,7 @@ import {
 import {
   addDays,
   addMonths,
+  escapeCsvCell,
   formatMoney,
   monthEnd,
   monthLabel,
@@ -164,11 +165,11 @@ function Reports() {
     const body = view.rows
       .map((e) =>
         [
-          e.spent_on,
-          `"${(e.categories?.name ?? "Other").replace(/"/g, '""')}"`,
+          escapeCsvCell(e.spent_on),
+          escapeCsvCell(e.categories?.name ?? "Other"),
           Number(e.amount).toFixed(2),
-          currency,
-          `"${(e.note ?? "").replace(/"/g, '""')}"`,
+          escapeCsvCell(currency),
+          escapeCsvCell(e.note ?? ""),
         ].join(","),
       )
       .join("\n");
@@ -482,8 +483,13 @@ function Reports() {
                   type="button"
                   onClick={(ev) => {
                     ev.stopPropagation();
-                    del.mutate(e.id);
-                    toast.success("Expense deleted");
+                    del.mutate(e.id, {
+                      onSuccess: () => toast.success("Expense deleted"),
+                      onError: (err) =>
+                        toast.error(
+                          err instanceof Error ? err.message : "Could not delete expense",
+                        ),
+                    });
                   }}
                   aria-label="Delete expense"
                   className="rounded-lg p-1.5 text-faint transition-colors hover:text-bad print:hidden"

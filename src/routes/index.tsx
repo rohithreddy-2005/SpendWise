@@ -164,7 +164,7 @@ function Dashboard() {
       warnCount,
       daysLeft: days - dayOfMonth,
     };
-  }, [expenses, budgets, categories, thisMonth, lastMonth]);
+  }, [expenses, budgets, categories, thisMonth, nextMonth, lastMonth]);
 
   const totalPoints = game?.points ?? stats.totalPoints;
   const streak = game?.streak ?? stats.streak;

@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSession } from "@/hooks/useSession";
 import { supabase } from "@/integrations/supabase/client";
 import {
   addMonths,
+  isUuid,
   monthKey,
   monthStart,
   toISODate,
@@ -172,22 +174,22 @@ export const DEFAULT_CATEGORIES = [
 ];
 
 export function useCategories() {
+  const { user } = useSession();
+  const userId = user?.id;
   return useQuery({
-    queryKey: ["categories"],
+    queryKey: ["categories", userId ?? "guest-preview"],
     queryFn: async () => {
-      try {
-        const { data, error } = await supabase
-          .from("categories")
-          .select("*")
-          .order("sort_order", { ascending: true })
-          .order("name", { ascending: true });
-        if (error) return DEFAULT_CATEGORIES;
-        return data && data.length > 0 ? data : DEFAULT_CATEGORIES;
-      } catch {
-        return DEFAULT_CATEGORIES;
-      }
+      // Avoid sending unauthenticated anon table requests (revoked under Phase 1A RLS)
+      if (!userId) return DEFAULT_CATEGORIES;
+      const { data, error } = await supabase
+        .from("categories")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true });
+      if (error) throw error;
+      return data ?? [];
     },
-    initialData: DEFAULT_CATEGORIES,
+    placeholderData: DEFAULT_CATEGORIES,
   });
 }
 
@@ -364,6 +366,9 @@ export function useAddExpense(userId: string | undefined) {
       spent_on: string;
       group_id?: string | null;
     }) => {
+      if (!isUuid(input.category_id)) {
+        throw new Error("Categories are not ready in the database yet. Please try again shortly.");
+      }
       const { data, error } = await supabase
         .from("expenses")
         .insert({ ...input, user_id: userId! })
@@ -386,6 +391,9 @@ export function useUpdateExpense() {
       note?: string | null;
       spent_on?: string;
     }) => {
+      if (input.category_id !== undefined && !isUuid(input.category_id)) {
+        throw new Error("Categories are not ready in the database yet. Please try again shortly.");
+      }
       const { id, ...patch } = input;
       const { data, error } = await supabase
         .from("expenses")
@@ -415,6 +423,9 @@ export function useUpsertBudget(userId: string | undefined) {
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: async (input: { category_id: string; month: string; limit_amount: number }) => {
+      if (!isUuid(input.category_id)) {
+        throw new Error("Categories are not ready in the database yet. Please try again shortly.");
+      }
       const { error } = await supabase
         .from("budgets")
         .upsert(
@@ -626,6 +637,9 @@ export function useAddWishlistItem(userId: string | undefined) {
       url?: string | null;
       note?: string | null;
     }) => {
+      if (input.category_id && !isUuid(input.category_id)) {
+        throw new Error("Categories are not ready in the database yet. Please try again shortly.");
+      }
       const { data, error } = await supabase
         .from("wishlist_items")
         .insert({
@@ -657,6 +671,9 @@ export function useUpdateWishlistItem() {
       status?: "planned" | "bought" | "dropped";
       bought_expense_id?: string | null;
     }) => {
+      if (input.category_id && !isUuid(input.category_id)) {
+        throw new Error("Categories are not ready in the database yet. Please try again shortly.");
+      }
       const { id, ...patch } = input;
       const { data, error } = await supabase
         .from("wishlist_items")
@@ -738,6 +755,11 @@ export function useMarkWishlistBought(userId: string | undefined) {
         spent: spentOn || toISODate(new Date()),
       };
       if (logExpense && categoryId) {
+        if (!isUuid(categoryId)) {
+          throw new Error(
+            "Categories are not ready in the database yet. Please try again shortly.",
+          );
+        }
         rpcArgs.expense_category = categoryId;
       }
 

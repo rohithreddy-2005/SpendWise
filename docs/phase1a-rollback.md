@@ -17,7 +17,25 @@
 
 ## Controlled SQL Rollback Scripts (Test / Dev / Specific Migration Revert)
 
-Apply in reverse order (`20261211180300` → `20261211180200` → `20261211180100` → `20261211180000`). Never place rollback scripts inside `supabase/migrations/`.
+Apply in reverse order (`20261214200000` → `20261211180300` → `20261211180200` → `20261211180100` → `20261211180000`). Never place rollback scripts inside `supabase/migrations/`.
+
+### 0. Rollback `20261214200000_phase1a_seed_default_categories_and_privileges.sql`
+
+> Do **not** delete seeded system default categories if user expenses/budgets reference them. Only drop added indexes if needed; never restore `TRUNCATE`/`TRIGGER` grants to `authenticated` or write grants on `points_log`/`user_badges` in production.
+
+```sql
+DROP INDEX IF EXISTS public.blocks_blocked_id_idx;
+DROP INDEX IF EXISTS public.budgets_category_id_idx;
+DROP INDEX IF EXISTS public.expenses_category_id_idx;
+DROP INDEX IF EXISTS public.friendships_addressee_id_idx;
+DROP INDEX IF EXISTS public.group_members_user_id_idx;
+DROP INDEX IF EXISTS public.groups_category_id_idx;
+DROP INDEX IF EXISTS public.groups_owner_id_idx;
+DROP INDEX IF EXISTS public.reactions_from_user_idx;
+DROP INDEX IF EXISTS public.reactions_to_user_idx;
+DROP INDEX IF EXISTS public.wishlist_items_bought_expense_id_idx;
+DROP INDEX IF EXISTS public.wishlist_items_category_id_idx;
+```
 
 ### 1. Rollback `20261211180300_phase1a_profile_select_contract.sql` (Dev / Test Only — Caution in Prod)
 

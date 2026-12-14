@@ -174,7 +174,13 @@ function FriendsContent() {
                     onClick={() => {
                       actions.cheer.mutate(
                         { to: row.user_id, kind: "cheer" },
-                        { onSuccess: () => toast.success("Cheer sent") },
+                        {
+                          onSuccess: () => toast.success("Cheer sent"),
+                          onError: (err) =>
+                            toast.error(
+                              err instanceof Error ? err.message : "Could not send cheer",
+                            ),
+                        },
                       );
                     }}
                     className="rounded-lg p-1.5 text-faint transition-colors hover:text-primary"
@@ -249,6 +255,8 @@ function FriendsContent() {
                     onClick={() =>
                       blockActions.block.mutate(p.id, {
                         onSuccess: () => toast(`@${p.username} blocked`),
+                        onError: (err) =>
+                          toast.error(err instanceof Error ? err.message : "Could not block user"),
                       })
                     }
                     className="grid size-11 shrink-0 place-items-center rounded-xl text-faint hover:text-bad"
@@ -273,7 +281,13 @@ function FriendsContent() {
                   Blocked account
                 </span>
                 <button
-                  onClick={() => blockActions.unblock.mutate(b.blocked_id)}
+                  onClick={() =>
+                    blockActions.unblock.mutate(b.blocked_id, {
+                      onSuccess: () => toast("Unblocked"),
+                      onError: (err) =>
+                        toast.error(err instanceof Error ? err.message : "Could not unblock user"),
+                    })
+                  }
                   className="min-h-11 font-mono text-[10px] uppercase tracking-[0.14em] text-faint hover:text-primary"
                 >
                   Unblock
@@ -297,14 +311,34 @@ function FriendsContent() {
                 </span>
                 <button
                   aria-label="Accept"
-                  onClick={() => actions.respond.mutate({ id: f.id, accept: true })}
+                  onClick={() =>
+                    actions.respond.mutate(
+                      { id: f.id, accept: true },
+                      {
+                        onError: (err) =>
+                          toast.error(
+                            err instanceof Error ? err.message : "Could not accept request",
+                          ),
+                      },
+                    )
+                  }
                   className="grid size-9 place-items-center rounded-xl bg-good/14 text-good"
                 >
                   <Check className="size-4" />
                 </button>
                 <button
                   aria-label="Decline"
-                  onClick={() => actions.respond.mutate({ id: f.id, accept: false })}
+                  onClick={() =>
+                    actions.respond.mutate(
+                      { id: f.id, accept: false },
+                      {
+                        onError: (err) =>
+                          toast.error(
+                            err instanceof Error ? err.message : "Could not decline request",
+                          ),
+                      },
+                    )
+                  }
                   className="grid size-9 place-items-center rounded-xl bg-muted text-muted-foreground"
                 >
                   <X className="size-4" />
@@ -336,7 +370,13 @@ function FriendsContent() {
                   </span>
                   <button
                     onClick={() =>
-                      actions.remove.mutate(f.id, { onSuccess: () => toast("Friend removed") })
+                      actions.remove.mutate(f.id, {
+                        onSuccess: () => toast("Friend removed"),
+                        onError: (err) =>
+                          toast.error(
+                            err instanceof Error ? err.message : "Could not remove friend",
+                          ),
+                      })
                     }
                     className="min-h-11 px-1 font-mono text-[10px] uppercase tracking-[0.14em] text-faint hover:text-bad"
                   >
@@ -347,6 +387,8 @@ function FriendsContent() {
                     onClick={() =>
                       blockActions.block.mutate(f.otherId, {
                         onSuccess: () => toast("Blocked"),
+                        onError: (err) =>
+                          toast.error(err instanceof Error ? err.message : "Could not block user"),
                       })
                     }
                     className="grid size-11 shrink-0 place-items-center rounded-xl text-faint hover:text-bad"
@@ -360,7 +402,17 @@ function FriendsContent() {
                     <button
                       key={level}
                       onClick={() =>
-                        actions.setPrivacy.mutate({ id: f.id, incoming: f.incoming, level })
+                        actions.setPrivacy.mutate(
+                          { id: f.id, incoming: f.incoming, level },
+                          {
+                            onError: (err) =>
+                              toast.error(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Could not update sharing setting",
+                              ),
+                          },
+                        )
                       }
                       className={cn(
                         "rounded-full border px-3 py-1 text-[11px] font-medium transition-colors",

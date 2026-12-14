@@ -1,96 +1,110 @@
 # SpendWise Development Status & Session Log
 
-**Date:** 2026-12-12  
+**Last Updated:** 2026-12-14  
 **Branch:** `phase1a-security`  
 **Target Production Supabase Ref:** `oxsnubephyhdpjrldzqz`  
-**Status:** Supabase project-scoped MCP authenticated & verified read-only; local dev server fixed; Phase 1A migrations tested via unit/build checks locally and pending Option B dev DB testing before production cutover.
+**Status:** Strict project-scoped Supabase MCP (`spendwise-supabase_db`) verified operational; critical live category-seed gap & security/UX bugs patched locally; **blocked on Option B `SpendWise-Dev` creation** before executing the 8 skipped DB security tests, Playwright E2E, and approving Phase 1A production cutover.
 
 ---
 
-## 1. Completed Work Today
+## 1. Completed Work (2026-12-14 Session)
 
-1. **Local Development Environment Fixed (`http://localhost:8080`)**
-   - Resolved HTTP `500` SSR errors (`Missing server env`) by populating non-`VITE_` `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in gitignored `.env` using the SpendWise (`oxsnubephyhdpjrldzqz.supabase.co`) URL and publishable key.
-   - Verified `vite dev --port 8080` serves all 8 routes (`HTTP 200` on `/`) with zero server configuration errors.
-   - Confirmed `.env` remains gitignored (`.gitignore`).
+1. **Re-verified Environment & Strict Supabase Isolation**
+   - `spendwise-supabase_db` MCP natively connected with `spenditwise` PAT (`sbp_...`, `oxsnubephyhdpjrldzqz` only; 12 single-project tools, zero multi-project tools).
+   - Confirmed global `supabase` plugin remains `"enabled": false` in Antigravity `config.json`.
+   - Re-verified credential-level isolation: `/v1/projects` and `/v1/organizations` return **`403 missing_permissions`**, while `/v1/projects/oxsnubephyhdpjrldzqz`, `/database/migrations`, and `/types/typescript` return **`200 OK`**.
+   - Confirmed live DB state: `public.profiles` has **`1` row**; all other `12` tables (including `public.categories`!) have **`0` rows**. `anon` still holds full table grants on 12 of 13 live tables (fixed locally by `20261211180000`), and `authenticated` still holds `TRUNCATE`/`TRIGGER`/`REFERENCES` + excess `user_badges` write grants (fixed locally by `20261214200000`).
 
-2. **Strict SpendWise-Only Supabase MCP Configuration**
-   - Updated gitignored `.agents/plugins/spendwise-supabase/mcp_config.json` to authenticate via a fine-grained project-scoped Personal Access Token (`spenditwise`, 30-day expiry, read/write database & migrations) targeting strictly `https://mcp.supabase.com/mcp?project_ref=oxsnubephyhdpjrldzqz&features=database,debugging,development,docs`.
-   - Disabled the global unrestricted `supabase` Antigravity plugin (`enabled: false`).
-   - Verified MCP tool isolation (`12` single-project tools only; zero `list_projects`/`list_organizations` tools) and credential-level isolation (`GET /v1/projects` and `GET /v1/organizations` return `403 missing_permissions`, while `oxsnubephyhdpjrldzqz` endpoints return `200`).
+2. **Fixed Critical Bugs Found During Full-Stack Audit**
+   - **Empty Live `public.categories` & Non-UUID Fallback Masking**:
+     - Added [20261214200000_phase1a_seed_default_categories_and_privileges.sql](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/supabase/migrations/20261214200000_phase1a_seed_default_categories_and_privileges.sql) to idempotently seed the 10 system default categories (`ON CONFLICT (lower(name)) WHERE user_id IS NULL DO NOTHING`), revoke `TRUNCATE`/`TRIGGER`/`REFERENCES` from `authenticated` (plus `INSERT`/`UPDATE`/`DELETE` on `points_log` and `user_badges`), and add covering indexes for all 11 `unindexed_foreign_keys`.
+     - Updated [src/lib/data.ts](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/data.ts) so `useCategories()` skips `anon` DB calls when logged out (preventing post-Phase-1A `403` errors) and returns real DB rows when signed in (no fake `"default-food"` fallback masked as DB categories). Added `isUuid()` guards across expense, budget, wishlist, and demo-seed mutations.
+   - **CSV Formula Injection & Delete Feedback ([src/lib/spendwise.ts](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/spendwise.ts), [src/routes/reports.tsx](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/reports.tsx))**:
+     - Added `escapeCsvCell()` neutralizing `=`, `+`, `-`, `@`, `\t`, and `\r` formula prefixes alongside RFC-4180 quote escaping.
+     - Fixed `reports.tsx` delete button to report success/error via `onSuccess`/`onError` callbacks instead of showing `"Expense deleted"` optimistically before the DB request resolves.
+   - **Profile, Dashboard & Friends Fixes**:
+     - [src/routes/index.tsx](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/index.tsx): added missing `nextMonth` dependency to dashboard `useMemo`.
+     - [src/routes/profile.tsx](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/profile.tsx): narrowed overly broad `msg.includes("identity")` match (prevented false switch-account warnings), wired guest `"Create an account to use this →"` directly to `handleUpgradeClick`, added `void` on `performSignOut()`, and guarded `seedDemo()` against non-UUID preview categories.
+     - [src/routes/friends.tsx](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/friends.tsx): added `onError` toast feedback to cheer, accept, decline, remove, block, unblock, and privacy mutations.
+   - **Test & Assertion Updates**:
+     - Added `escapeCsvCell` and `isUuid` unit tests in [tests/logic.test.ts](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/tests/logic.test.ts).
+     - Extended [tests/phase1a-catalog-assertions.sql](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/tests/phase1a-catalog-assertions.sql) with checks for `10` system default categories and zero excess `authenticated` table privileges.
+     - Updated [e2e/smoke.spec.ts](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/e2e/smoke.spec.ts) with `ensureGuestSession(page)` so all 3 Playwright specs work with the `AuthPopup` onboarding dialog.
+     - Updated [docs/phase1a-rollback.md](file:///C:/Users/andem/Desktop/SpendWise/SpendWise/docs/phase1a-rollback.md) with safe rollback guidance for `20261214200000`.
 
-3. **Git Transport TLS Fix (Without Disabling Verification)**
-   - Configured repo-local Git OpenSSL CA handling (`http.sslBackend = openssl`, `http.sslCAInfo` pointing to `ca-bundle.crt`, cleanly overridden by `GIT_SSL_CAINFO` inside the sandbox proxy) so `git ls-remote` succeeds with TLS verification active.
-
-4. **Permanent Integrated Development Workflow**
-   - Updated `AGENTS.md` with the 11-step end-to-end development workflow, workspace-scoped MCP rules, secret/TLS guardrails, and mandatory approval gates before production database writes, destructive SQL, or deployments.
-
-5. **Vercel & AI Scope Kept Deferred**
-   - Cleared the unscoped `https://mcp.vercel.com` entry from `~/.gemini/config/mcp_config.json` and prepared local `.agents/plugins/spendwise-vercel/` files (deferred/unauthenticated until tomorrow).
-   - Kept `src/lib/ai.server.ts` stub intact pending `AI_API_KEY` / `AI_MODEL`.
+3. **Earlier Session Checkpoint (Preserved)**
+   - Local `.env` configured with non-`VITE_` `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` (`http://localhost:8080` serves all 8 routes HTTP `200`).
+   - Repo-local Git OpenSSL TLS configured (`http.sslBackend = openssl` + `ca-bundle.crt`).
+   - `AGENTS.md` enforces the 11-step integrated workflow and approval gates.
+   - Vercel MCP (`.agents/plugins/spendwise-vercel/`) and AI API (`src/lib/ai.server.ts`) remain deferred.
 
 ---
 
 ## 2. Verification & Test Results
 
-| Check                                       | Result                    | Details                                                                                                                                                                                             |
-| :------------------------------------------ | :------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npx tsc --noEmit`                          | **PASSED**                | `0` type errors                                                                                                                                                                                     |
-| `npm run lint`                              | **PASSED**                | `0` errors, `20` pre-existing warnings                                                                                                                                                              |
-| `npx prettier --check`                      | **PASSED**                | Formatting clean across checked source, test, config, and docs files                                                                                                                                |
-| `npm run build`                             | **PASSED**                | Vite + Nitro SSR/client bundle built cleanly                                                                                                                                                        |
-| `npm run test` (`vitest run`)               | **51 PASSED / 8 SKIPPED** | `tests/wishlist.test.ts` (`12`), `tests/logic.test.ts` (`29`), `tests/security.test.ts` (`10`) passed; `tests/db-security.test.ts` (`8` tests) skipped because `TEST_SUPABASE_*` env vars are unset |
-| Local dev server (`http://localhost:8080/`) | **PASSED**                | Returns `HTTP 200` (`Your month — SpendWise`) with zero `DEV_STDERR`                                                                                                                                |
-| `e2e/smoke.spec.ts` (3 Playwright specs)    | **NOT EXECUTED**          | Deferred until Option B `SpendWise-Dev` DB is available (avoids creating test users in production)                                                                                                  |
+> Latest run executed after 2026-12-14 edits (recorded below once updated by verification pass).
+
+| Check                                    | Result                    | Details                                                                                                                                                                                                |
+| :--------------------------------------- | :------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx tsc --noEmit`                       | **PASSED**                | `0` type errors                                                                                                                                                                                        |
+| `npm run lint`                           | **PASSED**                | `0` errors, `19` warnings (down from `20` after fixing `index.tsx` `useMemo` dep)                                                                                                                      |
+| `npx prettier --check`                   | **PASSED**                | Clean across all checked source, test, E2E, config, and docs files                                                                                                                                     |
+| `npm run build`                          | **PASSED**                | Vite + Nitro SSR/client bundle built cleanly (`2.51s`)                                                                                                                                                 |
+| `npm run test` (`vitest run`)            | **53 PASSED / 8 SKIPPED** | `tests/wishlist.test.ts` (`12`), `tests/logic.test.ts` (`31`), `tests/security.test.ts` (`10`) passed; `tests/db-security.test.ts` (`8` tests) skipped until `TEST_SUPABASE_*` env vars are configured |
+| `e2e/smoke.spec.ts` (3 Playwright specs) | **NOT EXECUTED**          | Deferred until Option B `SpendWise-Dev` DB is available (avoids creating test users in production)                                                                                                     |
 
 ---
 
-## 3. Supabase Connection & Migration Status
+## 3. Supabase Connection & Pending Migrations
 
-- **Active MCP Server:** `spendwise-supabase_db` (`https://oxsnubephyhdpjrldzqz.supabase.co`)
-- **Non-Destructive Capabilities Verified:**
-  - `get_project_url`, `list_tables` (`13` `public.*` tables, all `rls_enabled: true`, `0` rows), `list_migrations`, `list_extensions`, `execute_sql` (`current_user = postgres`, `43` RLS policies, `19` routines), `query_logs`, `get_advisors` (`security`), and `generate_typescript_types`.
-- **Write / DDL Capabilities:**
-  - `apply_migration` and write `execute_sql` are exposed with `postgres` role privileges and `spenditwise` read/write permissions; intentionally **not executed** on production without approval.
-- **Migration History Reconciliation:**
-  - Live `oxsnubephyhdpjrldzqz` holds `16` applied migrations (`20260827195953` through `20261016160000`, plus `20261016134125` `atomic_mark_wishlist_bought`, whose executable SQL matches local `supabase/migrations/20261016170000_atomic_mark_wishlist_bought.sql` verbatim). Keep `20261016170000` locally so fresh dev DBs run `20261016160000` before `170000`; do **not** re-apply `170000` on production.
-- **Pending Local Phase 1A Migrations (4 — Unapplied):**
-  1. `supabase/migrations/20261211180000_phase1a_security_hardening.sql` (Expand/Harden: `profiles` UPDATE columns, `set_username` `FOR UPDATE`, guest profile read restriction, block-aware `are_friends()` & group expenses, `group_members` policies/trigger, `can_use_category()` ownership checks, `search_path` hardening, RPC/table grant revocations)
-  2. `supabase/migrations/20261211180100_phase1a_profile_private_columns.sql` (Expand: adds `get_my_private_profile()` RPC)
-  3. `supabase/migrations/20261211180200_phase1a_friendships_update.sql` (Harden: `friendships` INSERT/UPDATE/DELETE policies & immutability/default triggers)
-  4. `supabase/migrations/20261211180300_phase1a_profile_select_contract.sql` (Contract: removes direct `SELECT` on `monthly_income`, `username_changes`, `username_period_start` from `public.profiles` — apply **only after** deploying compatible app code)
-- **TypeScript Schema Sync:** `src/integrations/supabase/types.ts` currently matches live `oxsnubephyhdpjrldzqz` (pre-Phase 1A); regenerate via `generate_typescript_types` after applying Phase 1A migrations.
-
----
-
-## 4. Remaining Security Tasks & Legacy Credential Cleanup
-
-### Legacy Global Supabase Credential Cleanup (Manual)
-
-Even though the global `supabase` plugin is disabled (`"enabled": false`), the legacy unrestricted credentials from earlier setup still exist and should be cleaned up:
-
-1. **Revoke Server-Side OAuth App:** Open **Supabase Dashboard → Account Settings → OAuth Apps → Authorized apps**, select the old Antigravity / Supabase MCP app, and click **Revoke access**.
-2. **Delete Cached Windows Credential Manager Targets:** Run locally in PowerShell:
-   ```powershell
-   cmdkey /delete:LegacyGeneric:target=antigravity.plugins:u200c2cabd57db3be/mcp-oauth:supabase:https://mcp.supabase.com/mcp
-   cmdkey /delete:LegacyGeneric:target=Supabase CLI:supabase
-   ```
-3. _(Optional)_ Remove stale schema cache files at `C:\Users\andem\.gemini\antigravity\mcp\supabase_mcp` or uninstall the disabled global plugin via Customizations UI.
-
-### Open Database & Auth Security Items
-
-- **Live `get_advisors` (`security`) findings still present pre-Phase 1A:**
-  - `auth_leaked_password_protection` disabled in Supabase Auth settings.
-  - `4` `SECURITY DEFINER` trigger/helper functions executable by `anon` (`guard_guest_profile_update`, `on_expense_points`, `rls_auto_enable`, `sync_gamification`) and `8` executable by `authenticated` (`20261211180000` hardens SpendWise functions after dev DB verification).
-- **GitHub CLI Auth Blocker:** `gh auth status` reports an invalid keyring token (`gh:github.com:rohithreddy-2005`) and `gh` cannot validate the sandbox proxy CA behind Antigravity (`x509: certificate signed by unknown authority`). Re-authenticate with `gh auth login -h github.com` in a standard host terminal before pushing/opening PRs.
+- **Active MCP Server:** `spendwise-supabase_db` (`https://oxsnubephyhdpjrldzqz.supabase.co`, `postgres` role).
+- **Applied Remote Migrations (16):** `20260827195953` through `20261016160000`, plus `20261016134125` (`atomic_mark_wishlist_bought`, identical SQL to local `20261016170000_atomic_mark_wishlist_bought.sql` — do **not** re-apply `170000` on production; keep locally for fresh dev setup ordering).
+- **Pending Local Phase 1A Migrations (5 — NOT Applied to Production):**
+  1. `supabase/migrations/20261211180000_phase1a_security_hardening.sql` (Expand/Harden)
+  2. `supabase/migrations/20261211180100_phase1a_profile_private_columns.sql` (Expand: `get_my_private_profile()`)
+  3. `supabase/migrations/20261211180200_phase1a_friendships_update.sql` (Harden: `friendships` INSERT/UPDATE/DELETE)
+  4. `supabase/migrations/20261211180300_phase1a_profile_select_contract.sql` (Contract: apply **only after** deploying compatible app code)
+  5. `supabase/migrations/20261214200000_phase1a_seed_default_categories_and_privileges.sql` (Seed 10 default categories + revoke excess `authenticated` grants + add 11 FK indexes)
+- **Live Advisor Findings (Pre-Cutover):**
+  - Security: `auth_leaked_password_protection` disabled; `4` `anon_security_definer_function_executable`; `8` `authenticated_security_definer_function_executable`.
+  - Performance: `11` `unindexed_foreign_keys` (addressed by `20261214200000`); `43` `auth_rls_initplan` warnings (scheduled for Phase 1B policy `(select auth.uid())` tuning).
+- **TypeScript Schema Sync:** `src/integrations/supabase/types.ts` remains synced to pre-Phase-1A live DB; regenerate via `generate_typescript_types` after Phase 1A cutover.
 
 ---
 
-## 5. Tomorrow's Development Plan
+## 4. Remaining Blockers & Manual Cleanup
 
-1. **Finish Credential Hygiene & GitHub Push:** Complete the legacy OAuth revocation + `cmdkey /delete` cleanup and run `gh auth login -h github.com` in your host terminal; push `phase1a-security` to GitHub.
-2. **Provision Isolated `SpendWise-Dev` Database (Option B):** Create a dedicated throwaway dev Supabase project with its own project-scoped PAT and local `TEST_SUPABASE_URL`, `TEST_SUPABASE_ANON_KEY`, `TEST_SUPABASE_SERVICE_ROLE_KEY`, and `TEST_DATABASE_URL`.
-3. **Run Full PostgreSQL Security & E2E Tests:** Apply all local migrations (`20260827`–`20261211`) to `SpendWise-Dev`, execute the 8 integration tests in `tests/db-security.test.ts` + catalog assertions in `tests/phase1a-catalog-assertions.sql`, and run Playwright smoke tests (`e2e/smoke.spec.ts`) against dev.
-4. **Approved Production Phase 1A Cutover:** Upon explicit approval, apply Expand migrations (`180000`–`180200`) to `oxsnubephyhdpjrldzqz`, regenerate `src/integrations/supabase/types.ts`, verify Vercel runtime configuration & deploy updated app code, apply Contract migration (`180300`), and verify `get_advisors` cleanly.
-5. **Connect Vercel MCP (`spendwise` Only) & Check Domain/Env:** Authenticate workspace-scoped Vercel MCP (`rohithreddy-2005/spendwise`), audit Production env vars (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `VITE_*` as `Config`, non-localhost `VITE_AUTH_REDIRECT_URL`), and inspect `spendwise.vercel.app` ownership/alias status.
-6. **AI Provider Integration (Phase 2):** Implement the configured AI provider inside `src/lib/ai.server.ts` once `AI_API_KEY` and `AI_MODEL` are supplied.
+1. **Option B `SpendWise-Dev` Project Not Created Yet (Highest-Priority Blocker)**
+   - Local `docker`, `supabase` CLI, and `psql` are absent; `TEST_SUPABASE_*` env vars are unset.
+   - Free-tier setup required from user:
+     1. Create a free Supabase project named **`SpendWise-Dev`** (ensure it is separate from `oxsnubephyhdpjrldzqz`).
+     2. Create a **separate** fine-grained PAT (`sbp_fc...`) scoped **only** to `SpendWise-Dev` (Database + Migrations Read/Write) and add it locally as `"dev_db"` in gitignored `.agents/plugins/spendwise-supabase/mcp_config.json` (never commit or paste in chat).
+     3. Populate local test-only env vars (`TEST_SUPABASE_URL`, `TEST_SUPABASE_ANON_KEY`, `TEST_SUPABASE_SERVICE_ROLE_KEY`, optional `TEST_DATABASE_URL`) pointing strictly to `SpendWise-Dev` (never `oxsnubephyhdpjrldzqz` or `VITE_*`).
+     4. Enable Anonymous Sign-Ins & Email/Password Auth on `SpendWise-Dev` for `tests/db-security.test.ts` and `e2e/smoke.spec.ts`.
+2. **Legacy Credential Cleanup (Manual)**
+   - Revoke old org-wide Antigravity OAuth App in **Supabase Dashboard → Account Settings → OAuth Apps → Authorized apps**.
+   - Delete two leftover Windows Credential Manager entries in PowerShell:
+     ```powershell
+     cmdkey /delete:LegacyGeneric:target=antigravity.plugins:u200c2cabd57db3be/mcp-oauth:supabase:https://mcp.supabase.com/mcp
+     cmdkey /delete:LegacyGeneric:target=Supabase CLI:supabase
+     ```
+3. **Production Auth Hardening (Manual Dashboard Toggle)**
+   - Enable **Leaked Password Protection** in Supabase Auth (`oxsnubephyhdpjrldzqz`).
+   - _(Note: Vercel MCP, `gh auth login`, and AI API key remain deferred per user request.)_
+
+---
+
+## 5. Prioritized Development Roadmap
+
+- **Phase 1A (Current — Complete After `SpendWise-Dev` Verification):**
+  - Apply all 17 baseline + 5 Phase 1A migrations to `SpendWise-Dev` via MCP (`dev_db`).
+  - Run `tests/phase1a-catalog-assertions.sql`, all 8 tests in `tests/db-security.test.ts`, and all 3 Playwright specs in `e2e/smoke.spec.ts`.
+  - With explicit approval, apply Expand migrations (`180000`–`180200` + `200000`) to `oxsnubephyhdpjrldzqz`, regenerate `src/integrations/supabase/types.ts`, verify/deploy app code, then apply Contract migration (`180300`).
+- **Phase 1B (UX, Performance & Quality):**
+  - Replace `any` usages (remove remaining 20 ESLint warnings), switch `createServerFn().inputValidator()` to `.validator()`, add route loading skeletons & consistent error banners, optimize 43 `auth_rls_initplan` policies with `(select auth.uid())`, verify 360px mobile layout live in Chrome.
+- **Phase 2 (Financial Management):**
+  - Income tracking (`income_entries` table + RLS + dashboard net balance), full paginated/sortable transaction history, recurring transactions templates, unified savings goals, monthly summaries.
+- **Phase 3 (PWA & Safe Offline):**
+  - Web app manifest + app icons + install prompt handling + static-shell-only service worker (never caching authenticated financial API JSON), online/offline banner, safe local draft queue.
+- **Phase 4 (Live AI Financial Advisor):**
+  - Plug provider adapter into `src/lib/ai.server.ts` once `AI_API_KEY`/`AI_MODEL` supplied, per-user rate limiting, privacy-minimized financial snapshots, strict schema validation, and resilient fallback UX.

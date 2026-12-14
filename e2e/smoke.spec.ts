@@ -1,5 +1,16 @@
 import fs from "node:fs";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+async function ensureGuestSession(page: Page) {
+  const guestBtn = page.getByRole("button", { name: /Continue as guest/i });
+  try {
+    await guestBtn.waitFor({ state: "visible", timeout: 5000 });
+    await guestBtn.click();
+    await expect(guestBtn).toBeHidden({ timeout: 15000 });
+  } catch {
+    // Already signed in or modal already dismissed
+  }
+}
 
 function recordCreatedUserId(id: string) {
   const p = "scratch/.playwright_created_users.json";
@@ -49,10 +60,11 @@ test.describe("SpendWise Smoke Suite", () => {
       }
     });
 
-    // 1. First visit lands on dashboard
+    // 1. First visit lands on dashboard and starts guest session via AuthPopup
     await page.goto("/");
     await expect(page).toHaveTitle(/SpendWise/);
     await page.waitForSelector("main", { timeout: 20000 });
+    await ensureGuestSession(page);
 
     // 2. Profile: verify currency selector lists INR first, ensure INR selected, test theme toggle
     await page.goto("/profile");
@@ -198,6 +210,7 @@ test.describe("SpendWise Smoke Suite", () => {
     await page.setViewportSize({ width: 360, height: 640 });
     await page.goto("/");
     await page.waitForSelector("main", { timeout: 20000 });
+    await ensureGuestSession(page);
 
     // Bottom navigation bar visible on mobile
     const bottomNav = page.locator("nav.lg\\:hidden");
@@ -243,6 +256,7 @@ test.describe("SpendWise Smoke Suite", () => {
     // 1. Visit Home and check Plan to buy dashboard card
     await page.goto("/");
     await page.waitForSelector("main", { timeout: 20000 });
+    await ensureGuestSession(page);
     const wishlistCard = page.locator("a[href='/wishlist']").first();
     await expect(wishlistCard).toBeVisible();
 
