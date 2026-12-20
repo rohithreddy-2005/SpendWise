@@ -133,5 +133,12 @@ test.describe("SpendItWise Phase 2C E2E", () => {
     await expect(main).toContainText("₹300", { timeout: 15000 });
     await expect(main).toContainText("Refunds ₹200", { timeout: 15000 });
     await expect(page.getByRole("button", { name: "Ledger CSV", exact: true })).toBeEnabled();
+
+    // 4. Verify redundant floating Quick Add pill is gone on mobile 360px
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("/");
+    await page.waitForSelector("main", { timeout: 15000 });
+    await expect(page.getByRole("link", { name: "Add an expense" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Add transaction" })).toBeVisible();
   });
 });

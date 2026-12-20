@@ -8,7 +8,6 @@ import {
   Flame,
   Landmark,
   PiggyBank,
-  Plus,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -264,7 +263,7 @@ function Dashboard() {
   const overallTone = budgetTone(stats.total, stats.limitTotal);
 
   return (
-    <div className="space-y-7 pb-24 lg:pb-8">
+    <div className="space-y-7 pb-4">
       {expensesError || budgetsError || accountsError ? (
         <QueryErrorBanner
           message="Couldn't refresh your latest spending data. Check your connection and retry."
@@ -694,7 +693,7 @@ function Dashboard() {
       {/* Plan to buy */}
       {modules.wishlist ? <WishlistDashboardCard userId={user?.id} currency={currency} /> : null}
 
-      <AiChatPanel />
+      {modules.insights ? <AiChatPanel /> : null}
       <ReceiptScanner />
 
       {/* Rewards: tier progress + achievements */}
@@ -746,16 +745,6 @@ function Dashboard() {
         userId={user?.id}
         initialPreferences={resolvedPrefs}
       />
-
-      {/* One-tap quick add — mobile/tablet thumb reach (desktop sidebar already has + Add transaction) */}
-      <Link
-        to="/add"
-        aria-label="Add an expense"
-        className="press fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-4 z-30 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary pl-5 pr-6 text-sm font-medium text-primary-foreground shadow-gold lg:hidden"
-      >
-        <Plus className="size-5" strokeWidth={2.4} />
-        Quick add
-      </Link>
     </div>
   );
 }

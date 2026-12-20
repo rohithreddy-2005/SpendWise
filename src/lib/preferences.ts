@@ -73,7 +73,7 @@ export const MODULE_META: Record<ModuleKey, { label: string; description: string
   },
   insights: {
     label: "Insights",
-    description: "Rule-based spending nudges and budget-pace tips.",
+    description: "Rule-based spending nudges, budget tips, and spending Q&A.",
   },
   friends: {
     label: "Friends & leaderboard",
