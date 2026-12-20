@@ -12,11 +12,16 @@ import {
 import { useCategories } from "@/lib/data";
 import {
   TX_TYPE_LABEL,
+  isAssetAccount,
+  isCreditCardAccount,
+  isSpendAccount,
   useAccounts,
   useIncomeSources,
   useLinkedRefundTotal,
   useRecordTransaction,
+  useUpdateCardCashback,
   useUpdateTransaction,
+  useVoidPaymentGroup,
   useVoidTransaction,
   type LedgerTransactionDetail,
 } from "@/lib/ledger";
@@ -42,10 +47,32 @@ export function TransactionDialog({
   userId,
 }: TransactionDialogProps) {
   const { data: accounts = [] } = useAccounts(userId);
-  const activeAccounts = useMemo(
+  const allActiveAccounts = useMemo(
     () => accounts.filter((a) => a.status === "active" && a.id),
     [accounts],
   );
+  const isCardCashback = transaction?.metadata?.["kind"] === "card_cashback";
+  const cbKind =
+    typeof transaction?.metadata?.["cashback_kind"] === "string"
+      ? (transaction.metadata["cashback_kind"] as string)
+      : "";
+  const activeAccounts = useMemo(() => {
+    if (!transaction) return allActiveAccounts;
+    if (transaction.tx_type === "transfer") return allActiveAccounts;
+    if (transaction.tx_type === "income") {
+      if (isCardCashback) {
+        if (cbKind === "card_cashback" || cbKind === "statement_credit") {
+          return allActiveAccounts.filter((a) => isCreditCardAccount(a));
+        }
+        if (cbKind === "bank_cashback") {
+          return allActiveAccounts.filter((a) => isAssetAccount(a));
+        }
+        return allActiveAccounts.filter((a) => isSpendAccount(a));
+      }
+      return allActiveAccounts.filter((a) => isAssetAccount(a));
+    }
+    return allActiveAccounts.filter((a) => isSpendAccount(a));
+  }, [allActiveAccounts, transaction, isCardCashback, cbKind]);
   const { data: categories = [] } = useCategories();
   const { data: incomeSources = [] } = useIncomeSources(userId);
   const { data: alreadyRefundedPaise = 0 } = useLinkedRefundTotal(
@@ -55,7 +82,9 @@ export function TransactionDialog({
   );
 
   const updateTx = useUpdateTransaction();
+  const updateCashback = useUpdateCardCashback();
   const voidTx = useVoidTransaction();
+  const voidGroup = useVoidPaymentGroup();
   const recordTx = useRecordTransaction();
 
   const [mode, setMode] = useState<"edit" | "refund">("edit");
@@ -68,6 +97,7 @@ export function TransactionDialog({
   const [categoryId, setCategoryId] = useState("");
   const [incomeSourceId, setIncomeSourceId] = useState("");
   const [reason, setReason] = useState("");
+  const [rewardProgram, setRewardProgram] = useState("");
   const [refundReqId, setRefundReqId] = useState("");
   const [confirmVoid, setConfirmVoid] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -89,6 +119,11 @@ export function TransactionDialog({
     setAmount(paiseToInputString(Number(transaction.amount_paise)));
     setTitle(transaction.title);
     setNote(transaction.note ?? "");
+    setRewardProgram(
+      typeof transaction.metadata?.["reward_program"] === "string"
+        ? (transaction.metadata["reward_program"] as string)
+        : "",
+    );
     setOccurredOn(transaction.occurred_on);
     setCategoryId(transaction.expense_category_id ?? "");
     setIncomeSourceId(transaction.income_source_id ?? "");
@@ -109,6 +144,7 @@ export function TransactionDialog({
 
   const isPosted = transaction.status === "posted";
   const isAdjustment = transaction.tx_type === "adjustment";
+  const isGrouped = Boolean(transaction.payment_group_id);
   const refundablePaise = Math.max(0, Number(transaction.amount_paise) - alreadyRefundedPaise);
 
   async function handleSave(e: React.FormEvent) {
@@ -143,6 +179,20 @@ export function TransactionDialog({
           clientRequestId: refundReqId,
         });
         toast.success(`Refund of ${formatPaise(paise)} recorded`);
+        onOpenChange(false);
+      } else if (isCardCashback) {
+        await updateCashback.mutateAsync({
+          txId: transaction.id,
+          accountId,
+          amountPaise: paise,
+          occurredOn,
+          title: title.trim() || transaction.title,
+          incomeSourceId: transaction.tx_type === "income" ? incomeSourceId : null,
+          rewardProgram,
+          note: note || null,
+          reason: reason || null,
+        });
+        toast.success("Cashback updated");
         onOpenChange(false);
       } else {
         await updateTx.mutateAsync({
@@ -248,8 +298,15 @@ export function TransactionDialog({
           </div>
         ) : null}
 
-        {!isPosted || isAdjustment ? (
+        {!isPosted || isAdjustment || isGrouped ? (
           <div className="space-y-3 py-1 text-sm">
+            {isGrouped && isPosted ? (
+              <p className="rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-foreground">
+                This entry belongs to a linked payment group (such as an EMI split, loan disbursal,
+                card repayment, or write-off). Individual legs cannot be edited separately — voiding
+                reverses every linked leg atomically.
+              </p>
+            ) : null}
             <div className="rounded-xl bg-muted/40 p-3 space-y-1">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Amount</span>
@@ -276,7 +333,34 @@ export function TransactionDialog({
               ) : null}
             </div>
             <DialogFooter>
-              {isPosted && isAdjustment ? (
+              {isPosted && isGrouped ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (!transaction.payment_group_id || busy) return;
+                    setBusy(true);
+                    setErrorMsg(null);
+                    try {
+                      await voidGroup.mutateAsync({
+                        groupId: transaction.payment_group_id,
+                        reason: reason.trim() || "Voided linked payment group",
+                      });
+                      toast.success("Linked payment group voided");
+                      onOpenChange(false);
+                    } catch (err) {
+                      setErrorMsg(
+                        err instanceof Error ? err.message : "Could not void payment group",
+                      );
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="press rounded-xl border border-bad/40 px-4 py-2 text-xs font-medium text-bad hover:bg-bad/10 disabled:opacity-50"
+                >
+                  {busy ? "Voiding..." : "Void linked payment"}
+                </button>
+              ) : isPosted && isAdjustment ? (
                 <button
                   type="button"
                   disabled={busy}
@@ -437,6 +521,26 @@ export function TransactionDialog({
                     </option>
                   ))}
                 </select>
+              </div>
+            ) : null}
+
+            {mode === "edit" && isCardCashback ? (
+              <div>
+                <label
+                  htmlFor="tx-reward-prog"
+                  className="label-meta mb-1 block text-muted-foreground"
+                >
+                  Reward program (optional)
+                </label>
+                <input
+                  id="tx-reward-prog"
+                  type="text"
+                  value={rewardProgram}
+                  onChange={(e) => setRewardProgram(e.target.value)}
+                  maxLength={80}
+                  placeholder="e.g. HDFC CashBack"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                />
               </div>
             ) : null}
 

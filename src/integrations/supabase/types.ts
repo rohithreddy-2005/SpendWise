@@ -103,6 +103,141 @@ export type Database = {
         };
         Relationships: [];
       };
+      credit_card_details: {
+        Row: {
+          account_id: string;
+          annual_fee_paise: number;
+          created_at: string;
+          credit_limit_paise: number;
+          due_day: number | null;
+          due_mode: string;
+          due_offset_days: number | null;
+          issuer_name: string | null;
+          last4: string | null;
+          network: string | null;
+          statement_day: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          annual_fee_paise?: number;
+          created_at?: string;
+          credit_limit_paise: number;
+          due_day?: number | null;
+          due_mode?: string;
+          due_offset_days?: number | null;
+          issuer_name?: string | null;
+          last4?: string | null;
+          network?: string | null;
+          statement_day: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          account_id?: string;
+          annual_fee_paise?: number;
+          created_at?: string;
+          credit_limit_paise?: number;
+          due_day?: number | null;
+          due_mode?: string;
+          due_offset_days?: number | null;
+          issuer_name?: string | null;
+          last4?: string | null;
+          network?: string | null;
+          statement_day?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "credit_card_details_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "account_balances";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "credit_card_details_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "credit_card_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "credit_card_details_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "financial_accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "credit_card_details_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "loan_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+        ];
+      };
+      credit_card_statements: {
+        Row: {
+          account_id: string;
+          calculated_balance_paise: number;
+          created_at: string;
+          due_date: string;
+          id: string;
+          min_due_paise: number | null;
+          notes: string | null;
+          period_end: string;
+          period_start: string | null;
+          snapshot_reconciled_at: string | null;
+          updated_at: string;
+          user_id: string;
+          user_statement_balance_paise: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          calculated_balance_paise?: number;
+          created_at?: string;
+          due_date: string;
+          id?: string;
+          min_due_paise?: number | null;
+          notes?: string | null;
+          period_end: string;
+          period_start?: string | null;
+          snapshot_reconciled_at?: string | null;
+          updated_at?: string;
+          user_id: string;
+          user_statement_balance_paise?: number | null;
+        };
+        Update: {
+          account_id?: string;
+          calculated_balance_paise?: number;
+          created_at?: string;
+          due_date?: string;
+          id?: string;
+          min_due_paise?: number | null;
+          notes?: string | null;
+          period_end?: string;
+          period_start?: string | null;
+          snapshot_reconciled_at?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          user_statement_balance_paise?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "credit_card_statements_card_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_card_details";
+            referencedColumns: ["account_id", "user_id"];
+          },
+        ];
+      };
       expenses: {
         Row: {
           amount: number;
@@ -385,8 +520,22 @@ export type Database = {
             foreignKeyName: "ledger_audit_log_account_id_fkey";
             columns: ["account_id"];
             isOneToOne: false;
+            referencedRelation: "credit_card_summary";
+            referencedColumns: ["account_id"];
+          },
+          {
+            foreignKeyName: "ledger_audit_log_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
             referencedRelation: "financial_accounts";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ledger_audit_log_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_summary";
+            referencedColumns: ["account_id"];
           },
           {
             foreignKeyName: "ledger_audit_log_transaction_id_fkey";
@@ -394,6 +543,103 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "ledger_transactions";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      ledger_payment_groups: {
+        Row: {
+          client_request_id: string | null;
+          created_at: string;
+          fee_paise: number;
+          group_kind: string;
+          id: string;
+          interest_paise: number;
+          loan_installment_id: string | null;
+          note: string | null;
+          occurred_on: string;
+          primary_account_id: string;
+          principal_paise: number;
+          request_fingerprint: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+          void_reason: string | null;
+          voided_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_request_id?: string | null;
+          created_at?: string;
+          fee_paise?: number;
+          group_kind: string;
+          id?: string;
+          interest_paise?: number;
+          loan_installment_id?: string | null;
+          note?: string | null;
+          occurred_on: string;
+          primary_account_id: string;
+          principal_paise?: number;
+          request_fingerprint?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Update: {
+          client_request_id?: string | null;
+          created_at?: string;
+          fee_paise?: number;
+          group_kind?: string;
+          id?: string;
+          interest_paise?: number;
+          loan_installment_id?: string | null;
+          note?: string | null;
+          occurred_on?: string;
+          primary_account_id?: string;
+          principal_paise?: number;
+          request_fingerprint?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ledger_payment_groups_acct_fk";
+            columns: ["primary_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "ledger_payment_groups_acct_fk";
+            columns: ["primary_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_card_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "ledger_payment_groups_acct_fk";
+            columns: ["primary_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "financial_accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "ledger_payment_groups_acct_fk";
+            columns: ["primary_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "ledger_payment_groups_installment_fk";
+            columns: ["loan_installment_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_installments";
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -438,8 +684,22 @@ export type Database = {
             foreignKeyName: "ledger_postings_acct_fk";
             columns: ["account_id", "user_id"];
             isOneToOne: false;
+            referencedRelation: "credit_card_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "ledger_postings_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
             referencedRelation: "financial_accounts";
             referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "ledger_postings_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_summary";
+            referencedColumns: ["account_id", "user_id"];
           },
           {
             foreignKeyName: "ledger_postings_tx_fk";
@@ -464,6 +724,7 @@ export type Database = {
           metadata: NonNullable<Json>;
           note: string | null;
           occurred_on: string;
+          payment_group_id: string | null;
           related_tx_id: string | null;
           request_fingerprint: string | null;
           revision: number;
@@ -489,6 +750,7 @@ export type Database = {
           metadata?: NonNullable<Json>;
           note?: string | null;
           occurred_on?: string;
+          payment_group_id?: string | null;
           related_tx_id?: string | null;
           request_fingerprint?: string | null;
           revision?: number;
@@ -513,6 +775,7 @@ export type Database = {
           metadata?: NonNullable<Json>;
           note?: string | null;
           occurred_on?: string;
+          payment_group_id?: string | null;
           related_tx_id?: string | null;
           request_fingerprint?: string | null;
           revision?: number;
@@ -547,11 +810,195 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "ledger_transactions_payment_group_fk";
+            columns: ["payment_group_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_payment_groups";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
             foreignKeyName: "ledger_transactions_related_tx_id_fkey";
             columns: ["related_tx_id"];
             isOneToOne: false;
             referencedRelation: "ledger_transactions";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      loan_installments: {
+        Row: {
+          actual_fee_paise: number;
+          actual_interest_paise: number;
+          actual_paid_on: string | null;
+          actual_principal_paise: number;
+          created_at: string;
+          due_date: string;
+          estimated_closing_paise: number;
+          estimated_interest_paise: number;
+          estimated_opening_paise: number;
+          estimated_principal_paise: number;
+          estimated_total_paise: number;
+          id: string;
+          installment_no: number;
+          loan_account_id: string;
+          skip_reason: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actual_fee_paise?: number;
+          actual_interest_paise?: number;
+          actual_paid_on?: string | null;
+          actual_principal_paise?: number;
+          created_at?: string;
+          due_date: string;
+          estimated_closing_paise: number;
+          estimated_interest_paise: number;
+          estimated_opening_paise: number;
+          estimated_principal_paise: number;
+          estimated_total_paise: number;
+          id?: string;
+          installment_no: number;
+          loan_account_id: string;
+          skip_reason?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          actual_fee_paise?: number;
+          actual_interest_paise?: number;
+          actual_paid_on?: string | null;
+          actual_principal_paise?: number;
+          created_at?: string;
+          due_date?: string;
+          estimated_closing_paise?: number;
+          estimated_interest_paise?: number;
+          estimated_opening_paise?: number;
+          estimated_principal_paise?: number;
+          estimated_total_paise?: number;
+          id?: string;
+          installment_no?: number;
+          loan_account_id?: string;
+          skip_reason?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "loan_installments_loan_fk";
+            columns: ["loan_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "loans";
+            referencedColumns: ["account_id", "user_id"];
+          },
+        ];
+      };
+      loans: {
+        Row: {
+          account_id: string;
+          annual_interest_bps: number;
+          client_request_id: string | null;
+          computed_emi_paise: number | null;
+          counterparty_name: string;
+          created_at: string;
+          direction: string;
+          emi_day: number | null;
+          interest_type: string;
+          loan_category: string;
+          loan_kind: string;
+          next_due_date: string | null;
+          note: string | null;
+          opening_outstanding_paise: number;
+          original_principal_paise: number;
+          payment_frequency: string;
+          request_fingerprint: string | null;
+          start_date: string;
+          status: string;
+          tenure_months: number | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          annual_interest_bps?: number;
+          client_request_id?: string | null;
+          computed_emi_paise?: number | null;
+          counterparty_name: string;
+          created_at?: string;
+          direction: string;
+          emi_day?: number | null;
+          interest_type?: string;
+          loan_category: string;
+          loan_kind: string;
+          next_due_date?: string | null;
+          note?: string | null;
+          opening_outstanding_paise?: number;
+          original_principal_paise: number;
+          payment_frequency?: string;
+          request_fingerprint?: string | null;
+          start_date: string;
+          status?: string;
+          tenure_months?: number | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          account_id?: string;
+          annual_interest_bps?: number;
+          client_request_id?: string | null;
+          computed_emi_paise?: number | null;
+          counterparty_name?: string;
+          created_at?: string;
+          direction?: string;
+          emi_day?: number | null;
+          interest_type?: string;
+          loan_category?: string;
+          loan_kind?: string;
+          next_due_date?: string | null;
+          note?: string | null;
+          opening_outstanding_paise?: number;
+          original_principal_paise?: number;
+          payment_frequency?: string;
+          request_fingerprint?: string | null;
+          start_date?: string;
+          status?: string;
+          tenure_months?: number | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "loans_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "account_balances";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "loans_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "credit_card_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "loans_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "financial_accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "loans_acct_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "loan_summary";
+            referencedColumns: ["account_id", "user_id"];
           },
         ];
       };
@@ -843,6 +1290,55 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      credit_card_summary: {
+        Row: {
+          account_id: string | null;
+          annual_fee_paise: number | null;
+          available_credit_paise: number | null;
+          cashback_credits_after_stmt_paise: number | null;
+          credit_limit_paise: number | null;
+          current_cycle_end: string | null;
+          current_cycle_start: string | null;
+          description: string | null;
+          due_day: number | null;
+          due_mode: string | null;
+          due_offset_days: number | null;
+          institution_name: string | null;
+          issuer_name: string | null;
+          last4: string | null;
+          latest_stmt_end: string | null;
+          latest_stmt_start: string | null;
+          live_stmt_recomputed_paise: number | null;
+          min_due_paise: number | null;
+          name: string | null;
+          network: string | null;
+          next_due_date: string | null;
+          opening_balance_date: string | null;
+          opening_balance_paise: number | null;
+          over_limit: boolean | null;
+          overpaid_paise: number | null;
+          owed_paise: number | null;
+          payments_after_stmt_paise: number | null;
+          posting_count: number | null;
+          raw_balance_paise: number | null;
+          refunds_after_stmt_paise: number | null;
+          remaining_statement_due_paise: number | null;
+          snapshot_calculated_balance_paise: number | null;
+          sort_order: number | null;
+          statement_balance_paise: number | null;
+          statement_day: number | null;
+          statement_snapshot_differs: boolean | null;
+          statement_source: string | null;
+          status: Database["public"]["Enums"]["account_status"] | null;
+          unbilled_net_paise: number | null;
+          unbilled_spend_paise: number | null;
+          user_id: string | null;
+          user_statement_balance_paise: number | null;
+          utilization_bps: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       ledger_monthly_summary: {
         Row: {
           currency: string | null;
@@ -857,6 +1353,65 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      loan_summary: {
+        Row: {
+          account_class: Database["public"]["Enums"]["account_class"] | null;
+          account_id: string | null;
+          account_status: Database["public"]["Enums"]["account_status"] | null;
+          account_type: Database["public"]["Enums"]["account_type"] | null;
+          annual_interest_bps: number | null;
+          computed_emi_paise: number | null;
+          counterparty_name: string | null;
+          direction: string | null;
+          emi_day: number | null;
+          fees_paid_paise: number | null;
+          institution_name: string | null;
+          interest_paid_paise: number | null;
+          interest_type: string | null;
+          is_schedule_estimated: boolean | null;
+          loan_category: string | null;
+          loan_kind: string | null;
+          loan_status: string | null;
+          name: string | null;
+          next_due_date: string | null;
+          next_installment_paise: number | null;
+          note: string | null;
+          opening_balance_date: string | null;
+          opening_balance_paise: number | null;
+          opening_outstanding_paise: number | null;
+          original_principal_paise: number | null;
+          payment_frequency: string | null;
+          posting_count: number | null;
+          principal_repaid_paise: number | null;
+          raw_balance_paise: number | null;
+          remaining_principal_paise: number | null;
+          start_date: string | null;
+          tenure_months: number | null;
+          upcoming_installments_count: number | null;
+          user_id: string | null;
+          write_off_paise: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      net_worth_summary: {
+        Row: {
+          active_net_position_paise: number | null;
+          archived_assets_paise: number | null;
+          archived_card_owed_paise: number | null;
+          card_credit_paise: number | null;
+          card_owed_paise: number | null;
+          liquid_assets_paise: number | null;
+          loan_owed_paise: number | null;
+          other_payable_paise: number | null;
+          receivables_paise: number | null;
+          total_credit_limit_paise: number | null;
+          tracked_net_position_paise: number | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
     };
     Functions: {
       award_points: {
@@ -864,6 +1419,48 @@ export type Database = {
         Returns: undefined;
       };
       clear_demo_expenses: { Args: Record<PropertyKey, never>; Returns: number };
+      create_credit_card: {
+        Args: {
+          p_annual_fee_paise?: number;
+          p_credit_limit_paise: number;
+          p_description?: string;
+          p_due_day?: number;
+          p_due_mode: string;
+          p_due_offset_days?: number;
+          p_issuer_name?: string;
+          p_last4?: string;
+          p_name: string;
+          p_network?: string;
+          p_opening_balance_date?: string;
+          p_opening_owed_paise?: number;
+          p_statement_day: number;
+        };
+        Returns: string;
+      };
+      create_loan_with_schedule: {
+        Args: {
+          p_annual_interest_bps?: number;
+          p_client_request_id?: string;
+          p_counterparty_name: string;
+          p_direction: string;
+          p_disbursal_account_id?: string;
+          p_emi_day?: number;
+          p_interest_type?: string;
+          p_loan_category: string;
+          p_loan_kind: string;
+          p_name: string;
+          p_next_due_date?: string;
+          p_note?: string;
+          p_opening_outstanding_paise?: number;
+          p_original_principal_paise: number;
+          p_payment_frequency?: string;
+          p_processing_fee_paise?: number;
+          p_record_disbursal?: boolean;
+          p_start_date: string;
+          p_tenure_months?: number;
+        };
+        Returns: string;
+      };
       friends_leaderboard: {
         Args: { period: string };
         Returns: {
@@ -908,6 +1505,43 @@ export type Database = {
         };
         Returns: string;
       };
+      record_card_cashback: {
+        Args: {
+          p_account_id: string;
+          p_amount_paise: number;
+          p_cashback_kind: string;
+          p_client_request_id?: string;
+          p_income_source_id?: string;
+          p_note?: string;
+          p_occurred_on: string;
+          p_related_tx_id?: string;
+          p_reward_program?: string;
+          p_title?: string;
+        };
+        Returns: string;
+      };
+      record_card_repayment: {
+        Args: {
+          p_amount_paise: number;
+          p_card_account_id: string;
+          p_client_request_id?: string;
+          p_from_account_id: string;
+          p_note?: string;
+          p_occurred_on: string;
+          p_title?: string;
+        };
+        Returns: string;
+      };
+      record_debt_write_off: {
+        Args: {
+          p_amount_paise: number;
+          p_client_request_id?: string;
+          p_loan_account_id: string;
+          p_occurred_on?: string;
+          p_reason?: string;
+        };
+        Returns: string;
+      };
       record_ledger_transaction: {
         Args: {
           p_account_id?: string;
@@ -923,6 +1557,22 @@ export type Database = {
           p_title: string;
           p_to_account_id?: string;
           p_tx_type: Database["public"]["Enums"]["ledger_tx_type"];
+        };
+        Returns: string;
+      };
+      record_loan_payment: {
+        Args: {
+          p_cash_account_id: string;
+          p_client_request_id?: string;
+          p_fee_paise?: number;
+          p_installment_id?: string;
+          p_interest_category_id?: string;
+          p_interest_income_source_id?: string;
+          p_interest_paise?: number;
+          p_loan_account_id: string;
+          p_note?: string;
+          p_occurred_on?: string;
+          p_principal_paise: number;
         };
         Returns: string;
       };
@@ -947,6 +1597,37 @@ export type Database = {
       };
       set_username: { Args: { u: string }; Returns: string };
       sync_gamification: { Args: Record<PropertyKey, never>; Returns: Json };
+      update_card_cashback: {
+        Args: {
+          p_account_id: string;
+          p_amount_paise: number;
+          p_income_source_id?: string;
+          p_note?: string;
+          p_occurred_on: string;
+          p_reason?: string;
+          p_reward_program?: string;
+          p_title: string;
+          p_tx_id: string;
+        };
+        Returns: string;
+      };
+      update_credit_card_settings: {
+        Args: {
+          p_account_id: string;
+          p_annual_fee_paise?: number;
+          p_credit_limit_paise: number;
+          p_description?: string;
+          p_due_day?: number;
+          p_due_mode: string;
+          p_due_offset_days?: number;
+          p_issuer_name?: string;
+          p_last4?: string;
+          p_name: string;
+          p_network?: string;
+          p_statement_day: number;
+        };
+        Returns: string;
+      };
       update_ledger_transaction: {
         Args: {
           p_account_id?: string;
@@ -962,16 +1643,52 @@ export type Database = {
         };
         Returns: string;
       };
+      update_loan_settings: {
+        Args: {
+          p_account_id: string;
+          p_counterparty_name: string;
+          p_name: string;
+          p_next_due_date?: string;
+          p_note?: string;
+        };
+        Returns: string;
+      };
+      upsert_card_statement: {
+        Args: {
+          p_account_id: string;
+          p_due_date?: string;
+          p_min_due_paise?: number;
+          p_notes?: string;
+          p_period_end: string;
+          p_period_start?: string;
+          p_recalculate_snapshot?: boolean;
+          p_user_statement_balance_paise: number;
+        };
+        Returns: string;
+      };
       username_available: { Args: { u: string }; Returns: boolean };
       void_ledger_transaction: {
         Args: { p_reason?: string; p_tx_id: string };
         Returns: string;
       };
+      void_payment_group: {
+        Args: { p_group_id: string; p_reason?: string };
+        Returns: string;
+      };
     };
     Enums: {
-      account_class: "asset" | "liability" | "investment";
+      account_class: "asset" | "liability" | "investment" | "receivable";
       account_status: "active" | "archived";
-      account_type: "cash" | "savings_bank" | "current_bank" | "digital_wallet" | "custom";
+      account_type:
+        | "cash"
+        | "savings_bank"
+        | "current_bank"
+        | "digital_wallet"
+        | "custom"
+        | "credit_card"
+        | "loan_payable"
+        | "loan_receivable"
+        | "personal_debt";
       category_kind: "essential" | "discretionary" | "health_risk";
       friend_status: "pending" | "accepted" | "declined" | "blocked";
       ledger_tx_status: "posted" | "voided";
@@ -1099,9 +1816,19 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      account_class: ["asset", "liability", "investment"],
+      account_class: ["asset", "liability", "investment", "receivable"],
       account_status: ["active", "archived"],
-      account_type: ["cash", "savings_bank", "current_bank", "digital_wallet", "custom"],
+      account_type: [
+        "cash",
+        "savings_bank",
+        "current_bank",
+        "digital_wallet",
+        "custom",
+        "credit_card",
+        "loan_payable",
+        "loan_receivable",
+        "personal_debt",
+      ],
       category_kind: ["essential", "discretionary", "health_risk"],
       friend_status: ["pending", "accepted", "declined", "blocked"],
       ledger_tx_status: ["posted", "voided"],

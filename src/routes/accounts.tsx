@@ -97,18 +97,11 @@ function AccountsPage() {
 
   const { activeAccounts, archivedAccounts, activeTotalPaise, archivedNonZeroPaise } =
     useMemo(() => {
-      const active = accounts.filter((a) => a.status === "active");
-      const archived = accounts.filter((a) => a.status === "archived");
-      const activeSum = sumPaise(
-        active
-          .filter((a) => a.account_class === "asset")
-          .map((a) => Number(a.current_balance_paise ?? 0)),
-      );
-      const archivedSum = sumPaise(
-        archived
-          .filter((a) => a.account_class === "asset")
-          .map((a) => Number(a.current_balance_paise ?? 0)),
-      );
+      const assets = accounts.filter((a) => a.account_class === "asset");
+      const active = assets.filter((a) => a.status === "active");
+      const archived = assets.filter((a) => a.status === "archived");
+      const activeSum = sumPaise(active.map((a) => Number(a.current_balance_paise ?? 0)));
+      const archivedSum = sumPaise(archived.map((a) => Number(a.current_balance_paise ?? 0)));
       return {
         activeAccounts: active,
         archivedAccounts: archived,

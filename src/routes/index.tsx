@@ -5,9 +5,12 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
+  CreditCard,
   Flame,
+  HandCoins,
   Landmark,
   PiggyBank,
+  Scale,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -38,14 +41,18 @@ import {
   useRecentExpenses,
   type ExpenseWithCategory,
 } from "@/lib/data";
+import { useCreditCards } from "@/lib/cards";
+import { formatUtilizationPct, computeUtilizationBps } from "@/lib/finance-math";
 import {
   TX_TYPE_LABEL,
   useAccounts,
   useLedgerSummary,
   useLedgerTransactions,
+  useNetWorthSummary,
   useRefundsRange,
   type LedgerTransactionDetail,
 } from "@/lib/ledger";
+import { useLoans } from "@/lib/loans";
 import { formatPaise, monthStartISO, sumPaise } from "@/lib/money";
 import {
   addMonths,
@@ -116,6 +123,9 @@ function Dashboard() {
     refetch: refetchAccounts,
   } = useAccounts(user?.id);
   const { data: ledgerSummary } = useLedgerSummary(user?.id, monthStartISO());
+  const { data: netWorth } = useNetWorthSummary(user?.id);
+  const { data: creditCards = [] } = useCreditCards(user?.id);
+  const { data: loans = [] } = useLoans(user?.id);
   const { data: recentTx = [], isLoading: recentTxLoading } = useLedgerTransactions(user?.id, {
     limit: 6,
     status: "active",
@@ -490,6 +500,150 @@ function Dashboard() {
           <p className="mt-1 text-[11px] text-muted-foreground">Income − Expenses</p>
         </div>
       </section>
+
+      {/* Tracked Financial Position (always reflects ALL recorded balances even when modules are hidden) */}
+      {(() => {
+        const cardOwed =
+          Number(netWorth?.card_owed_paise ?? 0) + Number(netWorth?.archived_card_owed_paise ?? 0);
+        const cardCredit = Number(netWorth?.card_credit_paise ?? 0);
+        const loanOwed = Number(netWorth?.loan_owed_paise ?? 0);
+        const otherPayable = Number(netWorth?.other_payable_paise ?? 0);
+        const receivables = Number(netWorth?.receivables_paise ?? 0);
+        const totalLimit = Number(netWorth?.total_credit_limit_paise ?? 0);
+        const utilBps = computeUtilizationBps(Number(netWorth?.card_owed_paise ?? 0), totalLimit);
+        const trackedNet = Number(netWorth?.tracked_net_position_paise ?? availablePaise);
+        const hasExtended =
+          cardOwed > 0 ||
+          cardCredit > 0 ||
+          loanOwed > 0 ||
+          otherPayable > 0 ||
+          receivables > 0 ||
+          totalLimit > 0;
+        const upcoming = [
+          ...creditCards
+            .filter(
+              (c) =>
+                c.status === "active" &&
+                c.next_due_date &&
+                Number(c.remaining_statement_due_paise ?? 0) > 0,
+            )
+            .map((c) => ({
+              id: `card-${c.account_id}`,
+              label: `${c.name} statement due`,
+              date: c.next_due_date!,
+              amountPaise: Number(c.remaining_statement_due_paise ?? 0),
+              to: "/cards" as const,
+            })),
+          ...loans
+            .filter((l) => l.loan_status === "active" && l.next_due_date)
+            .map((l) => ({
+              id: `loan-${l.account_id}`,
+              label: `${l.name} (${l.direction === "lent" ? "receivable" : "due"})`,
+              date: l.next_due_date!,
+              amountPaise: Number(l.next_installment_paise ?? l.remaining_principal_paise ?? 0),
+              to: "/loans" as const,
+            })),
+        ]
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .slice(0, 4);
+
+        if (!hasExtended && !modules.cards && !modules.loans) return null;
+
+        return (
+          <section className="panel space-y-4 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="label-meta flex items-center gap-1.5 text-muted-foreground">
+                  <Scale className="size-3.5 text-primary" />
+                  Tracked net financial position
+                </p>
+                <p className="figure-xl mt-1.5 text-3xl tabular-nums">{formatPaise(trackedNet)}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Assets + receivables − liabilities across all recorded accounts. Excludes
+                  investments and unredeemed reward points (not complete net worth).
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {modules.cards ? (
+                  <Link
+                    to="/cards"
+                    className="press inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                  >
+                    <CreditCard className="size-3.5 text-primary" />
+                    Cards
+                  </Link>
+                ) : null}
+                {modules.loans ? (
+                  <Link
+                    to="/loans"
+                    className="press inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                  >
+                    <HandCoins className="size-3.5 text-primary" />
+                    Loans &amp; debts
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+
+            {hasExtended ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl bg-muted/40 px-3 py-2.5">
+                  <p className="text-[11px] text-muted-foreground">Card outstanding</p>
+                  <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                    {formatPaise(cardOwed)}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {totalLimit > 0
+                      ? `${formatUtilizationPct(utilBps)} of ${formatPaise(totalLimit)} limit`
+                      : cardCredit > 0
+                        ? `${formatPaise(cardCredit)} credit balance`
+                        : "No card limit set"}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-muted/40 px-3 py-2.5">
+                  <p className="text-[11px] text-muted-foreground">Loan principal owed</p>
+                  <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                    {formatPaise(loanOwed)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-muted/40 px-3 py-2.5">
+                  <p className="text-[11px] text-muted-foreground">Other debts payable</p>
+                  <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                    {formatPaise(otherPayable)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-muted/40 px-3 py-2.5">
+                  <p className="text-[11px] text-muted-foreground">Owed to you</p>
+                  <p className="mt-0.5 font-mono text-sm font-semibold text-good tabular-nums">
+                    {formatPaise(receivables)}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
+            {(modules.cards || modules.loans) && upcoming.length > 0 ? (
+              <div className="border-t border-border pt-3">
+                <p className="label-meta mb-2 text-muted-foreground">Upcoming payments</p>
+                <div className="space-y-1.5">
+                  {upcoming.map((u) => (
+                    <Link
+                      key={u.id}
+                      to={u.to}
+                      className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors hover:bg-muted/60"
+                    >
+                      <span className="truncate font-medium">{u.label}</span>
+                      <span className="shrink-0 font-mono text-muted-foreground">{u.date}</span>
+                      <span className="shrink-0 font-mono font-semibold tabular-nums">
+                        {formatPaise(u.amountPaise)}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </section>
+        );
+      })()}
 
       {/* Accounts strip */}
       {modules.accounts && activeAssets.length > 0 ? (

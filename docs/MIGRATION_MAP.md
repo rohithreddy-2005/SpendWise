@@ -1,7 +1,7 @@
 # SpendWise Migration Reconciliation Map
 
 **Target Pre-Launch Dev Database:** `oxsnubephyhdpjrldzqz`  
-**Last Verified:** 2026-12-14
+**Last Verified:** 2026-12-20 (Phase 2E complete — 34/34 applied)
 
 ## Why Some Local Filenames Differ from Remote Versions
 
@@ -14,7 +14,7 @@ The Supabase MCP `apply_migration` tool assigns the **UTC wall-clock timestamp a
 3. Never run `supabase db push` blindly against `oxsnubephyhdpjrldzqz` without first reconciling the 13 version mismatches below via `supabase migration repair --status applied <version>` (if you ever adopt Supabase CLI later).
 4. Continue applying new migrations strictly via `spendwise-supabase_db / apply_migration` after inspecting `list_migrations`, and record each new local filename ↔ remote timestamp pair here.
 
-## Complete Reconciliation Table (28 Local ↔ 28 Remote)
+## Complete Reconciliation Table (34 Local ↔ 34 Remote)
 
 | #   | Local File (`supabase/migrations/`)                                 | Remote Version (`schema_migrations`) | Remote Name                                      | Status                    |
 | :-- | :------------------------------------------------------------------ | :----------------------------------- | :----------------------------------------------- | :------------------------ |
@@ -46,3 +46,11 @@ The Supabase MCP `apply_migration` tool assigns the **UTC wall-clock timestamp a
 | 26  | `20261214220300_phase2a_view_privileges_hardening.sql`              | `20261214161113`                     | `phase2a_view_privileges_hardening`              | Applied via MCP           |
 | 27  | `20261214220400_fix_handle_new_user_race.sql`                       | `20261214161330`                     | `fix_handle_new_user_race`                       | Applied via MCP           |
 | 28  | `20261220201500_phase2c_user_preferences.sql`                       | `20261220144251`                     | `phase2c_user_preferences`                       | Applied via MCP           |
+| 29  | `20261221100000_phase2e_enums.sql`                                  | `20261220153202`                     | `phase2e_enums`                                  | Applied via MCP           |
+| 30  | `20261221100100_phase2e_schema_and_views.sql`                       | `20261220153254`                     | `phase2e_schema_and_views`                       | Applied via MCP           |
+| 31  | `20261221100200_phase2e_rpcs_core.sql`                              | `20261220154057`                     | `phase2e_rpcs_core`                              | Applied via MCP           |
+| 32  | `20261221100210_phase2e_rpcs_cards.sql`                             | `20261220154126`                     | `phase2e_rpcs_cards`                             | Applied via MCP           |
+| 33  | `20261221100220_phase2e_rpcs_loans.sql`                             | `20261220154200`                     | `phase2e_rpcs_loans`                             | Applied via MCP           |
+| 34  | `20261221100230_phase2e_composite_indexes.sql`                      | `20261220154223`                     | `phase2e_composite_indexes`                      | Applied via MCP           |
+
+> **Note:** `supabase/migrations/20261220203000_phase3a_recurring_rules.sql` remains **unapplied and untracked** (reserved for future Phase 3A review).

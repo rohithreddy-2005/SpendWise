@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCategories, useMarkWishlistBought, type WishlistItemWithCategory } from "@/lib/data";
-import { getPreferredAccountId, useAccounts } from "@/lib/ledger";
+import { getPreferredAccountId, isSpendAccount, useAccounts } from "@/lib/ledger";
 import { formatPaise, newClientRequestId, todayIST } from "@/lib/money";
 import { formatMoney } from "@/lib/spendwise";
 
@@ -31,7 +31,7 @@ export function MarkBoughtDialog({
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts(userId);
   const activeAccounts = useMemo(
-    () => accounts.filter((a) => a.status === "active" && a.id),
+    () => accounts.filter((a) => a.status === "active" && a.id && isSpendAccount(a)),
     [accounts],
   );
   const markBought = useMarkWishlistBought(userId);

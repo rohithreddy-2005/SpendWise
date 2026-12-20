@@ -319,6 +319,16 @@ function TransactionsPage() {
                       <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                         {TX_TYPE_LABEL[tx.tx_type]}
                       </span>
+                      {tx.metadata?.["kind"] === "card_cashback" ? (
+                        <span className="rounded bg-good/15 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-good">
+                          Cashback
+                        </span>
+                      ) : null}
+                      {tx.payment_group_id ? (
+                        <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-primary">
+                          Linked payment
+                        </span>
+                      ) : null}
                       {isVoided ? (
                         <span className="rounded bg-bad/15 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-bad">
                           Voided

@@ -71,8 +71,8 @@ SpendItWise is a **completely free, privacy-first, comprehensive personal financ
 
 - Full brand & visual redesign (Emerald light + Obsidian dark themes).
 - Personalized onboarding & customizable module toggles.
-- Credit cards (purchases, statements, repayments).
-- Loans, debts, and EMIs (disbursal, principal, interest).
+- Credit cards (purchases, billing cycles, frozen statements, repayments, cashback/rewards, overpayments) — **Implemented (Phase 2E, optional module)**.
+- Loans, debts, and EMIs (disbursal, principal/interest split, estimated schedules, receivables, forgiveness/write-offs) — **Implemented (Phase 2E, optional module)**.
 - Savings goals (unified with Plan to Buy).
 - Manual investment portfolio management (purchases, sales, valuations — no live market data APIs).
 - Complete net worth (only shown once assets & liabilities are modeled completely).

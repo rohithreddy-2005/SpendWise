@@ -41,6 +41,8 @@ export type LedgerTransactionDetail = {
   income_source_id: string | null;
   legacy_expense_id: string | null;
   related_tx_id: string | null;
+  payment_group_id: string | null;
+  metadata: Record<string, unknown> | null;
   client_request_id: string | null;
   is_demo: boolean;
   revision: number;
@@ -59,6 +61,37 @@ export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   current_bank: "Current bank",
   digital_wallet: "Digital wallet",
   custom: "Custom account",
+  credit_card: "Credit card",
+  loan_payable: "Loan payable",
+  loan_receivable: "Receivable",
+  personal_debt: "Personal debt",
+};
+
+export type NetWorthSummaryRow = Database["public"]["Views"]["net_worth_summary"]["Row"];
+
+export function isAssetAccount(a: Pick<AccountBalanceRow, "account_class">): boolean {
+  return a.account_class === "asset";
+}
+
+export function isCreditCardAccount(a: Pick<AccountBalanceRow, "account_type">): boolean {
+  return a.account_type === "credit_card";
+}
+
+export function isSpendAccount(
+  a: Pick<AccountBalanceRow, "account_class" | "account_type">,
+): boolean {
+  return a.account_class === "asset" || a.account_type === "credit_card";
+}
+
+export type CashbackKind =
+  "card_cashback" | "bank_cashback" | "statement_credit" | "reward_redemption" | "purchase_rebate";
+
+export const CASHBACK_KIND_LABEL: Record<CashbackKind, string> = {
+  card_cashback: "Card cashback",
+  bank_cashback: "Bank cashback",
+  statement_credit: "Statement credit",
+  reward_redemption: "Redeemed rewards",
+  purchase_rebate: "Purchase rebate",
 };
 
 export const TX_TYPE_LABEL: Record<LedgerTxType, string> = {
@@ -78,6 +111,12 @@ const LEDGER_INVALIDATION_KEYS = [
   "points",
   "gamification",
   "wishlist",
+  "cards",
+  "card-statements",
+  "loans",
+  "loan-installments",
+  "payment-groups",
+  "net-worth",
 ] as const;
 
 export function useInvalidateLedger() {
@@ -186,7 +225,7 @@ export function useLedgerTransactions(
       let query = supabase
         .from("ledger_transactions")
         .select(
-          "id,user_id,tx_type,status,occurred_on,amount_paise,currency,title,note,expense_category_id,income_source_id,legacy_expense_id,related_tx_id,client_request_id,is_demo,revision,voided_at,void_reason,created_at,updated_at,categories(id,name,icon),income_sources(id,name,icon),ledger_postings(id,account_id,signed_amount_paise,posting_role,financial_accounts(id,name,account_type,status))",
+          "id,user_id,tx_type,status,occurred_on,amount_paise,currency,title,note,expense_category_id,income_source_id,legacy_expense_id,related_tx_id,payment_group_id,metadata,client_request_id,is_demo,revision,voided_at,void_reason,created_at,updated_at,categories(id,name,icon),income_sources(id,name,icon),ledger_postings(id,account_id,signed_amount_paise,posting_role,financial_accounts(id,name,account_type,status))",
         )
         .eq("user_id", userId!)
         .eq("is_demo", false);
@@ -529,6 +568,108 @@ export function useAddIncomeSource(userId: string | undefined) {
 }
 
 /** Convenience: read the last-used account ID stored in localStorage. */
+export function useNetWorthSummary(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["net-worth", userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<NetWorthSummaryRow | null> => {
+      const { data, error } = await supabase
+        .from("net_worth_summary")
+        .select("*")
+        .eq("user_id", userId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useVoidPaymentGroup() {
+  const invalidate = useInvalidateLedger();
+  return useMutation({
+    mutationFn: async (input: { groupId: string; reason?: string | null }) => {
+      const args: Database["public"]["Functions"]["void_payment_group"]["Args"] = {
+        p_group_id: input.groupId,
+      };
+      if (input.reason?.trim()) args.p_reason = input.reason.trim();
+      const { data, error } = await supabase.rpc("void_payment_group", args);
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useRecordCardCashback() {
+  const invalidate = useInvalidateLedger();
+  return useMutation({
+    mutationFn: async (input: {
+      cashbackKind: CashbackKind;
+      accountId: string;
+      amountPaise: number;
+      occurredOn: string;
+      title?: string | null;
+      incomeSourceId?: string | null;
+      relatedTxId?: string | null;
+      rewardProgram?: string | null;
+      note?: string | null;
+      clientRequestId?: string;
+    }) => {
+      const args: Database["public"]["Functions"]["record_card_cashback"]["Args"] = {
+        p_cashback_kind: input.cashbackKind,
+        p_account_id: input.accountId,
+        p_amount_paise: input.amountPaise,
+        p_occurred_on: input.occurredOn,
+      };
+      if (input.title?.trim()) args.p_title = input.title.trim();
+      if (input.incomeSourceId) args.p_income_source_id = input.incomeSourceId;
+      if (input.relatedTxId) args.p_related_tx_id = input.relatedTxId;
+      if (input.rewardProgram?.trim()) args.p_reward_program = input.rewardProgram.trim();
+      if (input.note?.trim()) args.p_note = input.note.trim();
+      if (input.clientRequestId) args.p_client_request_id = input.clientRequestId;
+      const { data, error } = await supabase.rpc("record_card_cashback", args);
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateCardCashback() {
+  const invalidate = useInvalidateLedger();
+  return useMutation({
+    mutationFn: async (input: {
+      txId: string;
+      accountId: string;
+      amountPaise: number;
+      occurredOn: string;
+      title: string;
+      incomeSourceId?: string | null;
+      rewardProgram?: string | null;
+      note?: string | null;
+      reason?: string | null;
+    }) => {
+      const args: Database["public"]["Functions"]["update_card_cashback"]["Args"] = {
+        p_tx_id: input.txId,
+        p_account_id: input.accountId,
+        p_amount_paise: input.amountPaise,
+        p_occurred_on: input.occurredOn,
+        p_title: input.title.trim(),
+      };
+      if (input.incomeSourceId) args.p_income_source_id = input.incomeSourceId;
+      if (input.rewardProgram !== undefined) {
+        args.p_reward_program = input.rewardProgram?.trim() || "";
+      }
+      if (input.note?.trim()) args.p_note = input.note.trim();
+      if (input.reason?.trim()) args.p_reason = input.reason.trim();
+      const { data, error } = await supabase.rpc("update_card_cashback", args);
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: invalidate,
+  });
+}
+
 export function getPreferredAccountId(userId: string | undefined): string | null {
   if (!userId || typeof window === "undefined") return null;
   try {

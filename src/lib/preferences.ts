@@ -2,7 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export type ModuleKey =
-  "accounts" | "budgets" | "reports" | "wishlist" | "insights" | "friends" | "rewards";
+  | "accounts"
+  | "budgets"
+  | "reports"
+  | "wishlist"
+  | "insights"
+  | "friends"
+  | "rewards"
+  | "cards"
+  | "loans";
 
 export type EnabledModules = Record<ModuleKey, boolean>;
 
@@ -15,6 +23,8 @@ export type GoalKey =
   | "stick_to_budget"
   | "save_money"
   | "manage_accounts"
+  | "manage_cards"
+  | "manage_loans"
   | "plan_purchases"
   | "social_accountability";
 
@@ -34,6 +44,8 @@ export const ALL_MODULE_KEYS: ModuleKey[] = [
   "insights",
   "friends",
   "rewards",
+  "cards",
+  "loans",
 ];
 
 export const DEFAULT_ENABLED_MODULES: EnabledModules = {
@@ -44,6 +56,8 @@ export const DEFAULT_ENABLED_MODULES: EnabledModules = {
   insights: true,
   friends: true,
   rewards: true,
+  cards: false,
+  loans: false,
 };
 
 export const DEFAULT_USER_PREFERENCES: UserPreferences = {
@@ -83,6 +97,14 @@ export const MODULE_META: Record<ModuleKey, { label: string; description: string
     label: "Rewards & streaks",
     description: "Points, tiers, streaks, and milestone badges.",
   },
+  cards: {
+    label: "Credit cards",
+    description: "Limits, utilization, billing cycles, statements, repayments, and cashback.",
+  },
+  loans: {
+    label: "Loans, EMIs & debts",
+    description: "Borrowed loans, EMI schedules, personal debts, and money owed to you.",
+  },
 };
 
 export const LIFESTYLE_OPTIONS: Array<{ key: LifestyleKey; label: string; hint: string }> = [
@@ -110,6 +132,16 @@ export const GOAL_OPTIONS: Array<{ key: GoalKey; label: string; hint: string }> 
   { key: "track_expenses", label: "Know where my money goes", hint: "Everyday expense log" },
   { key: "track_income", label: "Track income & surplus", hint: "Monthly cash flow" },
   { key: "manage_accounts", label: "Manage bank & cash balances", hint: "Accounts & transfers" },
+  {
+    key: "manage_cards",
+    label: "Track credit cards & bills",
+    hint: "Limits, cycles & cashback",
+  },
+  {
+    key: "manage_loans",
+    label: "Track loans, EMIs & debts",
+    hint: "Payables, lending & schedules",
+  },
   { key: "stick_to_budget", label: "Stick to monthly budgets", hint: "Category limits & alerts" },
   { key: "save_money", label: "Build saving habits", hint: "Streaks, tips & progress" },
   { key: "plan_purchases", label: "Plan big purchases", hint: "Wishlist & goal jars" },
@@ -180,11 +212,21 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
     insights: false,
     friends: false,
     rewards: false,
+    cards: false,
+    loans: false,
   };
 
   if (goals.includes("track_income") || goals.includes("manage_accounts")) {
     base.accounts = true;
     base.reports = true;
+  }
+  if (goals.includes("manage_cards")) {
+    base.cards = true;
+    base.accounts = true;
+  }
+  if (goals.includes("manage_loans")) {
+    base.loans = true;
+    base.accounts = true;
   }
   if (goals.includes("stick_to_budget")) {
     base.budgets = true;
@@ -215,6 +257,8 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       insights: true,
       friends: false,
       rewards: true,
+      cards: false,
+      loans: false,
     };
   }
   if (lifestyle === "professional" && goals.length === 0) {
@@ -226,6 +270,8 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       insights: true,
       friends: false,
       rewards: false,
+      cards: false,
+      loans: false,
     };
   }
   if ((lifestyle === "freelancer" || lifestyle === "business") && goals.length === 0) {
@@ -237,6 +283,8 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       insights: true,
       friends: false,
       rewards: false,
+      cards: false,
+      loans: false,
     };
   }
   if (lifestyle === "other" && goals.length === 0) {
@@ -248,6 +296,8 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       insights: false,
       friends: false,
       rewards: false,
+      cards: false,
+      loans: false,
     };
   }
 

@@ -4,7 +4,12 @@ import { toast } from "sonner";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useSession } from "@/hooks/useSession";
 import { useAddExpense, useCategories, useProfile } from "@/lib/data";
-import { getPreferredAccountId, setPreferredAccountId, useAccounts } from "@/lib/ledger";
+import {
+  getPreferredAccountId,
+  isSpendAccount,
+  setPreferredAccountId,
+  useAccounts,
+} from "@/lib/ledger";
 import { newClientRequestId } from "@/lib/money";
 import { haptic } from "@/lib/motion";
 import { compressImage, useReceiptScan } from "@/lib/receipt";
@@ -16,7 +21,7 @@ export function ReceiptScanner() {
   const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts(user?.id);
-  const activeAccounts = accounts.filter((a) => a.status === "active" && a.id);
+  const activeAccounts = accounts.filter((a) => a.status === "active" && a.id && isSpendAccount(a));
   const addExpense = useAddExpense(user?.id);
   const scan = useReceiptScan();
   const fileRef = useRef<HTMLInputElement>(null);

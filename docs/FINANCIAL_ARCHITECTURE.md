@@ -1,7 +1,7 @@
 # SpendItWise Financial Architecture & Calculation Rules
 
-**Last Updated:** 2026-12-14  
-**Migration:** `supabase/migrations/20261214220000_phase2a_unified_ledger.sql`
+**Last Updated:** 2026-12-20 (Phase 2E: Credit Cards, Cashback, Loans, EMIs & Receivables)  
+**Migrations:** `20261214220000`–`20261214220400` (Phase 2A) + `20261221100000`–`20261221100230` (Phase 2E)
 
 ## 1. Core Principles
 
@@ -46,3 +46,29 @@
 - **Refund protections:** Original expenses cannot be lowered below cumulative posted refunds or voided while posted refunds remain.
 - **Wishlist consistency:** Voiding a wishlist-linked expense resets `wishlist_items.status = 'planned'` and clears `bought_expense_id`.
 - **Idempotency:** `client_request_id` stores a SHA-256 `request_fingerprint`. Exact retries return the original transaction ID; reusing the key with different details fails with `ERRCODE '22023'`.
+
+## 6. Phase 2E Extensions — Credit Cards, Cashback, Loans, EMIs & Receivables
+
+- **Sign convention:**
+  - `asset` (bank/cash/wallet): positive balance = money owned.
+  - `liability` (`credit_card`, `loan_payable`, `personal_debt`): negative balance = amount owed.
+  - `credit_card` intentional overpayment: positive raw balance is **preserved** as `overpaid_paise` (never silently clamped to `0`) and added back inside `net_worth_summary`.
+  - `receivable` (`loan_receivable`, money lent): positive balance = money owed to you.
+- **Available money vs Tracked net financial position (`net_worth_summary`):**
+  - `Available money` remains strictly active `account_class = 'asset'` accounts.
+  - `Tracked net financial position = liquid_assets + archived_assets + card_credit + receivables − card_owed − archived_card_owed − loan_owed − other_payable`.
+  - Credit limits and unredeemed reward points are **never** included in Available money or Tracked net financial position.
+  - Disabling the `cards` or `loans` UI module hides navigation only — balances remain included in `net_worth_summary`.
+- **Credit card billing cycles & frozen statements:**
+  - Calendar day clamping handles February (`28`/`29` leap year) and `30`-day months via `app_private.clamp_month_day`.
+  - Supports both `fixed_day` and `offset_days` payment due date rules.
+  - `credit_card_statements.calculated_balance_paise` is frozen at save time; backdated edits/inserts flag `statement_snapshot_differs = true` without silently rewriting historical statements.
+  - Never stores full card numbers, CVVs, PINs, OTPs, or banking credentials (optional `last4` only).
+- **Cashback & monetary rewards (`record_card_cashback` / `update_card_cashback`):**
+  - Five explicit kinds: `card_cashback`, `bank_cashback`, `statement_credit`, `reward_redemption` (recorded as income under `Rewards & Cashback` by default) and `purchase_rebate` (recorded as a capped linked `refund` adjusting net expense).
+  - Reserved `metadata` keys (`kind`, `cashback_kind`, `payment_group_id`, `leg`) are stripped inside `record_ledger_transaction` to prevent client spoofing.
+- **Loans, EMIs, atomic payment groups & debt adjustments:**
+  - EMI schedules (`loan_installments`) are **estimated only** (never auto-posted); `none` (0%), `reducing_balance`, and `simple_flat` close the final installment with exact integer-paise residual principal so `SUM(estimated_principal_paise) = principal`.
+  - `record_loan_payment` atomically splits **principal** (`transfer`), **interest** (`expense` for borrowed / `income` for lent), and **fee** (`expense` under `Interest & Fees`) inside one `ledger_payment_groups` row.
+  - `void_payment_group` reverses all legs atomically, restores installment statuses, and blocks voiding `loan_disbursal` while active repayments exist.
+  - `record_debt_write_off` posts bad lent debts as `Debt Write-off` expense and waived payables as `Debt Forgiveness` income.

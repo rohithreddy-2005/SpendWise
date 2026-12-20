@@ -21,6 +21,8 @@ import { useBudgets, useCategories, useRecentExpenses } from "@/lib/data";
 import {
   ACCOUNT_TYPE_LABEL,
   getPreferredAccountId,
+  isAssetAccount,
+  isSpendAccount,
   setPreferredAccountId,
   useAccounts,
   useIncomeSources,
@@ -67,9 +69,17 @@ function QuickAdd() {
   const { data: categories = [] } = useCategories();
   const { data: incomeSources = [] } = useIncomeSources(user?.id);
   const { data: accounts = [], isLoading: accountsLoading } = useAccounts(user?.id);
-  const activeAccounts = useMemo(
+  const allActiveAccounts = useMemo(
     () => accounts.filter((a) => a.status === "active" && a.id),
     [accounts],
+  );
+  const assetAccounts = useMemo(
+    () => allActiveAccounts.filter((a) => isAssetAccount(a)),
+    [allActiveAccounts],
+  );
+  const spendAccounts = useMemo(
+    () => allActiveAccounts.filter((a) => isSpendAccount(a)),
+    [allActiveAccounts],
   );
   const { data: expenses = [] } = useRecentExpenses(user?.id);
   const { data: budgets = [] } = useBudgets(user?.id);
@@ -78,6 +88,12 @@ function QuickAdd() {
 
   const currency = "INR";
   const [mode, setMode] = useState<EntryMode>("expense");
+  const modeAccounts = useMemo(() => {
+    if (mode === "income") return assetAccounts;
+    if (mode === "expense") return spendAccounts;
+    return allActiveAccounts;
+  }, [mode, assetAccounts, spendAccounts, allActiveAccounts]);
+  const activeAccounts = modeAccounts;
   const [accountId, setAccountId] = useState("");
   const [toAccountId, setToAccountId] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -101,20 +117,24 @@ function QuickAdd() {
   const isDateValid = date >= minDate && date <= maxDate;
   const isOlderThanTwoDays = isDateValid && date < twoDaysAgo;
 
-  // Initialize preferred account cleanly without overriding explicit selection
+  // Initialize preferred account cleanly without overriding explicit selection.
+  // Never picks a credit card or liability account when logging ordinary cash income!
   useEffect(() => {
-    if (activeAccounts.length === 0) return;
+    if (modeAccounts.length === 0) {
+      setAccountId("");
+      return;
+    }
     setAccountId((prev) => {
-      if (prev && activeAccounts.some((a) => a.id === prev)) return prev;
+      if (prev && modeAccounts.some((a) => a.id === prev)) return prev;
       const pref = getPreferredAccountId(user?.id);
-      if (pref && activeAccounts.some((a) => a.id === pref)) return pref;
-      return activeAccounts[0]!.id!;
+      if (pref && modeAccounts.some((a) => a.id === pref)) return pref;
+      return modeAccounts[0]!.id!;
     });
     setToAccountId((prev) => {
-      if (prev && activeAccounts.some((a) => a.id === prev)) return prev;
-      return activeAccounts[1]?.id ?? "";
+      if (prev && allActiveAccounts.some((a) => a.id === prev)) return prev;
+      return allActiveAccounts[1]?.id ?? "";
     });
-  }, [activeAccounts, user?.id]);
+  }, [modeAccounts, allActiveAccounts, user?.id]);
 
   useEffect(() => {
     if (!incomeSourceId && incomeSources.length > 0) {
@@ -532,8 +552,9 @@ function QuickAdd() {
               >
                 <span className="block">{a.name}</span>
                 <span className="font-mono text-[10px] opacity-80">
-                  {formatPaise(Number(a.current_balance_paise ?? 0))} ·{" "}
-                  {ACCOUNT_TYPE_LABEL[(a.account_type as AccountType) ?? "custom"]}
+                  {a.account_type === "credit_card"
+                    ? `${Number(a.current_balance_paise ?? 0) < 0 ? `${formatPaise(-Number(a.current_balance_paise ?? 0))} owed` : Number(a.current_balance_paise ?? 0) > 0 ? `${formatPaise(Number(a.current_balance_paise ?? 0))} credit` : "₹0 owed"} · Credit card`
+                    : `${formatPaise(Number(a.current_balance_paise ?? 0))} · ${ACCOUNT_TYPE_LABEL[(a.account_type as AccountType) ?? "custom"]}`}
                 </span>
               </button>
             ))}

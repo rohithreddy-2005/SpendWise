@@ -1,64 +1,54 @@
 # SpendItWise Development Status & Session Log
 
-**Last Updated:** 2026-12-20 (Phase 2C/2D Audit & Polish Complete; Phase 2E Proposal Ready)  
+**Last Updated:** 2026-12-20 (Phase 2E Complete — Credit Cards, Cashback, Loans, EMIs, Receivables & Tracked Net Position)  
 **Branch:** `phase1a-security` (authenticated exclusively as `rohithreddy-2005` via repo-local `.git/spendwise-gh-cred.ps1`)  
 **Active Pre-Launch Dev Supabase Ref:** `oxsnubephyhdpjrldzqz` (localhost only, single user, test data only, free tier)  
-**Status:** **Phase 1A, 1B, 2A, 2B, 2C & 2D Audit COMPLETE** — 9-UUID synthetic cleanup verified atomically, timed-out `phase3a_recurring_rules` confirmed **NOT applied** (draft preserved untracked), redundant mobile `Quick add` FAB removed, zero stale brand text or hardcoded colors, zero horizontal overflow across all 10 routes at `360px`, **10/10** rolled-back regression checks passed, **63/63** unit tests passed (`8` skipped), **5/5** Playwright E2E tests passed, `tsc`/`eslint`/`prettier`/`build` all green, and live dev server running at **`http://localhost:8080`**. Next: review [PHASE_2E_PROPOSAL.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/PHASE_2E_PROPOSAL.md) (Credit Cards, Loans, Personal Debts & EMI Schedules) before applying any new migrations.
+**Status:** **Phase 1A, 1B, 2A, 2B, 2C, 2D & 2E COMPLETE** — **34/34** migrations applied cleanly, **37/37** rolled-back PostgreSQL financial & security checks passed, **74/74** Vitest unit tests passed (`8` HTTP DB tests skipped by prod-ref guard), **6/6** Playwright E2E specs passed (including 8-viewport responsive overflow audit across `320px–1920px`), `tsc`/`eslint`/`prettier`/`build` all green, live dev server running at **`http://localhost:8080`**. **Paused after Phase 2E per user instruction.**
 
 ---
 
-## 1. Completed in This Audit & Polish Pass (2026-12-20)
+## 1. Completed in Phase 2E (2026-12-20)
 
-1. **Repo-Local GitHub Auth Permanently Fixed (`rohithreddy-2005`)**
-   - Diagnosed global `gh:github.com:` keyring slot pointing to `dhanushfn` while `gh:github.com:rohithreddy-2005` remained valid (`can_push=True`).
-   - Added repo-local helper `.git/spendwise-gh-cred.ps1` (untracked, zero plaintext secrets) + local `.git/config` reset so SpendWise always authenticates as `rohithreddy-2005` without touching `dhanushfn` or any other project.
-   - Pushed `237df20` successfully (`LOCAL_HEAD === REMOTE_HEAD`).
+1. **Prior Cleanup & Forensic Verification**
+   - Atomically deleted earlier approved 5-UUID synthetic Playwright batch (`c968c0e1-...`, `2fdbcacb-...`, `b13bcd87-...`, `a3d11ff1-...`, `36b1e383-...`), leaving **13** pre-existing users (`saver`–`saver12`) untouched.
+   - Preserved `saver11` (`54f36803-9f7b-46b3-85eb-b5ff7fa91309`) & `saver12` (`7c351043-6319-4734-8ee0-5d9b58ee3b05`) per user instruction (forensically traced to interrupted Playwright `task-2808`).
+   - Saved pre-Phase-2E backup snapshot to `scratch/pre-phase2e-backup-20261220.json` (gitignored).
 
-2. **Atomic 9-UUID Synthetic Guest Cleanup (`oxsnubephyhdpjrldzqz`)**
-   - Revalidated all 9 tracked UUIDs (`saver11`–`saver19`, `is_anonymous = true`, `email IS NULL`) inside a single transaction, deleted exact count `9`, confirmed all `11` pre-existing user IDs unchanged bit-for-bit, `0` remaining synthetic rows, `10` system categories, `7` system income sources, and `28` migrations intact.
-   - Removed the two resolved tracking files (`scratch/.playwright_created_users.json` & `scratch/.phase2c_preview_users.json`).
+2. **Database Layer — 6 New Migrations (`34/34` Total Applied)**
+   - `20261221100000_phase2e_enums.sql` (`20261220153202`): `receivable` class; `credit_card`, `loan_payable`, `loan_receivable`, `personal_debt` types.
+   - `20261221100100_phase2e_schema_and_views.sql` (`20261220153254`): `ledger_payment_groups`, `credit_card_details`, `credit_card_statements`, `loans`, `loan_installments`, system seeds (`Interest & Fees`, `Debt Write-off`, `Loan Interest`, `Debt Forgiveness`, `Rewards & Cashback`), optional module defaults (`cards: false`, `loans: false`), `app_private` calendar/EMI/guard helpers, and `security_invoker` views (`credit_card_summary`, `loan_summary`, `net_worth_summary`).
+   - `20261221100200_phase2e_rpcs_core.sql` (`20261220154057`): `void_payment_group`, hardened `record_ledger_transaction` (strips reserved metadata keys; blocks non-asset direct income), `update_ledger_transaction`, `void_ledger_transaction`, `mark_wishlist_bought`.
+   - `20261221100210_phase2e_rpcs_cards.sql` (`20261220154126`): `create_credit_card`, `update_credit_card_settings`, `upsert_card_statement`, `record_card_repayment`, `record_card_cashback` (5 kinds), `update_card_cashback`.
+   - `20261221100220_phase2e_rpcs_loans.sql` (`20261220154200`): `create_loan_with_schedule`, `record_loan_payment`, `record_debt_write_off`, `update_loan_settings`.
+   - `20261221100230_phase2e_composite_indexes.sql` (`20261220154223`): composite FK indexes clearing all 5 Phase 2E `unindexed_foreign_keys` notices.
+   - Regenerated `src/integrations/supabase/types.ts` and formatted cleanly.
 
-3. **Confirmed Timed-Out `phase3a_recurring_rules` Migration Was NOT Applied**
-   - Read-only check via `list_migrations` + catalog query confirmed:
-     - `public.recurring_rules`: `null` (does not exist)
-     - Recurring functions (`advance_recurring_date`, `guard_recurring_rule_write`, `record_recurring_rule`, `skip_recurring_rule`, `process_due_auto_recurring`): `0`
-     - Latest applied remote migration: `20261220144251` (`phase2c_user_preferences`, `28/28` reconciled).
-   - Preserved [20261220203000_phase3a_recurring_rules.sql](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/supabase/migrations/20261220203000_phase3a_recurring_rules.sql) **untracked and unapplied** for future Phase 3A review.
-
-4. **UI/UX Consistency, Mobile FAB Removal & Phase 2D Onboarding/Modules Audit**
-   - Removed the redundant floating `Quick add` pill (and unused `Plus` import + double bottom padding) from [index.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/index.tsx); desktop sidebar `+ Add transaction` and mobile bottom-nav center `+` remain clean and overlap-free.
-   - Gated `AiChatPanel` on `modules.insights` on Home for a genuinely calm simple-default experience, and clarified `MODULE_META.insights.description` in [preferences.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/preferences.ts).
-   - Verified zero stale `SpendWise` UI strings, zero old terracotta/ivory hex colors, zero horizontal overflow across all 10 routes at `360px`, accessible Radix dialogs & ARIA labels on `OnboardingDialog` + module toggles, and owner-only InitPlan RLS on `public.user_preferences`.
-
-5. **Phase 2E Proposal Prepared (Awaiting Approval)**
-   - Drafted [PHASE_2E_PROPOSAL.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/PHASE_2E_PROPOSAL.md) covering credit cards, limits/utilization, billing cycles/due dates, purchases & repayments, loans given/received, personal debts, deterministic exact-paise EMI schedules, principal/interest split, liabilities/net worth summary, and unified ledger integration.
+3. **Backend, Math & UI Implementation**
+   - Added pure exact-paise helpers in [finance-math.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/finance-math.ts) and hooks in [cards.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/cards.ts) & [loans.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/loans.ts).
+   - Built [cards.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/cards.tsx), [CreditCardDialog.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/CreditCardDialog.tsx), [CardActionsDialog.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/CardActionsDialog.tsx), [loans.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/loans.tsx), [LoanDialog.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/LoanDialog.tsx), [LoanActionsDialog.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/LoanActionsDialog.tsx).
+   - Updated [index.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/index.tsx) with **Tracked net financial position** (always includes all accounts even when `cards`/`loans` modules are hidden; credit limits and unredeemed points excluded).
+   - Updated [accounts.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/accounts.tsx), [add.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/add.tsx), [transactions.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/transactions.tsx), [TransactionDialog.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/TransactionDialog.tsx), [ReceiptScanner.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/ReceiptScanner.tsx), [MarkBoughtDialog.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/MarkBoughtDialog.tsx), [AppShell.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/AppShell.tsx), and [preferences.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/preferences.ts).
+   - Added [PHASE_2E_IMPLEMENTATION.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/PHASE_2E_IMPLEMENTATION.md) and updated [MIGRATION_MAP.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/MIGRATION_MAP.md), [FINANCIAL_ARCHITECTURE.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/FINANCIAL_ARCHITECTURE.md), and [AGENTS.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/AGENTS.md).
 
 ---
 
 ## 2. Verification Results
 
-| Check                                                 | Result                    | Details                                                                                                                                      |
-| :---------------------------------------------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------- |
-| `phase3a_recurring_rules` remote check                | **CONFIRMED NOT APPLIED** | Table `null`, functions `0`, remote migrations `28/28` (latest `phase2c_user_preferences`)                                                   |
-| 9-UUID atomic cleanup transaction                     | **PASSED**                | Deleted `9`, preserved exact `11` pre-existing users, `0` synthetic rows post-cleanup                                                        |
-| Rolled-back regression audit (`catalog + math + RLS`) | **PASSED (10/10)**        | Exact INR scenario (`₹37,500`/`₹2,800`/`₹40,300`/`₹30,000`/`₹700`/`₹29,300`), `₹200` refund, cross-user isolation, `user_preferences` grants |
-| `npx tsc --noEmit`                                    | **PASSED**                | `0` errors                                                                                                                                   |
-| `npm run lint`                                        | **PASSED**                | `0` errors, `0` warnings                                                                                                                     |
-| `npx prettier --check` (touched files)                | **PASSED**                | Clean formatting                                                                                                                             |
-| `npm run test` (`vitest run`)                         | **63 PASSED / 8 SKIPPED** | `wishlist` (12), `money` (5), `logic` (31), `preferences` (5), `security` (10); `db-security.test.ts` (8) skipped by prod-ref guard          |
-| `npm run build`                                       | **PASSED**                | Clean client + Nitro SSR bundle (`2.57s`)                                                                                                    |
-| 360px mobile overflow audit (all 10 routes)           | **PASSED (0 errors)**     | `MOBILE_AUDIT_OK errors=0` + clean FAB-free Emerald Light & Obsidian Dark mobile screenshots                                                 |
-| Playwright E2E (`smoke` + `ledger` + `phase2c`)       | **PASSED (5/5)**          | `smoke` (3/3), `ledger` (1/1), `phase2c` (1/1 incl. zero floating FAB check on mobile 360px) — `50.1s`, zero console/HTTP errors             |
-| Local dev server (`http://localhost:8080`)            | **RUNNING**               | `DEV_HTTP=200`                                                                                                                               |
+| Check | Result | Details |
+| :--- | :--- | :--- |
+| Migrations (`oxsnubephyhdpjrldzqz`) | **PASSED (34/34)** | 6 Phase 2E migrations applied; `20261220203000_phase3a_recurring_rules.sql` preserved unapplied |
+| Security & Performance Advisors | **PASSED** | Zero `rls_disabled_in_public`, zero `auth_rls_initplan`, zero `unindexed_foreign_keys`, zero `security_definer_view`; all 15 Phase 2E RPCs `anon_exec=false`, `public_exec=false`, `auth_exec=true` |
+| Rolled-back PostgreSQL Audit | **PASSED (37/37)** | Scenarios 1–3 exact (`₹46k/₹6k/₹1.19L/4.8%/₹40k`, `₹1.45L/₹96k/₹1k/₹49k`, `₹43k/₹7k/₹50k`), cashback (all 5 kinds + edit + void + spoof strip), overpayment, frozen snapshot diff + recalc, zero-interest residual, leap-year/shorter-month dates, partial→paid, opening liability lock, archived card net retention, forgiveness & write-off, early close, `void_payment_group`, disbursal void block, wishlist account guard, cross-user & `anon` denial |
+| `npx tsc --noEmit` | **PASSED** | `0` errors |
+| `npm run lint` | **PASSED** | `0` errors, `0` warnings |
+| `npx prettier --check` (Phase 2E files) | **PASSED** | All matched files formatted |
+| `npm run test` (`vitest run`) | **74 PASSED / 8 SKIPPED** | Includes `tests/phase2e-math.test.ts` (`11/11`); `tests/db-security.test.ts` (8) skipped by prod-ref guard |
+| `npm run build` | **PASSED** | Clean client + Nitro SSR bundle |
+| Playwright E2E (`phase2e` + `phase2c` + `ledger` + `smoke`) | **PASSED (6/6)** | Zero console/page errors; zero horizontal overflow across `320, 360, 390, 430, 768, 1024, 1440, 1920` on `/`, `/cards`, `/loans` |
+| Local dev server (`http://localhost:8080`) | **RUNNING** | Vite dev server active |
 
-### Not Executed / Pending Approval
+### Pending Approval / Not Executed
 
-- **New Playwright guests:** this final `5/5` E2E run created `5` synthetic guest users tracked in `scratch/.playwright_created_users.json` (not deleted yet; awaiting explicit approval of the SQL).
-- **Still skipped/manual:** `tests/db-security.test.ts` (8 HTTP tests, guarded against `oxsnubephyhdpjrldzqz`), live Google OAuth / `linkIdentity`, email/password auth, live AI API integration, Vercel deployment, merge into `main`.
-- **Manual Supabase reminders:** revoke legacy org-wide Antigravity OAuth App + cached `cmdkey` entry (keep `Supabase CLI:supabase`), and enable **Leaked Password Protection**.
-
----
-
-## 3. Next Step
-
-- Review and approve decisions in [PHASE_2E_PROPOSAL.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/PHASE_2E_PROPOSAL.md) before creating/applying Phase 2E migrations. **Phase 3A remains paused until after Phase 2E.**
+- **6 newly created Phase 2E Playwright synthetic guest UUIDs** (`saver13`–`saver18`, tracked in `scratch/.playwright_created_users.json`): preserved awaiting explicit approval before cleanup (`d52ddd0e-cff4-433c-a263-7a53f3540e30`, `84e82a07-9af1-4a37-836f-d3b8271a4bcd`, `b947e532-10ac-4cf7-bee6-bc9cd6c4065f`, `4cac64db-9b8f-40aa-9a37-468d2106676e`, `1ef406f3-8aaa-41f4-aaaf-a5d5a6447a07`, `04460d2b-fa6c-4820-9945-e6eb81713924`).
+- **Two-connection concurrent repayment race test:** `NOT EXECUTED` (single HTTP MCP connection); `FOR UPDATE` row locking and SHA-256 `request_fingerprint` idempotency verified sequentially and via SQL inspection.
+- **Still manual / postponed:** `tests/db-security.test.ts` (8 HTTP tests, guarded against `oxsnubephyhdpjrldzqz`), live Google OAuth / `linkIdentity` / email-password flows, AI API integration, Vercel deployment, merge into `main`, and enabling **Leaked Password Protection** in Supabase dashboard.

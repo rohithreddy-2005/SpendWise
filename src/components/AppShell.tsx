@@ -2,6 +2,8 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
   BarChart3,
+  CreditCard,
+  HandCoins,
   House,
   Landmark,
   Lightbulb,
@@ -41,6 +43,8 @@ const PROFILE: NavItem = { to: "/profile", label: "Profile", icon: UserRound };
 
 const DESKTOP_EXTRA: NavItem[] = [
   { to: "/accounts", label: "Accounts", icon: Landmark, moduleKey: "accounts" },
+  { to: "/cards", label: "Credit cards", icon: CreditCard, moduleKey: "cards" },
+  { to: "/loans", label: "Loans & debts", icon: HandCoins, moduleKey: "loans" },
   TRANSACTIONS,
   { to: "/budgets", label: "Budgets", icon: Target, moduleKey: "budgets" },
   { to: "/wishlist", label: "Plan to buy", icon: Sparkles, moduleKey: "wishlist" },
@@ -78,6 +82,8 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   );
   const isMoreActive =
     isActive("/accounts") ||
+    isActive("/cards") ||
+    isActive("/loans") ||
     isActive("/transactions") ||
     isActive("/budgets") ||
     isActive("/wishlist") ||
@@ -244,6 +250,22 @@ function TopNavMenu({
             <Link to="/accounts" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
               <Landmark className="size-4 text-muted-foreground" />
               <span>Accounts</span>
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {modules.cards ? (
+          <DropdownMenuItem asChild>
+            <Link to="/cards" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+              <CreditCard className="size-4 text-muted-foreground" />
+              <span>Credit cards</span>
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {modules.loans ? (
+          <DropdownMenuItem asChild>
+            <Link to="/loans" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+              <HandCoins className="size-4 text-muted-foreground" />
+              <span>Loans &amp; debts</span>
             </Link>
           </DropdownMenuItem>
         ) : null}
