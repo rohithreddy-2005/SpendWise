@@ -23,47 +23,59 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSession } from "@/hooks/useSession";
+import { DEFAULT_ENABLED_MODULES, useUserPreferences, type ModuleKey } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 
-type NavItem = { to: string; label: string; icon: LucideIcon };
+type NavItem = { to: string; label: string; icon: LucideIcon; moduleKey?: ModuleKey };
 
 const HOME: NavItem = { to: "/", label: "Home", icon: House };
-const REPORTS: NavItem = { to: "/reports", label: "Reports", icon: BarChart3 };
-const FRIENDS: NavItem = { to: "/friends", label: "Friends", icon: Users };
+const REPORTS: NavItem = {
+  to: "/reports",
+  label: "Reports",
+  icon: BarChart3,
+  moduleKey: "reports",
+};
+const TRANSACTIONS: NavItem = { to: "/transactions", label: "Transactions", icon: ArrowLeftRight };
+const FRIENDS: NavItem = { to: "/friends", label: "Friends", icon: Users, moduleKey: "friends" };
 const PROFILE: NavItem = { to: "/profile", label: "Profile", icon: UserRound };
 
 const DESKTOP_EXTRA: NavItem[] = [
-  { to: "/accounts", label: "Accounts", icon: Landmark },
-  { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
-  { to: "/budgets", label: "Budgets", icon: Target },
-  { to: "/wishlist", label: "Plan to buy", icon: Sparkles },
-  { to: "/insights", label: "Insights", icon: Lightbulb },
+  { to: "/accounts", label: "Accounts", icon: Landmark, moduleKey: "accounts" },
+  TRANSACTIONS,
+  { to: "/budgets", label: "Budgets", icon: Target, moduleKey: "budgets" },
+  { to: "/wishlist", label: "Plan to buy", icon: Sparkles, moduleKey: "wishlist" },
+  { to: "/insights", label: "Insights", icon: Lightbulb, moduleKey: "insights" },
 ];
 
 function Wordmark() {
   return (
     <div className="flex items-baseline gap-2">
       <span className="font-display text-[22px] font-semibold tracking-tight leading-none">
-        SpendWise
+        SpendItWise
       </span>
     </div>
   );
 }
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
-  const { session, loading, isGuest, openAuthModal, upgradeWithGoogle } = useSession();
+  const { session, user, loading, isGuest, openAuthModal, upgradeWithGoogle } = useSession();
+  const { data: prefs } = useUserPreferences(user?.id);
+  const modules = prefs?.enabled_modules ?? DEFAULT_ENABLED_MODULES;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background">
         <Loader2 className="size-6 animate-spin text-primary" />
-        <div className="label-meta text-muted-foreground">Setting up SpendWise…</div>
+        <div className="label-meta text-muted-foreground">Setting up SpendItWise…</div>
       </div>
     );
   }
 
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
+  const navItems = [HOME, REPORTS, ...DESKTOP_EXTRA, FRIENDS, PROFILE].filter(
+    (item) => !item.moduleKey || modules[item.moduleKey],
+  );
   const isMoreActive =
     isActive("/accounts") ||
     isActive("/transactions") ||
@@ -78,11 +90,11 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
       <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-border bg-sidebar px-4 py-6 lg:flex">
         <div className="px-2">
           <Wordmark />
-          <p className="label-meta mt-1 text-muted-foreground">Spend with intent</p>
+          <p className="label-meta mt-1 text-muted-foreground">Your financial life, simplified.</p>
         </div>
 
         <nav className="mt-8 flex flex-1 flex-col gap-1">
-          {[HOME, REPORTS, ...DESKTOP_EXTRA, FRIENDS, PROFILE].map((item) => (
+          {navItems.map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -148,6 +160,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
               isActive={isMoreActive}
               isGuest={isGuest}
               hasSession={Boolean(session)}
+              modules={modules}
               onSignIn={() => openAuthModal()}
               onUpgrade={() => upgradeWithGoogle()}
             />
@@ -165,17 +178,31 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur lg:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-5 gap-1 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
           <TabLink item={HOME} active={isActive("/")} />
-          <TabLink item={REPORTS} active={isActive("/reports")} />
+          <TabLink
+            item={modules.reports ? REPORTS : TRANSACTIONS}
+            active={isActive(modules.reports ? "/reports" : "/transactions")}
+          />
           <div className="flex items-start justify-center">
             <Link
               to="/add"
-              aria-label="Add expense"
+              aria-label="Add transaction"
               className="-mt-5 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground ring-4 ring-background transition-transform active:scale-95"
             >
               <Plus className="size-5" strokeWidth={2.25} />
             </Link>
           </div>
-          <TabLink item={FRIENDS} active={isActive("/friends")} />
+          <TabLink
+            item={
+              modules.friends
+                ? FRIENDS
+                : modules.accounts
+                  ? { to: "/accounts", label: "Accounts", icon: Landmark }
+                  : TRANSACTIONS
+            }
+            active={isActive(
+              modules.friends ? "/friends" : modules.accounts ? "/accounts" : "/transactions",
+            )}
+          />
           <TabLink item={PROFILE} active={isActive("/profile")} />
         </div>
       </nav>
@@ -187,12 +214,14 @@ function TopNavMenu({
   isActive,
   isGuest,
   hasSession,
+  modules,
   onSignIn,
   onUpgrade,
 }: {
   isActive: boolean;
   isGuest: boolean;
   hasSession: boolean;
+  modules: Record<ModuleKey, boolean>;
   onSignIn: () => void;
   onUpgrade: () => void;
 }) {
@@ -210,36 +239,44 @@ function TopNavMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end" className="w-52 mt-1 shadow-card">
-        <DropdownMenuItem asChild>
-          <Link to="/accounts" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
-            <Landmark className="size-4 text-muted-foreground" />
-            <span>Accounts</span>
-          </Link>
-        </DropdownMenuItem>
+        {modules.accounts ? (
+          <DropdownMenuItem asChild>
+            <Link to="/accounts" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+              <Landmark className="size-4 text-muted-foreground" />
+              <span>Accounts</span>
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem asChild>
           <Link to="/transactions" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
             <ArrowLeftRight className="size-4 text-muted-foreground" />
             <span>Transactions</span>
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/budgets" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
-            <Target className="size-4 text-muted-foreground" />
-            <span>Budgets</span>
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/wishlist" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
-            <Sparkles className="size-4 text-muted-foreground" />
-            <span>Plan to buy</span>
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/insights" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
-            <Lightbulb className="size-4 text-muted-foreground" />
-            <span>Insights</span>
-          </Link>
-        </DropdownMenuItem>
+        {modules.budgets ? (
+          <DropdownMenuItem asChild>
+            <Link to="/budgets" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+              <Target className="size-4 text-muted-foreground" />
+              <span>Budgets</span>
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {modules.wishlist ? (
+          <DropdownMenuItem asChild>
+            <Link to="/wishlist" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+              <Sparkles className="size-4 text-muted-foreground" />
+              <span>Plan to buy</span>
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {modules.insights ? (
+          <DropdownMenuItem asChild>
+            <Link to="/insights" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+              <Lightbulb className="size-4 text-muted-foreground" />
+              <span>Insights</span>
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem asChild>
           <Link to="/profile" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
             <UserRound className="size-4 text-muted-foreground" />

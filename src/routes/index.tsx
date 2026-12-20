@@ -20,11 +20,17 @@ import { BadgeShelf } from "@/components/BadgeShelf";
 import { BudgetBar } from "@/components/BudgetBar";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { EditExpenseDialog } from "@/components/EditExpenseDialog";
+import { OnboardingDialog } from "@/components/OnboardingDialog";
 import { PanelSkeleton, QueryErrorBanner } from "@/components/QueryState";
 import { ReceiptScanner } from "@/components/ReceiptScanner";
 import { TransactionDialog } from "@/components/TransactionDialog";
 import { WishlistDashboardCard } from "@/components/WishlistDashboardCard";
 import { useSession } from "@/hooks/useSession";
+import {
+  DEFAULT_USER_PREFERENCES,
+  useSaveUserPreferences,
+  useUserPreferences,
+} from "@/lib/preferences";
 import {
   useBudgets,
   useCategories,
@@ -66,13 +72,13 @@ export const Route = createFileRoute("/")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Your month — SpendWise" },
+      { title: "Your month — SpendItWise" },
       {
         name: "description",
         content:
-          "Month-to-date spending, budget status, savings so far, your rank and streak — plus one-tap expense logging.",
+          "Available balances, monthly income, net expenses, surplus, budgets, and quick transaction logging in one calm view.",
       },
-      { property: "og:title", content: "Your month — SpendWise" },
+      { property: "og:title", content: "Your month — SpendItWise" },
       {
         property: "og:description",
         content: "Month-to-date spending, budget status and savings at a glance.",
@@ -111,10 +117,18 @@ function Dashboard() {
     refetch: refetchAccounts,
   } = useAccounts(user?.id);
   const { data: ledgerSummary } = useLedgerSummary(user?.id, monthStartISO());
-  const { data: recentTx = [] } = useLedgerTransactions(user?.id, { limit: 6, status: "active" });
+  const { data: recentTx = [], isLoading: recentTxLoading } = useLedgerTransactions(user?.id, {
+    limit: 6,
+    status: "active",
+  });
   const { data: monthRefunds = [] } = useRefundsRange(user?.id, monthStartISO());
+  const { data: prefs, isFetched: prefsFetched } = useUserPreferences(user?.id);
+  const savePrefs = useSaveUserPreferences(user?.id);
+  const resolvedPrefs = prefs ?? DEFAULT_USER_PREFERENCES;
+  const modules = resolvedPrefs.enabled_modules;
 
   const [selectedTx, setSelectedTx] = useState<LedgerTransactionDetail | null>(null);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
 
   const activeAssets = useMemo(
     () => accounts.filter((a) => a.status === "active" && a.account_class === "asset"),
@@ -153,6 +167,12 @@ function Dashboard() {
   }
 
   const showGuestBanner = Boolean(isGuest && expenses.length >= 3 && !bannerDismissed);
+  const showOnboardingPrompt = Boolean(
+    user &&
+    prefsFetched &&
+    !resolvedPrefs.onboarding_completed &&
+    !resolvedPrefs.onboarding_dismissed,
+  );
   const [editingExpense, setEditingExpense] = useState<ExpenseWithCategory | null>(null);
 
   const currency = profile?.currency ?? "INR";
@@ -290,6 +310,35 @@ function Dashboard() {
         </div>
       ) : null}
 
+      {/* Non-blocking personalization prompt for new users */}
+      {showOnboardingPrompt ? (
+        <div className="rise-in flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 shadow-jar">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">Personalize SpendItWise</p>
+            <p className="text-xs text-muted-foreground">
+              Pick your goals and visible modules in 2 quick steps — nothing is locked or paid.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOnboardingOpen(true)}
+              className="press rounded-xl bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground"
+            >
+              Personalize
+            </button>
+            <button
+              type="button"
+              aria-label="Dismiss personalization prompt"
+              onClick={() => void savePrefs.mutateAsync({ onboarding_dismissed: true })}
+              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {/* Hero: monthly spending */}
       <section className="rise-in panel relative overflow-hidden px-5 py-6 sm:px-7 sm:py-7">
         <div
@@ -323,22 +372,26 @@ function Dashboard() {
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
-            <span
-              className={cn(
-                "glow-pulse inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium ring-1 ring-gold/35",
-                TIER_CLASS[tier.name],
-              )}
-            >
-              <Sparkles className="size-3.5" strokeWidth={2} />
-              {Math.round(animatedPoints)} · {tier.name}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 font-mono text-[11px] text-muted-foreground shadow-jar">
-              <Flame
-                className={cn("size-3.5", streak > 0 && "flame-flicker text-warn")}
-                strokeWidth={2}
-              />
-              {streak}d
-            </span>
+            {modules.rewards ? (
+              <>
+                <span
+                  className={cn(
+                    "glow-pulse inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-medium ring-1 ring-gold/35",
+                    TIER_CLASS[tier.name],
+                  )}
+                >
+                  <Sparkles className="size-3.5" strokeWidth={2} />
+                  {Math.round(animatedPoints)} · {tier.name}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 font-mono text-[11px] text-muted-foreground shadow-jar">
+                  <Flame
+                    className={cn("size-3.5", streak > 0 && "flame-flicker text-warn")}
+                    strokeWidth={2}
+                  />
+                  {streak}d
+                </span>
+              </>
+            ) : null}
           </div>
         </div>
 
@@ -386,113 +439,7 @@ function Dashboard() {
         )}
       </section>
 
-      {/* Savings + daily average */}
-      <section className="grid grid-cols-2 gap-3">
-        <div className="panel rise-in flex flex-col justify-between px-4 py-4">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <PiggyBank className="size-4 shrink-0 text-good" strokeWidth={2} />
-            <span className="label-meta truncate">Saved so far</span>
-          </div>
-          <p className="figure-md mt-3 text-[26px] leading-none text-good sm:text-[30px]">
-            {formatMoney(animatedSaved, currency)}
-          </p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="liquid-fill h-full rounded-full bg-good"
-              style={{
-                width: `${stats.limitTotal > 0 ? Math.min(100, pct(stats.saved, stats.limitTotal)) : 0}%`,
-                animationDelay: "120ms",
-              }}
-            />
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {stats.limitTotal > 0 ? "Left inside your limits" : "Set budgets to track savings"}
-          </p>
-        </div>
-
-        <div className="panel rise-in flex flex-col justify-between px-4 py-4">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Sparkles className="size-4 shrink-0 text-gold" strokeWidth={2} />
-            <span className="label-meta truncate">Daily average</span>
-          </div>
-          <p className="figure-md mt-3 text-[26px] leading-none sm:text-[30px]">
-            {formatMoney(stats.dailyAverage, currency)}
-          </p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="liquid-fill h-full rounded-full bg-gold"
-              style={{
-                width: `${stats.limitTotal > 0 ? Math.min(100, pct(stats.projected, stats.limitTotal)) : 0}%`,
-                animationDelay: "200ms",
-              }}
-            />
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {stats.inMonth.length} entr{stats.inMonth.length === 1 ? "y" : "ies"} this month
-          </p>
-        </div>
-      </section>
-
-      {/* Rewards: tier progress + achievements */}
-      <section className="space-y-3">
-        <SectionHead title="Rewards" href="/profile" action="Profile" />
-        <div className="panel rise-in px-4 py-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="label-meta text-muted-foreground">{tier.name} tier</span>
-            <span className="font-mono text-[11px] tabular-nums text-faint">
-              {tier.next === null
-                ? "Top tier reached"
-                : `${tier.next - totalPoints} pts to ${TIERS[TIERS.findIndex((t) => t.name === tier.name) + 1]?.name}`}
-            </span>
-          </div>
-          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted inset-shadow-sm">
-            <div
-              className="liquid-fill h-full rounded-full bg-gold"
-              style={{ width: `${tierPct}%` }}
-            />
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Points are awarded automatically: 10 for logging a day, 50 at a 7-day streak, 200 at 30
-            days, 150 for finishing a month inside your limits.
-          </p>
-        </div>
-        <BadgeShelf earned={game?.badges ?? []} />
-      </section>
-
-      <AiChatPanel />
-      <ReceiptScanner />
-
-      {/* Plan to buy */}
-      <WishlistDashboardCard userId={user?.id} currency={currency} />
-
-      {/* Budget jars */}
-      <section>
-        <SectionHead title="Budget jars" href="/budgets" action="Set limits" />
-        {stats.rows.length === 0 ? (
-          <EmptyCard
-            title="No budgets yet"
-            body="Set a monthly limit per category and the jars will start filling as you log."
-            href="/budgets"
-            cta="Set your first budget"
-          />
-        ) : (
-          <div className="panel rise-in px-4">
-            {stats.rows.slice(0, 6).map((r, i) => (
-              <BudgetBar
-                key={r.category.id}
-                name={r.category.name}
-                icon={r.category.icon}
-                spent={r.spent}
-                limit={r.limit}
-                currency={currency}
-                delay={i * 60}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Unified Ledger Financial Snapshot */}
+      {/* Unified Ledger Financial Snapshot (above the fold) */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Link to="/accounts" className="panel press px-4 py-4">
           <p className="label-meta flex items-center gap-1.5 text-muted-foreground">
@@ -545,7 +492,8 @@ function Dashboard() {
         </div>
       </section>
 
-      {activeAssets.length > 0 ? (
+      {/* Accounts strip */}
+      {modules.accounts && activeAssets.length > 0 ? (
         <section>
           <SectionHead title="Accounts" href="/accounts" action="Manage" />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -566,10 +514,57 @@ function Dashboard() {
         </section>
       ) : null}
 
-      {/* Recent */}
+      {/* Savings + daily average */}
+      <section className="grid grid-cols-2 gap-3">
+        <div className="panel rise-in flex flex-col justify-between px-4 py-4">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <PiggyBank className="size-4 shrink-0 text-good" strokeWidth={2} />
+            <span className="label-meta truncate">Saved so far</span>
+          </div>
+          <p className="figure-md mt-3 text-[26px] leading-none text-good sm:text-[30px]">
+            {formatMoney(animatedSaved, currency)}
+          </p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div
+              className="liquid-fill h-full rounded-full bg-good"
+              style={{
+                width: `${stats.limitTotal > 0 ? Math.min(100, pct(stats.saved, stats.limitTotal)) : 0}%`,
+                animationDelay: "120ms",
+              }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {stats.limitTotal > 0 ? "Left inside your limits" : "Set budgets to track savings"}
+          </p>
+        </div>
+
+        <div className="panel rise-in flex flex-col justify-between px-4 py-4">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Sparkles className="size-4 shrink-0 text-gold" strokeWidth={2} />
+            <span className="label-meta truncate">Daily average</span>
+          </div>
+          <p className="figure-md mt-3 text-[26px] leading-none sm:text-[30px]">
+            {formatMoney(stats.dailyAverage, currency)}
+          </p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div
+              className="liquid-fill h-full rounded-full bg-gold"
+              style={{
+                width: `${stats.limitTotal > 0 ? Math.min(100, pct(stats.projected, stats.limitTotal)) : 0}%`,
+                animationDelay: "200ms",
+              }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {stats.inMonth.length} entr{stats.inMonth.length === 1 ? "y" : "ies"} this month
+          </p>
+        </div>
+      </section>
+
+      {/* Recent activity */}
       <section>
         <SectionHead title="Recent activity" href="/transactions" action="All transactions" />
-        {expensesLoading || budgetsLoading ? (
+        {expensesLoading || budgetsLoading || recentTxLoading ? (
           <PanelSkeleton rows={3} />
         ) : recentTx.length > 0 ? (
           <ul className="panel divide-y divide-border/60 overflow-hidden">
@@ -667,6 +662,69 @@ function Dashboard() {
         )}
       </section>
 
+      {/* Budget jars */}
+      {modules.budgets ? (
+        <section>
+          <SectionHead title="Budget jars" href="/budgets" action="Set limits" />
+          {stats.rows.length === 0 ? (
+            <EmptyCard
+              title="No budgets yet"
+              body="Set a monthly limit per category and the jars will start filling as you log."
+              href="/budgets"
+              cta="Set your first budget"
+            />
+          ) : (
+            <div className="panel rise-in px-4">
+              {stats.rows.slice(0, 6).map((r, i) => (
+                <BudgetBar
+                  key={r.category.id}
+                  name={r.category.name}
+                  icon={r.category.icon}
+                  spent={r.spent}
+                  limit={r.limit}
+                  currency={currency}
+                  delay={i * 60}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {/* Plan to buy */}
+      {modules.wishlist ? <WishlistDashboardCard userId={user?.id} currency={currency} /> : null}
+
+      <AiChatPanel />
+      <ReceiptScanner />
+
+      {/* Rewards: tier progress + achievements */}
+      {modules.rewards ? (
+        <section className="space-y-3">
+          <SectionHead title="Rewards" href="/profile" action="Profile" />
+          <div className="panel rise-in px-4 py-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="label-meta text-muted-foreground">{tier.name} tier</span>
+              <span className="font-mono text-[11px] tabular-nums text-faint">
+                {tier.next === null
+                  ? "Top tier reached"
+                  : `${tier.next - totalPoints} pts to ${TIERS[TIERS.findIndex((t) => t.name === tier.name) + 1]?.name}`}
+              </span>
+            </div>
+            <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted inset-shadow-sm">
+              <div
+                className="liquid-fill h-full rounded-full bg-gold"
+                style={{ width: `${tierPct}%` }}
+              />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Points are awarded automatically: 10 for logging a day, 50 at a 7-day streak, 200 at
+              30 days, 150 for finishing a month inside your limits.
+            </p>
+          </div>
+          <BadgeShelf earned={game?.badges ?? []} />
+        </section>
+      ) : null}
+
       {/* Edit Expense Dialog */}
       <EditExpenseDialog
         expense={editingExpense}
@@ -682,11 +740,18 @@ function Dashboard() {
         userId={user?.id}
       />
 
-      {/* One-tap quick add — thumb reach */}
+      <OnboardingDialog
+        open={onboardingOpen}
+        onOpenChange={setOnboardingOpen}
+        userId={user?.id}
+        initialPreferences={resolvedPrefs}
+      />
+
+      {/* One-tap quick add — mobile/tablet thumb reach (desktop sidebar already has + Add transaction) */}
       <Link
         to="/add"
         aria-label="Add an expense"
-        className="press fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-4 z-30 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary pl-5 pr-6 text-sm font-medium text-primary-foreground shadow-gold lg:bottom-8 lg:right-8"
+        className="press fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-4 z-30 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary pl-5 pr-6 text-sm font-medium text-primary-foreground shadow-gold lg:hidden"
       >
         <Plus className="size-5" strokeWidth={2.4} />
         Quick add

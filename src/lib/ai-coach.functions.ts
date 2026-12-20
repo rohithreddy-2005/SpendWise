@@ -293,7 +293,7 @@ export const getCoachBriefing = createServerFn({ method: "POST" })
     }
 
     const system = [
-      "You are SpendWise's personal finance coach: warm, concise, specific, never preachy.",
+      "You are SpendItWise's personal finance coach: warm, concise, specific, never preachy.",
       "You are given one user's real spending snapshot. Use only those numbers — never invent figures.",
       "Write in second person, plain natural language, mentioning concrete category names and amounts.",
       "Amounts are in the snapshot's currency; write them as plain numbers with the currency code.",
@@ -366,7 +366,7 @@ export const suggestBudgets = createServerFn({ method: "POST" })
       }
 
       const system = [
-        "You are SpendWise's budgeting engine. Build a realistic monthly budget from a user's actual spending history.",
+        "You are SpendItWise's budgeting engine. Build a realistic monthly budget from a user's actual spending history.",
         "Rules: base every limit on that category's monthly_average; essentials get gentle limits (about average, rounded up),",
         "discretionary categories get trimmed, health_risk categories get trimmed hardest.",
         "'tighten' aims for roughly 15% lower total than the average month, 'balanced' roughly matches it, 'relaxed' allows about 10% more.",
@@ -442,7 +442,7 @@ export const chatWithCoach = createServerFn({ method: "POST" })
     const empty = snapshot.totalThisMonth === 0 && snapshot.totalLastMonth === 0;
 
     const system = [
-      "You are SpendWise's money coach, chatting with one user inside their finance app.",
+      "You are SpendItWise's money coach, chatting with one user inside their finance app.",
       "You are given that user's real spending snapshot as JSON. Use only those numbers — never invent figures or transactions.",
       "Answer in second person, warm and direct, no lectures, no disclaimers about being an AI.",
       "Name concrete categories and amounts, with the currency code from the snapshot.",

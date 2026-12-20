@@ -34,13 +34,13 @@ export const Route = createFileRoute("/budgets")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Budgets — SpendWise" },
+      { title: "Budgets — SpendItWise" },
       {
         name: "description",
         content:
           "Set a monthly limit for every category, watch colour-coded progress, and add custom categories with their own icons.",
       },
-      { property: "og:title", content: "Budgets — SpendWise" },
+      { property: "og:title", content: "Budgets — SpendItWise" },
       { property: "og:description", content: "Monthly limits per category with live progress." },
     ],
   }),

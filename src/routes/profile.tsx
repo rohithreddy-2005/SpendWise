@@ -4,8 +4,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, LogOut, Monitor, Moon, Sparkles, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
+import { OnboardingDialog } from "@/components/OnboardingDialog";
 import { useSession } from "@/hooks/useSession";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  ALL_MODULE_KEYS,
+  DEFAULT_USER_PREFERENCES,
+  LIFESTYLE_OPTIONS,
+  MODULE_META,
+  useSaveUserPreferences,
+  useUserPreferences,
+  type ModuleKey,
+} from "@/lib/preferences";
 import {
   useCategories,
   usePoints,
@@ -47,13 +57,13 @@ export const Route = createFileRoute("/profile")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Profile & settings — SpendWise" },
+      { title: "Profile & settings — SpendItWise" },
       {
         name: "description",
         content:
-          "Set your display name and currency, choose light or dark mode, control leaderboard anonymity and load demo data to explore the app.",
+          "Set your display name and currency, choose light or dark mode, customize workspace modules, and manage your account.",
       },
-      { property: "og:title", content: "Profile & settings — SpendWise" },
+      { property: "og:title", content: "Profile & settings — SpendItWise" },
       {
         property: "og:description",
         content: "Display name, currency, theme, privacy and demo data in one place.",
@@ -76,6 +86,8 @@ function ProfilePage() {
     useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: privateProfile } = usePrivateProfile(user?.id);
+  const { data: prefs, isLoading: prefsLoading } = useUserPreferences(user?.id);
+  const savePrefs = useSaveUserPreferences(user?.id);
   const { data: points = [] } = usePoints(user?.id);
   const { data: categories = [] } = useCategories();
   const { data: expenses = [] } = useRecentExpenses(user?.id);
@@ -89,7 +101,36 @@ function ProfilePage() {
   const [clearing, setClearing] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [showAccountExistsModal, setShowAccountExistsModal] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
+  const [pendingModules, setPendingModules] = useState<Partial<Record<ModuleKey, boolean>>>({});
+
+  const resolvedPrefs = prefs ?? DEFAULT_USER_PREFERENCES;
+
+  async function toggleModule(key: ModuleKey, enabled: boolean) {
+    setPendingModules((p) => ({ ...p, [key]: enabled }));
+    try {
+      await savePrefs.mutateAsync({
+        enabled_modules: {
+          ...resolvedPrefs.enabled_modules,
+          [key]: enabled,
+        },
+      });
+      toast.success(
+        enabled
+          ? `${MODULE_META[key].label} shown in navigation`
+          : `${MODULE_META[key].label} hidden — still accessible directly anytime`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update module visibility");
+    } finally {
+      setPendingModules((p) => {
+        const next = { ...p };
+        delete next[key];
+        return next;
+      });
+    }
+  }
 
   const hasDemo = useMemo(() => expenses.some((e) => Boolean(e.is_demo)), [expenses]);
 
@@ -570,6 +611,46 @@ function ProfilePage() {
       </section>
 
       <section className="panel p-5">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="label-meta text-muted-foreground">Workspace &amp; modules</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Customize which sections appear in navigation and on Home. All modules are free and
+              never locked.
+              {resolvedPrefs.lifestyle
+                ? ` Profile: ${LIFESTYLE_OPTIONS.find((o) => o.key === resolvedPrefs.lifestyle)?.label ?? resolvedPrefs.lifestyle}.`
+                : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowOnboarding(true)}
+            className="press rounded-xl border border-border px-3.5 py-2 text-xs font-medium text-primary hover:bg-accent"
+          >
+            {resolvedPrefs.onboarding_completed ? "Re-run setup" : "Personalize setup"}
+          </button>
+        </div>
+        <ul className="divide-y divide-border/60 rounded-xl border border-border/70">
+          {ALL_MODULE_KEYS.map((key) => (
+            <li key={key} className="flex items-center justify-between gap-4 px-3.5 py-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">{MODULE_META[key].label}</p>
+                <p className="text-xs text-muted-foreground">{MODULE_META[key].description}</p>
+              </div>
+              <input
+                type="checkbox"
+                aria-label={`Toggle ${MODULE_META[key].label}`}
+                checked={pendingModules[key] ?? resolvedPrefs.enabled_modules[key]}
+                disabled={prefsLoading || savePrefs.isPending}
+                onChange={(e) => void toggleModule(key, e.target.checked)}
+                className="size-5 shrink-0 accent-[var(--color-primary)]"
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="panel p-5">
         <h2 className="label-meta mb-3 text-muted-foreground">Appearance</h2>
         <div className="grid grid-cols-3 gap-2">
           {[
@@ -678,7 +759,7 @@ function ProfilePage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Account already exists</AlertDialogTitle>
             <AlertDialogDescription>
-              This Google account already has a SpendWise profile. Signing in will switch to that
+              This Google account already has a SpendItWise profile. Signing in will switch to that
               account, and your guest data on this device will NOT be merged. Do you want to switch
               accounts?
             </AlertDialogDescription>
@@ -696,6 +777,13 @@ function ProfilePage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <OnboardingDialog
+        open={showOnboarding}
+        onOpenChange={setShowOnboarding}
+        userId={user?.id}
+        initialPreferences={resolvedPrefs}
+      />
     </div>
   );
 }

@@ -28,7 +28,7 @@ function recordCreatedUserId(id: string) {
   }
 }
 
-test.describe("SpendWise Smoke Suite", () => {
+test.describe("SpendItWise Smoke Suite", () => {
   test.beforeEach(async ({ page }) => {
     page.on("response", async (response) => {
       if (response.url().includes("/auth/v1/signup") || response.url().includes("/auth/v1/token")) {
@@ -62,7 +62,7 @@ test.describe("SpendWise Smoke Suite", () => {
 
     // 1. First visit lands on dashboard and starts guest session via AuthPopup
     await page.goto("/");
-    await expect(page).toHaveTitle(/SpendWise/);
+    await expect(page).toHaveTitle(/SpendItWise/);
     await page.waitForSelector("main", { timeout: 20000 });
     await ensureGuestSession(page);
 

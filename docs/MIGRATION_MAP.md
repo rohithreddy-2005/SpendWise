@@ -11,10 +11,10 @@ The Supabase MCP `apply_migration` tool assigns the **UTC wall-clock timestamp a
 
 1. Never edit or rename previously applied files in `supabase/migrations/`.
 2. Never mutate or delete rows in `supabase_migrations.schema_migrations`.
-3. Never run `supabase db push` blindly against `oxsnubephyhdpjrldzqz` without first reconciling the 12 version mismatches below via `supabase migration repair --status applied <version>` (if you ever adopt Supabase CLI later).
+3. Never run `supabase db push` blindly against `oxsnubephyhdpjrldzqz` without first reconciling the 13 version mismatches below via `supabase migration repair --status applied <version>` (if you ever adopt Supabase CLI later).
 4. Continue applying new migrations strictly via `spendwise-supabase_db / apply_migration` after inspecting `list_migrations`, and record each new local filename ↔ remote timestamp pair here.
 
-## Complete Reconciliation Table (27 Local ↔ 27 Remote)
+## Complete Reconciliation Table (28 Local ↔ 28 Remote)
 
 | #   | Local File (`supabase/migrations/`)                                 | Remote Version (`schema_migrations`) | Remote Name                                      | Status                    |
 | :-- | :------------------------------------------------------------------ | :----------------------------------- | :----------------------------------------------- | :------------------------ |
@@ -45,3 +45,4 @@ The Supabase MCP `apply_migration` tool assigns the **UTC wall-clock timestamp a
 | 25  | `20261214220200_phase2a_ledger_composite_indexes.sql`               | `20261214160254`                     | `phase2a_ledger_composite_indexes`               | Applied via MCP           |
 | 26  | `20261214220300_phase2a_view_privileges_hardening.sql`              | `20261214161113`                     | `phase2a_view_privileges_hardening`              | Applied via MCP           |
 | 27  | `20261214220400_fix_handle_new_user_race.sql`                       | `20261214161330`                     | `fix_handle_new_user_race`                       | Applied via MCP           |
+| 28  | `20261220201500_phase2c_user_preferences.sql`                       | `20261220144251`                     | `phase2c_user_preferences`                       | Applied via MCP           |

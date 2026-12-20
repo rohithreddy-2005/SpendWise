@@ -14,13 +14,13 @@ export const Route = createFileRoute("/friends")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Friends & leaderboard — SpendWise" },
+      { title: "Friends & leaderboard — SpendItWise" },
       {
         name: "description",
         content:
           "Compare savings points with friends, send cheers, accept requests and control exactly how much of your spending each friend can see.",
       },
-      { property: "og:title", content: "Friends & leaderboard — SpendWise" },
+      { property: "og:title", content: "Friends & leaderboard — SpendItWise" },
       {
         property: "og:description",
         content: "A friendly savings leaderboard with per-friend privacy controls.",

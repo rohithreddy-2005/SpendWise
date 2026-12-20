@@ -103,7 +103,7 @@ export function AuthPopup() {
             <Sparkles className="size-6" />
           </div>
           <DialogTitle className="font-display text-2xl font-semibold tracking-tight text-foreground">
-            Welcome to SpendWise
+            Welcome to SpendItWise
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
             {authModalReason ||

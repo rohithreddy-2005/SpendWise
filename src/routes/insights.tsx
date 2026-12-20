@@ -29,13 +29,13 @@ export const Route = createFileRoute("/insights")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Insights — SpendWise" },
+      { title: "Insights — SpendItWise" },
       {
         name: "description",
         content:
           "Gentle, rule-based nudges about your spending: category spikes, health-risk purchases and the habits that are quietly working.",
       },
-      { property: "og:title", content: "Insights — SpendWise" },
+      { property: "og:title", content: "Insights — SpendItWise" },
       {
         property: "og:description",
         content: "Personalised nudges based on how this month compares with last.",

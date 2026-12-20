@@ -77,16 +77,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SpendWise — Spend with intent" },
+      { title: "SpendItWise — Your financial life, simplified." },
       {
         name: "description",
         content:
-          "Log expenses in two taps, set category budgets, earn points for staying under, and keep a friendly leaderboard with friends.",
+          "Track accounts, income, expenses, transfers, budgets, and goals in one simple, privacy-first workspace.",
       },
-      { name: "author", content: "SpendWise" },
+      { name: "author", content: "SpendItWise" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#f7f3ea" },
+      { name: "theme-color", content: "#F4F6F2" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

@@ -272,7 +272,7 @@ export function useRefundsRange(
     queryFn: async () => {
       let query = supabase
         .from("ledger_transactions")
-        .select("id,amount_paise,occurred_on,expense_category_id")
+        .select("id,amount_paise,occurred_on,expense_category_id,related_tx_id,title,note")
         .eq("user_id", userId!)
         .eq("tx_type", "refund")
         .eq("status", "posted")

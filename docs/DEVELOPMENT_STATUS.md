@@ -1,91 +1,65 @@
 # SpendItWise Development Status & Session Log
 
-**Last Updated:** 2026-12-14 (End-of-Day Final Checkpoint)  
-**Branch:** `phase1a-security` (code checkpoint `108db31`, synced with `origin/phase1a-security`)  
+**Last Updated:** 2026-12-20 (Phase 2C Complete)  
+**Branch:** `phase1a-security`  
 **Active Pre-Launch Dev Supabase Ref:** `oxsnubephyhdpjrldzqz` (localhost only, single user, test data only, free tier)  
-**Status:** **Phase 1A, 1B, 2A & 2B COMPLETE & INDEPENDENTLY VERIFIED** — Exact integer-paise INR ledger live across DB + UI (`27/27` migrations reconciled, `types.ts` semantically exact), **34/34** rolled-back financial/security audit checks passed, **12/12** catalog assertions passed, **58/58** unit tests passed (`8` HTTP `db-security.test.ts` skipped due to prod-ref guard), **4/4** Playwright E2E specs passed, **17** real live preview screenshots captured (`0` errors), all tracked synthetic test users cleanly removed inside an atomic transaction, and dev server running at **`http://localhost:8080`**. Ready to review **Phase 2C** when you return.
+**Status:** **Phase 1A, 1B, 2A, 2B & 2C COMPLETE** — Emerald Light (`#F4F6F2` / `#174C3B`) & Obsidian Dark (`#101010` / `#C6E8A0`) redesign, official **SpendItWise** brand rename, goal-based non-blocking onboarding & individually toggleable modules (`public.user_preferences`, `28/28` migrations reconciled), above-the-fold Dashboard snapshot (desktop FAB overlap eliminated), and refund-adjusted Reports charts + **Ledger CSV** export. Verified: **12/12** `user_preferences` RLS/grant checks, **63/63** unit tests (`8` skipped), **5/5** Playwright E2E tests, **6** real Phase 2C preview screenshots (`0` errors), and `tsc`/`eslint`/`prettier`/`build` all green. **9** tracked synthetic guest users remain pending approved cleanup SQL.
 
 ---
 
-## 1. Confirmed Product & Development Strategy
+## 1. Completed Work — Phase 2C (2026-12-20)
 
-- Official brand is **SpendItWise** (_Your financial life, simplified._; repo and Supabase project stay named `SpendWise`). See [PRODUCT_REQUIREMENTS.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/PRODUCT_REQUIREMENTS.md) and [FINANCIAL_ARCHITECTURE.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/FINANCIAL_ARCHITECTURE.md).
-- `oxsnubephyhdpjrldzqz` is the active pre-launch **development database** (no separate `SpendWise-Dev` cloud project, Docker installation, or paid infrastructure).
-- Strict isolation remains enforced against Bots Hub, FitNex AI, and all unrelated Supabase or Vercel projects via the workspace-scoped `spendwise-supabase_db` MCP connection (`spenditwise` fine-grained PAT).
-- Explicit user approval remains required for destructive DDL/DML (`DROP`, `TRUNCATE`, bulk `DELETE`, DB resets, deleting existing records), merges into `main`, Vercel config/deployments, paid services, and public launch.
-- **Postponed:** Phase 2C+ (visual redesign, onboarding, module toggles, credit cards, loans/EMIs, investments, CSV import, recurring tx, simulator, PWA offline), Vercel deployment, live AI API integration, paid infrastructure, separate cloud dev DB, and public launch.
+1. **Database Migration (`28/28` Reconciled in [MIGRATION_MAP.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/MIGRATION_MAP.md))**
+   - Added [20261220201500_phase2c_user_preferences.sql](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/supabase/migrations/20261220201500_phase2c_user_preferences.sql) (remote **`20261220144251`**): dedicated private `public.user_preferences` table (isolated from social `public.profiles`), `lifestyle` & `primary_goals` & `enabled_modules` check constraints, `set_updated_at()` trigger, InitPlan owner-only RLS (`SELECT`/`INSERT`/`UPDATE`), `DELETE` and `PUBLIC`/`anon` revoked.
+   - Regenerated & formatted [types.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/integrations/supabase/types.ts).
 
----
+2. **Emerald Light & Obsidian Dark Design System + SpendItWise Brand Rename**
+   - Updated [styles.css](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/styles.css) with the approved palette:
+     - **Emerald Light:** `#F4F6F2` background, `#FFFFFF` surface, `#174C3B` primary, `#68B391` accent, `#18251E` text.
+     - **Obsidian Dark:** `#101010` background, `#1D1D1D` surface, `#292929` elevated, `#C6E8A0` accent, `#F5F5F5` text.
+   - Updated [theme.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/theme.ts) & [\_\_root.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/__root.tsx) (`theme-color` dynamically synced before first paint and on toggle).
+   - Renamed user-facing brand strings from `SpendWise` → **`SpendItWise`** (_Your financial life, simplified._) across `AppShell.tsx`, `AuthPopup.tsx`, `__root.tsx`, `auth.tsx`, `index.tsx`, `budgets.tsx`, `reports.tsx`, `wishlist.tsx`, `insights.tsx`, `friends.tsx`, `profile.tsx`, `ai-coach.functions.ts`, CSV filenames (`spenditwise-expenses-...`, `spenditwise-ledger-...`), and `e2e/smoke.spec.ts`. (Repo name, Supabase ref, and existing `localStorage` keys preserved.)
 
-## 2. Completed Work Through Phase 2B
+3. **Goal-Based Onboarding & Individually Toggleable Modules**
+   - Created [preferences.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/preferences.ts) (typed hooks, safe all-enabled defaults, recommendation presets, optimistic updates with rollback) and [OnboardingDialog.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/OnboardingDialog.tsx) (2-step non-blocking wizard; zero permanent or paid locks).
+   - Wired module visibility into [AppShell.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/AppShell.tsx) (desktop sidebar, mobile bottom nav fallback, mobile `More` menu), [index.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/index.tsx) (Dashboard sections + dismissible `"Personalize SpendItWise"` prompt), and [profile.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/profile.tsx) (`Workspace & modules` card with synchronous `pendingModules` override preventing controlled checkbox flicker).
 
-### Phase 1A (`e9539ab`) & Phase 1B (`61b960b`)
+4. **Dashboard Polish & Refund-Adjusted Reports**
+   - [index.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/index.tsx): surfaced the 4-card financial snapshot + Accounts strip + Recent activity above the fold, showed skeleton while `recentTxLoading` prevents legacy row flash, and hid the redundant floating `Quick add` FAB on desktop (`lg:hidden`) to eliminate overlap with Achievements.
+   - [reports.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/reports.tsx) + [ledger.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/ledger.ts): deducted posted non-demo refunds from daily trend bars, category breakdown, pie chart, search-filtered totals (matching linked parent expense), top category, and daily average; added `"Gross − Refunds"` breakdown caption and **Ledger CSV** export (formula-injection escaped via `escapeCsvCell`).
 
-- Hardened RLS, column-level privileges (`profiles`, `friendships`, `group_members`), RPC grants, server env validation, and `auth_rls_initplan` (`43 → 0`).
-- Resolved all ESLint warnings (`19 → 0 errors / 0 warnings`), Vite deprecation warnings (`0`), and `SessionProvider.tsx` `AuthError.code` preservation bug.
-
-### Phase 2A — Unified Financial Ledger (`b82b54a` + 2 hardening migrations)
-
-- **27/27** remote migrations reconciled in [MIGRATION_MAP.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/MIGRATION_MAP.md), including:
-  - `20261214160126` (`20261214220000_phase2a_ledger_schema.sql`)
-  - `20261214160202` (`20261214220100_phase2a_ledger_rpcs.sql`)
-  - `20261214160254` (`20261214220200_phase2a_ledger_composite_indexes.sql`)
-  - `20261214161113` (`20261214220300_phase2a_view_privileges_hardening.sql`) — read-only views restricted strictly to `SELECT` for `authenticated`.
-  - `20261214161330` (`20261214220400_fix_handle_new_user_race.sql`) — `pg_advisory_xact_lock` + `unique_violation` retry loop preventing concurrent signup 500s (proven live by parallel Playwright signups 0.38 ms apart).
-- Pre-Phase-2A snapshot saved locally to gitignored `scratch/pre-phase2a-backup-20261214.json`; recovery guide in [phase2a-rollback.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/phase2a-rollback.md).
-- Regenerated [types.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/integrations/supabase/types.ts) (verified semantically identical to `generate_typescript_types`) and exact integer-paise utilities in [money.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/money.ts).
-
-### Phase 2B — Accounts, Income, Transfers, Refunds & Unified History (`108db31`)
-
-- [ledger.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/ledger.ts) typed hooks/mutations and compatibility bridges in [data.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/lib/data.ts), [MarkBoughtDialog.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/MarkBoughtDialog.tsx), [ReceiptScanner.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/ReceiptScanner.tsx), and [profile.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/profile.tsx).
-- [accounts.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/accounts.tsx) + [QuickAccountDialog.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/QuickAccountDialog.tsx): active total, non-zero archived warning, opening balance lock after postings exist, reconcile via adjustment tx, archive/restore.
-- [transactions.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/transactions.tsx) + [TransactionDialog.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/TransactionDialog.tsx): type/status/account/category/date/search/sort filters, pagination, edit, linked partial/full refunds with remaining cap, soft void with confirmation.
-- [add.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/add.tsx), [index.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/index.tsx), [budgets.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/budgets.tsx), [reports.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/reports.tsx), and [AppShell.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/components/AppShell.tsx).
-- Updated [AGENTS.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/AGENTS.md) with SpendItWise brand and ledger rules.
+5. **Earlier Phases (Completed & Preserved)**
+   - **Phase 1A (`e9539ab`) & 1B (`61b960b`):** RLS/privilege hardening, `auth_rls_initplan` `43 → 0`, zero ESLint warnings, error/skeleton UX.
+   - **Phase 2A (`b82b54a`) & 2B (`108db31`):** Exact integer-paise INR unified ledger, accounts, income, transfers, linked refunds, reconciliation, archive/restore, unified history, and `fix_handle_new_user_race`.
 
 ---
 
-## 3. Final End-of-Day Verification Matrix (2026-12-14)
+## 2. Verification Results (Phase 2C — 2026-12-20)
 
-| Check                                                          | Result                    | Details                                                                                                                                       |
-| :------------------------------------------------------------- | :------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------- |
-| Independent rolled-back SQL financial & security audit         | **PASSED (34/34)**        | Bank `₹37,500`, Cash `₹2,800`, Available `₹40,300`, Income `₹30,000`, Expenses `₹700`, Surplus `₹29,300`; refunds/void/edit/wishlist/RLS/anon |
-| Expanded DB catalog assertions                                 | **PASSED (12/12)**        | Zero duplicate policies; zero `PUBLIC`/`anon` grants; read-only views strictly `SELECT`; direct writes revoked on `expenses` & `ledger_*`     |
-| Live `types.ts` semantic diff (`generate_typescript_types`)    | **PASSED (EXACT MATCH)**  | Zero drift between live database schema and `src/integrations/supabase/types.ts`                                                              |
-| Migrations reconciliation (`list_migrations`)                  | **PASSED (27/27)**        | Exact match against [MIGRATION_MAP.md](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/docs/MIGRATION_MAP.md)                              |
-| Project isolation (`config.toml`, MCP `project_ref`, `.env`)   | **VERIFIED**              | Exclusively targets `oxsnubephyhdpjrldzqz`; only `.env.example` tracked in Git                                                                |
-| `npx tsc --noEmit`                                             | **PASSED**                | `0` errors                                                                                                                                    |
-| `npm run lint`                                                 | **PASSED**                | `0` errors, `0` warnings                                                                                                                      |
-| `npx prettier --check`                                         | **PASSED**                | Clean formatting across `src`, `e2e`, `tests/money.test.ts`, and docs                                                                         |
-| `npm run build`                                                | **PASSED**                | Clean client + Nitro SSR bundle (`1.95s`)                                                                                                     |
-| `npm run test` (`vitest run`)                                  | **58 PASSED / 8 SKIPPED** | `wishlist` (12), `money` (5), `logic` (31), `security` (10); `db-security.test.ts` (8) skipped by prod-ref guard                              |
-| Playwright E2E (`smoke.spec.ts` + `ledger.spec.ts`)            | **PASSED (4/4)**          | Desktop (`23.2s`), Ledger INR + refund (`23.5s`), Mobile 360px (`9.2s`), Wishlist (`15.0s`), zero console/HTTP ≥400 errors                    |
-| Real headless Chrome screenshot capture (11 views, D/L/mobile) | **PASSED (17/17)**        | Saved to conversation artifacts + `live_preview_gallery.md`, `CAPTURE_OK errors=0`                                                            |
-| Approved atomic cleanup transaction                            | **VERIFIED**              | Deleted exactly **6** verified synthetic guests (`saver11`–`saver16`); all **11** pre-existing users unchanged; **0** synthetic ledger rows   |
-| Post-cleanup DB baseline                                       | **VERIFIED**              | `auth_users=11`, `profiles=11`, `system_categories=10`, `system_income_sources=7`, `accounts/txs/postings/audit/exp/bud/wish=0`, `mig=27`     |
-| Local dev server (`http://localhost:8080`)                     | **RUNNING**               | `HTTP 200` (Vite v8.1.5 daemon kept running for interactive preview)                                                                          |
-
-### Not Verified / Skipped / Manual
-
-- **Vitest HTTP integration runner ([db-security.test.ts](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/tests/db-security.test.ts), 8 skipped)** & **multi-connection concurrent ledger transaction race test**: intentionally blocked on `oxsnubephyhdpjrldzqz` by the safety guard. (`handle_new_user()` concurrency _was_ verified live across two parallel Playwright workers 0.38 ms apart.)
-- **Interactive browser subagent attachment:** unavailable because Chrome remote debugging (`DevToolsActivePort`) is not enabled on this host. Open `http://localhost:8080` directly in Chrome or enable `chrome://inspect/#remote-debugging`.
-- **Manual interactive auth flows:** Google OAuth sign-in, guest-to-Google `linkIdentity` upgrade (new + existing Google account dialog), and email/password auth.
-- **Postponed:** live AI financial advisor & receipt scanning, Vercel deployment, merge into `main`.
+| Check                                                      | Result                    | Details                                                                                                                                     |
+| :--------------------------------------------------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rolled-back `user_preferences` RLS & privilege audit       | **PASSED (12/12)**        | Zero dup policies; zero `PUBLIC`/`anon` grants; `SELECT/INSERT/UPDATE` only; cross-user blocked; invalid lifestyle rejected; guest works    |
+| `npx tsc --noEmit`                                         | **PASSED**                | `0` errors                                                                                                                                  |
+| `npm run lint`                                             | **PASSED**                | `0` errors, `0` warnings                                                                                                                    |
+| `npx prettier --check`                                     | **PASSED**                | Clean formatting across `src`, `e2e`, `tests/preferences.test.ts`, and docs                                                                 |
+| `npm run test` (`vitest run`)                              | **63 PASSED / 8 SKIPPED** | `wishlist` (12), `money` (5), `logic` (31), `preferences` (5), `security` (10); `db-security.test.ts` (8) skipped by prod-ref guard         |
+| `npm run build`                                            | **PASSED**                | Clean client + Nitro SSR bundle (`2.19s`)                                                                                                   |
+| Playwright E2E (`smoke` + `ledger` + `phase2c`)            | **PASSED (5/5)**          | `smoke` (3/3), `ledger` (1/1), `phase2c` (1/1, `14.1s`) — exact colors, onboarding, toggle persistence, net ₹300 Reports + `Ledger CSV`     |
+| Phase 2C live screenshot capture (`http://localhost:8080`) | **PASSED (6/6)**          | `P2C_CAPTURE_OK errors=0` — saved in `phase2c_preview_gallery.md`                                                                           |
+| Supabase Advisors (post-2C)                                | **0 errors**              | Performance: `0` `auth_rls_initplan`, `0` `unindexed_foreign_keys`, `11` `unused_index` INFOs. Security: 14 RPCs, 19 guest policies, 1 leak |
+| Synthetic test guests (pending cleanup approval)           | **9 TRACKED**             | `8` in `scratch/.playwright_created_users.json` + `1` in `scratch/.phase2c_preview_users.json` (all `is_anonymous=true, email IS NULL`)     |
 
 ---
 
-## 4. Supabase Advisor Snapshot (Post-Phase 2B, Zero DDL Since)
+## 3. Not Verified / Manual Items / Minor Polish Noted
 
-- **Performance:** **`0` `auth_rls_initplan` WARN**, **`0` `unindexed_foreign_keys` WARN**, `12` `unused_index` INFOs.
-- **Security (`0` errors):** `14` intentional authenticated `SECURITY DEFINER` RPCs, `18` expected anonymous-auth policies for guest mode, `1` `auth_leaked_password_protection` WARN (enable manually in Supabase Auth Dashboard).
+- **Skipped/manual:** `tests/db-security.test.ts` (8 HTTP tests, guarded against `oxsnubephyhdpjrldzqz`), live Google OAuth / `linkIdentity` upgrade, email/password auth, live AI advisor & receipt scanning, Vercel deployment, merge into `main`.
+- **Minor mobile polish noticed in `p2c_mobile_dashboard_light.png`:** the floating `Quick add` pill on mobile duplicates the center `+` button in the fixed bottom nav and overlaps the bottom-right corner of the `Monthly income` card — safe to remove (`hidden`) in the next pass.
+- **Manual Supabase reminders:** revoke old org-wide Antigravity OAuth App + delete only its cached `cmdkey` entry (keep `Supabase CLI:supabase`), and enable **Leaked Password Protection**.
 
 ---
 
-## 5. Remaining Manual Actions & Phase 2C Candidates
+## 4. Proposed Next Phase (For Approval — Do Not Start Unprompted)
 
-1. **Manual Supabase cleanup:** revoke old org-wide Antigravity OAuth App in **Supabase Dashboard → Account Settings → OAuth Apps** and delete only its cached `cmdkey` entry (keep `Supabase CLI:supabase`).
-2. **Supabase Auth Dashboard:** enable **Leaked Password Protection** on `oxsnubephyhdpjrldzqz`.
-3. **Minor UI/reporting items noted for Phase 2C:**
-   - [reports.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/reports.tsx): adjust daily trend & category breakdown charts (and search-filtered refunds) to net after refunds; expand CSV export beyond expenses.
-   - [index.tsx](file:///c:/Users/andem/Desktop/SpendWise/SpendWise/src/routes/index.tsx): surface 4-card financial snapshot + Accounts strip above Rewards/AI/Receipt, and keep the floating `Quick add` FAB clear of the far-right Achievements badge on desktop.
-   - Full SpendItWise Emerald Light & Obsidian Dark redesign, brand string rename (`SpendWise` → `SpendItWise`), onboarding, and toggleable advanced modules.
+- **Phase 3 Candidates:** remove redundant mobile `Quick add` FAB, add recurring transactions & reminders, unified savings goals (with Plan to Buy), or PWA manifest + offline draft queue.
+  - _(Credit cards, loans/EMIs, manual investments, CSV bank import, simulator, Vercel deploy, and live AI remain postponed until prioritized.)_

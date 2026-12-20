@@ -716,6 +716,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_preferences: {
+        Row: {
+          created_at: string;
+          enabled_modules: NonNullable<Json>;
+          lifestyle: string | null;
+          onboarding_completed: boolean;
+          onboarding_dismissed: boolean;
+          primary_goals: string[];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          enabled_modules?: NonNullable<Json>;
+          lifestyle?: string | null;
+          onboarding_completed?: boolean;
+          onboarding_dismissed?: boolean;
+          primary_goals?: string[];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          enabled_modules?: NonNullable<Json>;
+          lifestyle?: string | null;
+          onboarding_completed?: boolean;
+          onboarding_dismissed?: boolean;
+          primary_goals?: string[];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       wishlist_items: {
         Row: {
           bought_expense_id: string | null;

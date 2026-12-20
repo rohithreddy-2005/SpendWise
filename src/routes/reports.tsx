@@ -19,7 +19,7 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { EditExpenseDialog } from "@/components/EditExpenseDialog";
 import { PanelSkeleton, QueryErrorBanner } from "@/components/QueryState";
 import { useSession } from "@/hooks/useSession";
-import { useRefundsRange } from "@/lib/ledger";
+import { useLedgerTransactions, useRefundsRange } from "@/lib/ledger";
 import {
   useCategories,
   useDeleteExpense,
@@ -45,13 +45,13 @@ export const Route = createFileRoute("/reports")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Reports — SpendWise" },
+      { title: "Reports — SpendItWise" },
       {
         name: "description",
         content:
-          "Weekly and monthly spending reports: daily trend chart, category breakdown, full expense list, CSV export and printable summaries.",
+          "Weekly and monthly spending reports: refund-adjusted daily trend chart, category breakdown, expense list, CSV exports and printable summaries.",
       },
-      { property: "og:title", content: "Reports — SpendWise" },
+      { property: "og:title", content: "Reports — SpendItWise" },
       {
         property: "og:description",
         content: "Weekly and monthly breakdowns with charts, CSV export and printable summaries.",
@@ -114,10 +114,20 @@ function Reports() {
     refetch: refetchExpenses,
   } = useExpensesRange(user?.id, range.start, range.end);
   const { data: refunds = [] } = useRefundsRange(user?.id, range.start, range.end);
+  const { data: ledgerRows = [] } = useLedgerTransactions(user?.id, {
+    dateFrom: range.start,
+    dateTo: range.end,
+    status: "active",
+    sort: "newest",
+    limit: 400,
+  });
   const { data: allCategories = [] } = useCategories();
 
   const view = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const catNameById = new Map(allCategories.map((c) => [c.id, c.name]));
+    const txById = new Map(ledgerRows.map((t) => [t.id, t]));
+
     const rows = expenses.filter((e) => {
       if (categoryFilter !== "all" && e.category_id !== categoryFilter) return false;
       if (q) {
@@ -128,9 +138,28 @@ function Reports() {
       return true;
     });
 
-    const filteredRefundsPaise = refunds
-      .filter((r) => categoryFilter === "all" || r.expense_category_id === categoryFilter)
-      .reduce((s, r) => s + Number(r.amount_paise), 0);
+    const filteredRefunds = refunds.filter((r) => {
+      if (categoryFilter !== "all" && r.expense_category_id !== categoryFilter) return false;
+      if (q) {
+        const parent = r.related_tx_id ? txById.get(r.related_tx_id) : undefined;
+        const matchSelf =
+          (r.title ?? "").toLowerCase().includes(q) || (r.note ?? "").toLowerCase().includes(q);
+        const matchParent =
+          (parent?.title ?? "").toLowerCase().includes(q) ||
+          (parent?.note ?? "").toLowerCase().includes(q);
+        const matchCat = (
+          catNameById.get(r.expense_category_id ?? "") ??
+          parent?.categories?.name ??
+          ""
+        )
+          .toLowerCase()
+          .includes(q);
+        if (!matchSelf && !matchParent && !matchCat) return false;
+      }
+      return true;
+    });
+
+    const filteredRefundsPaise = filteredRefunds.reduce((s, r) => s + Number(r.amount_paise), 0);
     const grossTotal = rows.reduce((s, e) => s + Number(e.amount), 0);
     const total = Math.max(0, grossTotal - filteredRefundsPaise / 100);
 
@@ -146,6 +175,20 @@ function Reports() {
     for (const e of rows) {
       if (byDay.has(e.spent_on)) {
         byDay.set(e.spent_on, (byDay.get(e.spent_on) ?? 0) + Number(e.amount));
+      }
+    }
+    // Deduct refunds from the refund date (or original expense date when in range)
+    for (const r of filteredRefunds) {
+      const targetDay = byDay.has(r.occurred_on)
+        ? r.occurred_on
+        : r.related_tx_id && byDay.has(txById.get(r.related_tx_id)?.occurred_on ?? "")
+          ? txById.get(r.related_tx_id)!.occurred_on
+          : null;
+      if (targetDay) {
+        byDay.set(
+          targetDay,
+          Math.max(0, (byDay.get(targetDay) ?? 0) - Number(r.amount_paise) / 100),
+        );
       }
     }
     const trend = [...byDay.entries()].map(([d, v]) => ({
@@ -166,7 +209,17 @@ function Reports() {
       prev.count += 1;
       byCat.set(key, prev);
     }
-    const categories = [...byCat.values()].sort((a, b) => b.value - a.value);
+    for (const r of filteredRefunds) {
+      const key = r.expense_category_id;
+      if (!key) continue;
+      const existing = byCat.get(key);
+      if (existing) {
+        existing.value = Math.max(0, existing.value - Number(r.amount_paise) / 100);
+      }
+    }
+    const categories = [...byCat.values()]
+      .filter((c) => c.value > 0 || c.count > 0)
+      .sort((a, b) => b.value - a.value);
     const days = Math.max(1, trend.length);
 
     return {
@@ -178,7 +231,7 @@ function Reports() {
       categories,
       average: total / days,
     };
-  }, [expenses, refunds, range, period, search, categoryFilter]);
+  }, [expenses, refunds, ledgerRows, allCategories, range, period, search, categoryFilter]);
 
   function exportCsv() {
     if (view.rows.length === 0) {
@@ -201,10 +254,47 @@ function Reports() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `spendwise-${period}-${range.start}.csv`;
+    a.download = `spenditwise-expenses-${period}-${range.start}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("CSV downloaded");
+    toast.success("Expenses CSV downloaded");
+  }
+
+  function exportLedgerCsv() {
+    if (ledgerRows.length === 0) {
+      toast.info("No transactions in this period to export.");
+      return;
+    }
+    const header = "date,type,title,account,category_or_source,amount_inr,status,note\n";
+    const body = ledgerRows
+      .map((t) => {
+        const accountLabel =
+          t.ledger_postings.length === 0
+            ? "Unassigned"
+            : t.tx_type === "transfer"
+              ? t.ledger_postings.map((p) => p.financial_accounts?.name ?? "Account").join(" -> ")
+              : (t.ledger_postings[0]?.financial_accounts?.name ?? "Unassigned");
+        const catOrSrc = t.categories?.name ?? t.income_sources?.name ?? "";
+        return [
+          escapeCsvCell(t.occurred_on),
+          escapeCsvCell(t.tx_type),
+          escapeCsvCell(t.title),
+          escapeCsvCell(accountLabel),
+          escapeCsvCell(catOrSrc),
+          (Number(t.amount_paise) / 100).toFixed(2),
+          escapeCsvCell(t.status),
+          escapeCsvCell(t.note ?? ""),
+        ].join(",");
+      })
+      .join("\n");
+    const blob = new Blob([header + body], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `spenditwise-ledger-${period}-${range.start}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Ledger CSV downloaded");
   }
 
   const isCurrentMonth =
@@ -296,7 +386,7 @@ function Reports() {
           </div>
         )}
 
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap gap-2">
           <button
             onClick={exportCsv}
             disabled={view.rows.length === 0}
@@ -304,6 +394,14 @@ function Reports() {
           >
             <Download className="size-3.5" />
             CSV
+          </button>
+          <button
+            onClick={exportLedgerCsv}
+            disabled={ledgerRows.length === 0}
+            className="press inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3.5 py-2 text-xs font-medium shadow-jar disabled:opacity-40"
+          >
+            <Download className="size-3.5" />
+            Ledger CSV
           </button>
           <button
             onClick={() => window.print()}
@@ -346,7 +444,11 @@ function Reports() {
         <Stat
           label="Total spent (net)"
           value={formatMoney(view.total, currency)}
-          {...(view.refunds > 0 ? { hint: `${formatMoney(view.refunds, currency)} refunded` } : {})}
+          {...(view.refunds > 0
+            ? {
+                hint: `Gross ${formatMoney(view.grossTotal, currency)} − Refunds ${formatMoney(view.refunds, currency)}`,
+              }
+            : {})}
         />
         <Stat label="Daily average" value={formatMoney(view.average, currency)} />
         <Stat

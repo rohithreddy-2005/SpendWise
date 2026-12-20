@@ -20,13 +20,13 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Sign in — SpendWise" },
+      { title: "Sign in — SpendItWise" },
       {
         name: "description",
         content:
-          "Sign in or create a SpendWise account to log expenses, track budgets and compete with friends.",
+          "Sign in or create a SpendItWise account to log expenses, track budgets and compete with friends.",
       },
-      { property: "og:title", content: "Sign in — SpendWise" },
+      { property: "og:title", content: "Sign in — SpendItWise" },
       {
         property: "og:description",
         content: "Log expenses in two taps and keep your budgets honest.",
@@ -242,7 +242,7 @@ function AuthPage() {
           },
         });
         if (error) throw error;
-        toast.success("Account created — welcome to SpendWise");
+        toast.success("Account created — welcome to SpendItWise");
         navigate({ to: "/", replace: true });
       }
     } catch (err) {
@@ -256,7 +256,7 @@ function AuthPage() {
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-2">
       <div className="hidden flex-col justify-between bg-sidebar p-12 lg:flex">
-        <span className="font-display text-2xl font-semibold">SpendWise</span>
+        <span className="font-display text-2xl font-semibold">SpendItWise</span>
         <div className="max-w-sm">
           <h1 className="font-display text-[42px] font-semibold leading-[1.05]">
             Two taps to log.
@@ -274,7 +274,7 @@ function AuthPage() {
       <div className="flex items-center justify-center px-6 py-14">
         <div className="w-full max-w-sm">
           <div className="flex items-center justify-between lg:hidden">
-            <span className="font-display text-2xl font-semibold">SpendWise</span>
+            <span className="font-display text-2xl font-semibold">SpendItWise</span>
             {isGuest ? (
               <button
                 type="button"

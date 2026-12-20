@@ -48,13 +48,13 @@ export const Route = createFileRoute("/wishlist")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Plan to buy — SpendWise" },
+      { title: "Plan to buy — SpendItWise" },
       {
         name: "description",
         content:
           "Save for future purchases with intent. Set targets, track monthly savings, and celebrate when you reach your goals.",
       },
-      { property: "og:title", content: "Plan to buy — SpendWise" },
+      { property: "og:title", content: "Plan to buy — SpendItWise" },
       {
         property: "og:description",
         content: "Plan and track big purchases with visual savings progress.",
