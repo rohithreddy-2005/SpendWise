@@ -241,10 +241,10 @@ function RecurringPage() {
                     toast.error(err instanceof Error ? err.message : "Could not run catch-up"),
                 })
               }
-              className="press inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2.5 text-xs font-medium hover:bg-muted disabled:opacity-50"
+              className="press inline-flex min-h-12 items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2.5 text-[13px] font-medium hover:bg-muted disabled:opacity-50 sm:min-h-10"
             >
               <RefreshCw className={cn("size-3.5", processAuto.isPending && "animate-spin")} />
-              Run auto-due
+              Check due rules
             </button>
           ) : null}
           <button
@@ -257,7 +257,7 @@ function RecurringPage() {
               setEditing(null);
               setDialogOpen(true);
             }}
-            className="press inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-medium text-primary-foreground"
+            className="press inline-flex min-h-12 items-center gap-1.5 rounded-full bg-primary px-4 py-2.5 text-[13px] font-semibold text-primary-foreground sm:min-h-10"
           >
             <Plus className="size-3.5" />
             Add rule
@@ -277,7 +277,7 @@ function RecurringPage() {
             type="button"
             onClick={() => setTab(t.key)}
             className={cn(
-              "press flex-1 rounded-xl px-4 py-2 text-xs font-medium transition-colors",
+              "press min-h-12 flex-1 rounded-xl px-4 py-2 text-[13px] font-medium transition-colors sm:min-h-10",
               tab === t.key
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground",

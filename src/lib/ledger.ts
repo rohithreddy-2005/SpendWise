@@ -179,6 +179,24 @@ export function useLedgerSummary(userId: string | undefined, month: string = mon
   });
 }
 
+/** Fetches multiple monthly ledger summaries in a single REST request (avoids Home roundtrip duplication). */
+export function useLedgerMonthlyRange(userId: string | undefined, months: readonly string[]) {
+  const key = [...months].sort().join(",");
+  return useQuery({
+    queryKey: ["ledger-summary", userId, "batch", key],
+    enabled: !!userId && months.length > 0,
+    queryFn: async (): Promise<MonthlySummaryRow[]> => {
+      const { data, error } = await supabase
+        .from("ledger_monthly_summary")
+        .select("*")
+        .eq("user_id", userId!)
+        .in("month", [...months]);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
 export type LedgerFilterOptions = {
   type?: LedgerTxType | "all";
   status?: "active" | "all";
@@ -266,7 +284,7 @@ export function useLedgerTransactions(
       }
 
       // Fetch extra headroom when filtering client-side by account or search term
-      const fetchLimit = accountId !== "all" || search.trim() ? Math.min(limit * 4, 400) : limit;
+      const fetchLimit = accountId !== "all" || search.trim() ? Math.min(limit * 4, 1000) : limit;
       query = query.limit(fetchLimit);
 
       const { data, error } = await query;
@@ -305,10 +323,11 @@ export function useRefundsRange(
   userId: string | undefined,
   start: string | undefined,
   end?: string | undefined,
+  options?: { enabled?: boolean },
 ) {
   return useQuery({
     queryKey: ["ledger", "refunds-range", userId, start, end ?? "open"],
-    enabled: !!userId && !!start,
+    enabled: !!userId && !!start && (options?.enabled ?? true),
     queryFn: async () => {
       let query = supabase
         .from("ledger_transactions")

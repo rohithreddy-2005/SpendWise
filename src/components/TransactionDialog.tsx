@@ -74,7 +74,7 @@ export function TransactionDialog({
     return allActiveAccounts.filter((a) => isSpendAccount(a));
   }, [allActiveAccounts, transaction, isCardCashback, cbKind]);
   const { data: categories = [] } = useCategories();
-  const { data: incomeSources = [] } = useIncomeSources(userId);
+  const { data: incomeSources = [] } = useIncomeSources(open ? userId : undefined);
   const { data: alreadyRefundedPaise = 0 } = useLinkedRefundTotal(
     transaction?.tx_type === "expense" && transaction.status === "posted"
       ? transaction.id

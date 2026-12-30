@@ -42,10 +42,10 @@ export function EditExpenseDialog({
   const [saving, setSaving] = useState(false);
 
   const today = todayIST();
-  const minDate = shiftISODate(today, -365);
+  const minDate = "1900-01-01";
   const maxDate = shiftISODate(today, 1);
   const twoDaysAgo = shiftISODate(today, -2);
-  const isDateValid = spentOn >= minDate && spentOn <= maxDate;
+  const isDateValid = Boolean(spentOn) && spentOn >= minDate && spentOn <= maxDate;
   const isOlderThanTwoDays = isDateValid && spentOn < twoDaysAgo;
   const isDemo = Boolean(expense?.is_demo);
 
@@ -86,7 +86,7 @@ export function EditExpenseDialog({
       return;
     }
     if (!spentOn || !isDateValid) {
-      toast.error("Date must be within the last 365 days");
+      toast.error("Enter a valid date up to tomorrow");
       return;
     }
 
@@ -185,7 +185,7 @@ export function EditExpenseDialog({
               className="w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
             />
             {!isDateValid ? (
-              <p className="mt-1 text-xs text-bad">Date must be within the last 365 days.</p>
+              <p className="mt-1 text-xs text-bad">Enter a valid date (not after tomorrow).</p>
             ) : isOlderThanTwoDays ? (
               <p className="mt-1 text-xs text-amber-500/90 dark:text-amber-400">
                 Expenses older than 2 days won't count toward points or streaks.

@@ -79,8 +79,8 @@ test.describe("SpendItWise Phase 2E E2E", () => {
     await ensureGuestSession(page);
 
     // 1. Default hidden optional modules
-    await expect(page.locator("aside nav").getByText("Credit cards")).toHaveCount(0);
-    await expect(page.locator("aside nav").getByText("Loans & debts")).toHaveCount(0);
+    await expect(page.locator("aside nav a[aria-label='Credit cards']")).toHaveCount(0);
+    await expect(page.locator("aside nav a[aria-label='Loans & EMIs']")).toHaveCount(0);
 
     // Enable both in Profile
     await page.goto("/profile");
@@ -92,12 +92,14 @@ test.describe("SpendItWise Phase 2E E2E", () => {
     await expect(loansToggle).not.toBeChecked();
     await cardsToggle.check();
     await loansToggle.check();
-    await expect(page.locator("aside nav").getByText("Credit cards")).toBeVisible({
+    await expect(page.locator("aside nav a[aria-label='Credit cards']")).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.locator("aside nav").getByText("Loans & debts")).toBeVisible({
-      timeout: 10000,
-    });
+    await page.getByRole("button", { name: /^more modules$/i }).click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: /loans & emis/i })).toBeVisible(
+      { timeout: 10000 },
+    );
+    await page.keyboard.press("Escape");
 
     // 2. Create bank account HDFC Bank ₹50,000
     await page.goto("/accounts");

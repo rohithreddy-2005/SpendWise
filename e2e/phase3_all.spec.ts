@@ -73,9 +73,12 @@ test.describe("SpendItWise Phase 3B–3E E2E", () => {
     const invToggle = page.getByLabel("Toggle Investments & net worth");
     await expect(invToggle).not.toBeChecked();
     await invToggle.check();
-    await expect(page.locator("aside nav").getByText("Investments")).toBeVisible({
+    await expect(invToggle).toBeChecked({ timeout: 10000 });
+    await page.getByRole("button", { name: /^more modules$/i }).click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: /investments/i })).toBeVisible({
       timeout: 10000,
     });
+    await page.keyboard.press("Escape");
 
     // Create HDFC Bank ₹50,000
     await page.goto("/accounts");

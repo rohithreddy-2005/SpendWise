@@ -204,8 +204,8 @@ function ImportCsvPage() {
                 {fileName ? `Loaded: ${fileName} (${dataRows.length} rows)` : "Choose a CSV file"}
               </p>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Supports up to 500 rows / 5 MB per import. Standard bank Debit/Credit or signed
-                Amount columns.
+                Up to 500 rows / 5 MB. Accepted date formats: DD/MM/YYYY, DD-MM-YYYY, DD-Mon-YYYY,
+                YYYY-MM-DD.
               </p>
               <input
                 id="csv-file-input"
@@ -215,6 +215,31 @@ function ImportCsvPage() {
                 onChange={(e) => void handleFile(e.target.files?.[0])}
               />
             </label>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted-foreground">
+              <span>Not sure how your bank formats columns?</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const sample = [
+                    "Date,Narration,Debit,Credit",
+                    "15/12/2026,Lunch bowl,180.00,",
+                    "16-Dec-2026,Salary credit,,30000.00",
+                    "2026-12-17,Metro card recharge,500.00,",
+                  ].join("\n");
+                  const blob = new Blob([sample], { type: "text/csv;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "spenditwise-sample-statement.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="press inline-flex min-h-10 items-center rounded-full border border-border bg-surface px-4 text-[12px] font-medium text-foreground hover:bg-muted"
+              >
+                Download sample CSV
+              </button>
+            </div>
 
             {headers.length > 0 ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

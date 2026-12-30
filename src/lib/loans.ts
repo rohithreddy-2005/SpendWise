@@ -24,10 +24,10 @@ export const LOAN_CATEGORY_LABEL: Record<LoanCategory, string> = {
   individual: "Individual / Friend",
 };
 
-export function useLoans(userId: string | undefined) {
+export function useLoans(userId: string | undefined, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["loans", userId],
-    enabled: !!userId,
+    enabled: !!userId && (options?.enabled ?? true),
     queryFn: async (): Promise<LoanSummaryRow[]> => {
       const { data, error } = await supabase
         .from("loan_summary")

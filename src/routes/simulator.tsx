@@ -96,7 +96,7 @@ function SimulatorPage() {
             type="button"
             onClick={() => setTab(t.key)}
             className={cn(
-              "press inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-medium transition-colors",
+              "press inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-medium transition-colors sm:min-h-10",
               tab === t.key
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -111,7 +111,12 @@ function SimulatorPage() {
       {tab === "loan" ? (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="panel space-y-3 p-5">
-            <h2 className="text-base font-semibold">Loan inputs</h2>
+            <div>
+              <h2 className="text-base font-semibold">Loan inputs</h2>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">
+                Example values only — does not read your tracked loans or alter balances.
+              </p>
+            </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="sim-prin" className="label-meta mb-1 block text-muted-foreground">

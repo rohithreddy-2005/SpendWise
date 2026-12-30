@@ -63,9 +63,12 @@ test.describe("SpendItWise Phase 3A E2E", () => {
     const recToggle = page.getByLabel("Toggle Recurring & calendar");
     await expect(recToggle).not.toBeChecked();
     await recToggle.check();
-    await expect(page.locator("aside nav").getByText("Bills & calendar")).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(recToggle).toBeChecked({ timeout: 10000 });
+    await page.getByRole("button", { name: /^more modules$/i }).click();
+    await expect(
+      page.getByRole("dialog").getByRole("link", { name: /bills & calendar/i }),
+    ).toBeVisible({ timeout: 10000 });
+    await page.keyboard.press("Escape");
 
     // Create HDFC Bank ₹50,000
     await page.goto("/accounts");

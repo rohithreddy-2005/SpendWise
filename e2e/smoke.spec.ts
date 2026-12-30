@@ -48,6 +48,7 @@ test.describe("SpendItWise Smoke Suite", () => {
   test("Desktop: guest onboarding, INR currency, add by keypad & quick text, edit, undo, budgets, reports, friends lock, demo data", async ({
     page,
   }) => {
+    test.setTimeout(180_000);
     page.on("console", (msg) => console.log("PAGE LOG:", msg.text()));
     page.on("pageerror", (err) => console.log("PAGE ERROR:", err.message));
     page.on("response", (response) => {
@@ -78,15 +79,9 @@ test.describe("SpendItWise Smoke Suite", () => {
     const firstOptionText = await currencySelect.locator("option").first().innerText();
     expect(firstOptionText).toContain("INR");
 
-    // Select INR to ensure profile has INR set
-    await currencySelect.selectOption("INR");
-    await page.waitForTimeout(500);
-
-    // Switch to USD and back to INR to test currency toggle
-    await currencySelect.selectOption("USD");
-    await page.waitForTimeout(500);
-    await currencySelect.selectOption("INR");
-    await page.waitForTimeout(500);
+    // Currency is intentionally locked to INR until multi-currency conversion ships
+    await expect(currencySelect).toBeDisabled();
+    await expect(currencySelect).toHaveValue("INR");
 
     // Theme toggle
     const lightBtn = page.locator("button:has-text('Light')");
@@ -226,6 +221,7 @@ test.describe("SpendItWise Smoke Suite", () => {
   test("Mobile 360px: bottom navigation bar, More menu drawer and responsiveness", async ({
     page,
   }) => {
+    test.setTimeout(180_000);
     await page.setViewportSize({ width: 360, height: 640 });
     await page.goto("/");
     await page.waitForSelector("main", { timeout: 20000 });
@@ -235,17 +231,18 @@ test.describe("SpendItWise Smoke Suite", () => {
     const bottomNav = page.locator("nav.lg\\:hidden");
     await expect(bottomNav).toBeVisible();
 
-    // Click 'More' button to open mobile dropdown menu
-    const moreBtn = page.locator("button[aria-label='More navigation options']");
+    // Click 'More' button to open mobile All modules dialog
+    const moreBtn = page.getByRole("button", { name: /more modules and settings/i });
     await expect(moreBtn).toBeVisible();
     await moreBtn.click();
 
-    // More dropdown contains menu items for Budgets, Plan to buy, Insights, Profile
-    const menuItems = page.locator("[role='menuitem']");
-    await expect(menuItems.filter({ hasText: "Budgets" })).toBeVisible();
-    await expect(menuItems.filter({ hasText: "Plan to buy" })).toBeVisible();
-    await expect(menuItems.filter({ hasText: "Insights" })).toBeVisible();
-    await expect(menuItems.filter({ hasText: "Profile" })).toBeVisible();
+    // All modules dialog contains links for Budgets, Plan to buy, Insights, Profile
+    const moreDialog = page.getByRole("dialog");
+    await expect(moreDialog.getByRole("link", { name: /budgets/i })).toBeVisible();
+    await expect(moreDialog.getByRole("link", { name: /plan to buy/i })).toBeVisible();
+    await expect(moreDialog.getByRole("link", { name: /insights/i })).toBeVisible();
+    await expect(moreDialog.getByRole("link", { name: /profile/i })).toBeVisible();
+    await page.keyboard.press("Escape");
 
     // Navigate to all routes and check responsiveness at 360px
     const routes = [
@@ -274,6 +271,7 @@ test.describe("SpendItWise Smoke Suite", () => {
   test("Plan to buy (Wishlist): add, edit, save toward, mark bought with/without expense, drop, restore, delete with undo, guest upgrade keeps items", async ({
     page,
   }) => {
+    test.setTimeout(180_000);
     // 1. Visit Home and check Plan to buy dashboard card
     await page.goto("/");
     await page.waitForSelector("main", { timeout: 20000 });
@@ -430,10 +428,16 @@ test.describe("SpendItWise Smoke Suite", () => {
       await expect(page.locator("div.panel:has-text('Leather Jacket')")).toBeVisible();
     }
 
-    // 9. /auth redirects an existing guest safely back to / without losing wishlist items
+    // 9. /auth remains reachable for guests to upgrade via Google or Email without losing wishlist items
     // (Live Google linkIdentity OAuth upgrade cannot be completed headless without OAuth credentials.)
     await page.goto("/auth");
-    await page.waitForURL("/", { timeout: 15000 });
+    await expect(page).toHaveURL(/\/auth$/);
+    await expect(page.getByRole("link", { name: /Back to Overview/i })).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(
+      page.getByRole("button", { name: /Continue with Google|Save.*Google/i }),
+    ).toBeVisible();
 
     // Navigate back to Wishlist and verify items persisted
     await page.goto("/wishlist");

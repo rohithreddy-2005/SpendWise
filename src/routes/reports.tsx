@@ -334,23 +334,28 @@ function Reports() {
             >
               <ChevronLeft className="size-4" />
             </button>
-            <input
-              type="month"
-              aria-label="Select month"
-              value={`${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}`}
-              onChange={(e) => {
-                if (e.target.value) {
-                  const parts = e.target.value.split("-").map(Number);
-                  const y = parts[0];
-                  const m = parts[1];
-                  if (typeof y === "number" && !isNaN(y) && typeof m === "number" && !isNaN(m)) {
-                    setSelectedDate(new Date(y, m - 1, 1));
+            <label className="relative flex min-h-9 cursor-pointer items-center px-2.5 text-[13px] font-medium text-foreground">
+              <span>
+                {selectedDate.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
+              </span>
+              <input
+                type="month"
+                aria-label="Select month"
+                value={`${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}`}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    const parts = e.target.value.split("-").map(Number);
+                    const y = parts[0];
+                    const m = parts[1];
+                    if (typeof y === "number" && !isNaN(y) && typeof m === "number" && !isNaN(m)) {
+                      setSelectedDate(new Date(y, m - 1, 1));
+                    }
                   }
-                }
-              }}
-              max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`}
-              className="cursor-pointer bg-transparent px-1 text-[13px] font-medium outline-none"
-            />
+                }}
+                max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`}
+                className="absolute inset-0 cursor-pointer opacity-0"
+              />
+            </label>
             <button
               type="button"
               disabled={isCurrentMonth}
@@ -530,6 +535,23 @@ function Reports() {
                 />
               </BarChart>
             </ResponsiveContainer>
+            <table className="sr-only">
+              <caption>Spending by category summary</caption>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {view.categories.map((c) => (
+                  <tr key={c.name}>
+                    <td>{c.name}</td>
+                    <td>{formatMoney(c.value, currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>

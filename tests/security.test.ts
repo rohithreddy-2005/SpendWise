@@ -220,6 +220,29 @@ describe("Item 18: AI & Financial server function isolation and input validation
     expect(snapshot.currency).toBe("INR");
   });
 
+  it("buildSnapshot safely handles query errors without throwing or leaking unrelated spending", async () => {
+    const mockSupabase = {
+      from() {
+        const builder: Record<string, unknown> = {
+          select: () => builder,
+          eq: () => builder,
+          gte: () => builder,
+          or: () => builder,
+          maybeSingle: async () => ({ data: null, error: { message: "permission denied" } }),
+          then: (resolve: (val: { data: null; error: { message: string } }) => void) =>
+            resolve({ data: null, error: { message: "permission denied" } }),
+        };
+        return builder;
+      },
+    };
+
+    const snapshot = await buildSnapshot(mockSupabase as never, "user-verified-1");
+    expect(snapshot.income).toBe(0);
+    expect(snapshot.totalThisMonth).toBe(0);
+    expect(snapshot.categories).toEqual([]);
+    expect(snapshot.currency).toBe("INR");
+  });
+
   it("validates suggestBudgets goal strictly against allowlist", () => {
     expect(validateSuggestBudgetsInput(undefined)).toEqual({ goal: "balanced" });
     expect(validateSuggestBudgetsInput({ goal: "tighten" })).toEqual({ goal: "tighten" });

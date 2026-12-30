@@ -39,7 +39,7 @@ import { useCompleteNetWorth } from "@/lib/investments";
 import {
   TX_TYPE_LABEL,
   useAccounts,
-  useLedgerSummary,
+  useLedgerMonthlyRange,
   useLedgerTransactions,
   useNetWorthSummary,
   useRefundsRange,
@@ -117,24 +117,49 @@ function Dashboard() {
     isError: accountsError,
     refetch: refetchAccounts,
   } = useAccounts(user?.id);
-  const { data: ledgerSummary } = useLedgerSummary(user?.id, monthStartISO());
-  const { data: prevLedgerSummary } = useLedgerSummary(
-    user?.id,
-    toISODate(addMonths(monthStart(), -1)),
+  const thisMonthISO = monthStartISO();
+  const prevMonthISO = toISODate(addMonths(monthStart(), -1));
+  const { data: monthSummaries = [] } = useLedgerMonthlyRange(user?.id, [
+    prevMonthISO,
+    thisMonthISO,
+  ]);
+  const ledgerSummary = useMemo(
+    () => monthSummaries.find((s) => s.month === thisMonthISO) ?? null,
+    [monthSummaries, thisMonthISO],
+  );
+  const prevLedgerSummary = useMemo(
+    () => monthSummaries.find((s) => s.month === prevMonthISO) ?? null,
+    [monthSummaries, prevMonthISO],
   );
   const { data: netWorth } = useNetWorthSummary(user?.id);
   const { data: completeNetWorth } = useCompleteNetWorth(user?.id);
-  const { data: creditCards = [] } = useCreditCards(user?.id);
-  const { data: loans = [] } = useLoans(user?.id);
+  const { data: prefs } = useUserPreferences(user?.id);
+  const resolvedPrefs = prefs ?? DEFAULT_USER_PREFERENCES;
+  const modules = resolvedPrefs.enabled_modules;
+
+  // Gate detail fetches (never aggregate net worth!) so simple users with 0 cards/loans avoid extra roundtrips
+  const shouldFetchCards =
+    Boolean(netWorth) &&
+    (modules.cards ||
+      Number(netWorth?.card_owed_paise ?? 0) > 0 ||
+      Number(netWorth?.card_credit_paise ?? 0) > 0 ||
+      Number(netWorth?.total_credit_limit_paise ?? 0) > 0);
+  const shouldFetchLoans =
+    Boolean(netWorth) &&
+    (modules.loans ||
+      Number(netWorth?.loan_owed_paise ?? 0) > 0 ||
+      Number(netWorth?.other_payable_paise ?? 0) > 0 ||
+      Number(netWorth?.receivables_paise ?? 0) > 0);
+
+  const { data: creditCards = [] } = useCreditCards(user?.id, { enabled: shouldFetchCards });
+  const { data: loans = [] } = useLoans(user?.id, { enabled: shouldFetchLoans });
   const { data: allActiveTx = [], isLoading: recentTxLoading } = useLedgerTransactions(user?.id, {
     limit: 120,
     status: "active",
   });
-  const { data: monthRefunds = [] } = useRefundsRange(user?.id, monthStartISO());
-  const { data: prefs } = useUserPreferences(user?.id);
-
-  const resolvedPrefs = prefs ?? DEFAULT_USER_PREFERENCES;
-  const modules = resolvedPrefs.enabled_modules;
+  const { data: monthRefunds = [] } = useRefundsRange(user?.id, thisMonthISO, undefined, {
+    enabled: expenses.length > 0,
+  });
 
   const [selectedTx, setSelectedTx] = useState<LedgerTransactionDetail | null>(null);
   const [editingExpense, setEditingExpense] = useState<ExpenseWithCategory | null>(null);
@@ -383,7 +408,7 @@ function Dashboard() {
                       type="button"
                       onClick={() => setRange(k)}
                       className={cn(
-                        "min-h-7 shrink-0 px-1 text-[12px] transition-opacity",
+                        "min-h-8 shrink-0 px-1 text-[12px] transition-opacity",
                         range === k
                           ? "font-semibold opacity-100"
                           : "font-medium opacity-60 hover:opacity-90",
@@ -392,6 +417,11 @@ function Dashboard() {
                       {k}
                     </button>
                   ))}
+                  {allActiveTx.length >= 120 ? (
+                    <span className="pastel-sub ml-auto shrink-0 text-[11px]">
+                      Recent 120 entries
+                    </span>
+                  ) : null}
                 </div>
               </div>
             ) : (
@@ -421,8 +451,11 @@ function Dashboard() {
             <Link
               to="/profile"
               aria-label="Customize modules"
-              className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
+              {!resolvedPrefs.onboarding_completed ? (
+                <span className="hidden sm:inline">Customize</span>
+              ) : null}
               <SlidersHorizontal className="size-4" />
             </Link>
           </div>

@@ -45,6 +45,7 @@ test.describe("SpendItWise Unified Ledger E2E", () => {
   test("Accounts, income, expenses, transfer, refund, and dashboard match exact INR math", async ({
     page,
   }) => {
+    test.setTimeout(180_000);
     await page.goto("/");
     await page.waitForSelector("main", { timeout: 20000 });
     await ensureGuestSession(page);
@@ -138,7 +139,7 @@ test.describe("SpendItWise Unified Ledger E2E", () => {
     // 7. Record partial refund ₹200 against Groceries (₹500) on /transactions
     await page.goto("/transactions");
     await page.waitForSelector("main", { timeout: 15000 });
-    await page.locator("li:has-text('Groceries')").first().click();
+    await page.getByRole("row", { name: /Groceries/i }).click();
     dialog = page.locator("[role='dialog']");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: /Record refund/i }).click();

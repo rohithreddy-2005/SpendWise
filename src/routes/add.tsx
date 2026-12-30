@@ -126,10 +126,10 @@ function QuickAdd() {
   const [presetName, setPresetName] = useState("");
   const [presetType, setPresetType] = useState<AccountType>("savings_bank");
 
-  const minDate = useMemo(() => shiftISODate(todayIST(), -365), []);
+  const minDate = "1900-01-01";
   const maxDate = useMemo(() => shiftISODate(todayIST(), 1), []);
   const twoDaysAgo = useMemo(() => shiftISODate(todayIST(), -2), []);
-  const isDateValid = date >= minDate && date <= maxDate;
+  const isDateValid = Boolean(date) && date >= minDate && date <= maxDate;
   const isOlderThanTwoDays = isDateValid && date < twoDaysAgo;
 
   useEffect(() => {

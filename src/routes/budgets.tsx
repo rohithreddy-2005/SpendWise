@@ -187,13 +187,13 @@ function Budgets() {
                       value={draft ?? (limit ? String(limit) : "")}
                       placeholder="0"
                       onChange={(e) => setDrafts((d) => ({ ...d, [c.id]: e.target.value }))}
-                      className="min-h-11 w-24 rounded-xl border border-input bg-elevated px-3 py-2 text-right tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                      className="min-h-12 w-24 rounded-xl border border-input bg-elevated px-3 py-2 text-right tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                     />
                     <button
                       onClick={() => saveLimit(c.id)}
                       aria-label={`Save ${c.name} budget limit`}
                       disabled={draft === undefined || savingId !== null}
-                      className="min-h-11 rounded-xl bg-primary px-4 py-2 text-xs font-medium text-primary-foreground disabled:opacity-30"
+                      className="min-h-12 rounded-xl bg-primary px-4 py-2 text-xs font-medium text-primary-foreground disabled:opacity-30"
                     >
                       {savingId === c.id ? "Saving..." : "Save"}
                     </button>

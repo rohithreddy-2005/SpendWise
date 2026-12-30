@@ -16,10 +16,10 @@ export const CARD_NETWORK_LABEL: Record<string, string> = {
   other: "Other",
 };
 
-export function useCreditCards(userId: string | undefined) {
+export function useCreditCards(userId: string | undefined, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["cards", userId],
-    enabled: !!userId,
+    enabled: !!userId && (options?.enabled ?? true),
     queryFn: async (): Promise<CreditCardSummaryRow[]> => {
       const { data, error } = await supabase
         .from("credit_card_summary")

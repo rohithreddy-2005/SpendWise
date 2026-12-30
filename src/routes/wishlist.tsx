@@ -253,11 +253,11 @@ function WishlistPage() {
 
       {/* Filters Bar */}
       <div className="flex items-center justify-between border-b border-border pb-2">
-        <div className="flex gap-2">
+        <div className="flex gap-2 overflow-x-auto">
           <button
             onClick={() => setActiveFilter("planned")}
             className={cn(
-              "press rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+              "press min-h-12 shrink-0 rounded-xl px-4 py-2 text-[13px] font-medium transition-colors sm:min-h-10",
               activeFilter === "planned"
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -268,7 +268,7 @@ function WishlistPage() {
           <button
             onClick={() => setActiveFilter("bought")}
             className={cn(
-              "press rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+              "press min-h-12 shrink-0 rounded-xl px-4 py-2 text-[13px] font-medium transition-colors sm:min-h-10",
               activeFilter === "bought"
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -279,7 +279,7 @@ function WishlistPage() {
           <button
             onClick={() => setActiveFilter("dropped")}
             className={cn(
-              "press rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+              "press min-h-12 shrink-0 rounded-xl px-4 py-2 text-[13px] font-medium transition-colors sm:min-h-10",
               activeFilter === "dropped"
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -326,7 +326,7 @@ function WishlistPage() {
           {activeFilter === "planned" ? (
             <button
               onClick={handleOpenCreate}
-              className="press mt-5 flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-medium text-primary-foreground"
+              className="press mt-5 flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[13px] font-semibold text-primary-foreground"
             >
               <Plus className="size-3.5" />
               <span>Plan your first purchase</span>

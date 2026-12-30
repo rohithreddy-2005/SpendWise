@@ -141,7 +141,7 @@ export function AiCoachPanel() {
                     ask(p);
                   }}
                   disabled={coach.isPending}
-                  className="press shrink-0 rounded-full border border-border px-3.5 py-2 text-xs text-muted-foreground"
+                  className="press min-h-11 shrink-0 rounded-full border border-border px-4 py-2 text-xs text-muted-foreground"
                 >
                   {p}
                 </button>

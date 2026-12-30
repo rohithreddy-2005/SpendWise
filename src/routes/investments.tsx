@@ -247,9 +247,12 @@ function InvestmentsPage() {
         </div>
         <div className="pastel-cream flex min-h-[122px] flex-col justify-between rounded-[20px] p-4">
           <p className="pastel-sub text-[13px] font-medium">Invested cost</p>
-          <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
-            {formatPaise(costTotal)}
-          </p>
+          <div>
+            <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
+              {formatPaise(costTotal)}
+            </p>
+            <p className="pastel-sub mt-1 text-[12px]">Cost basis</p>
+          </div>
         </div>
         <div
           className={cn(
@@ -258,10 +261,13 @@ function InvestmentsPage() {
           )}
         >
           <p className="pastel-sub text-[13px] font-medium">Unrealized P&amp;L</p>
-          <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
-            {gainTotal > 0 ? "+" : ""}
-            {formatPaise(gainTotal)}
-          </p>
+          <div>
+            <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
+              {gainTotal > 0 ? "+" : ""}
+              {formatPaise(gainTotal)}
+            </p>
+            <p className="pastel-sub mt-1 text-[12px]">Market − cost</p>
+          </div>
         </div>
       </section>
 

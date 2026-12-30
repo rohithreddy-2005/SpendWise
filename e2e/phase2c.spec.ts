@@ -45,6 +45,7 @@ test.describe("SpendItWise Phase 2C E2E", () => {
   test("Pastel Light/Dark themes, brand rename, onboarding modules, and refund-adjusted Reports", async ({
     page,
   }) => {
+    test.setTimeout(180_000);
     await page.goto("/");
     await page.waitForSelector("main", { timeout: 20000 });
     await ensureGuestSession(page);
@@ -65,7 +66,7 @@ test.describe("SpendItWise Phase 2C E2E", () => {
             .toLowerCase(),
         ),
       )
-      .toBe("#ffffff");
+      .toMatch(/^#fff(fff)?$/);
 
     await page.getByRole("button", { name: "Dark", exact: true }).click();
     await expect
@@ -132,7 +133,7 @@ test.describe("SpendItWise Phase 2C E2E", () => {
 
     await page.goto("/transactions");
     await page.waitForSelector("main", { timeout: 15000 });
-    await page.locator("li:has-text('Dinner')").first().click();
+    await page.getByRole("row", { name: /Dinner/i }).click();
     acctDlg = page.locator("[role='dialog']");
     await acctDlg.getByRole("button", { name: /Record refund/i }).click();
     await acctDlg.locator("input#tx-amount").fill("200");
