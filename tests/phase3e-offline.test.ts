@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   enqueueOfflineDraft,
   flushOfflineDrafts,
+  isLikelyOfflineError,
   loadOfflineDrafts,
   removeOfflineDraft,
   type OfflineTxDraft,
@@ -63,7 +64,21 @@ describe("Phase 3E offline draft queue", () => {
       },
       store,
     );
-    expect(res).toEqual({ synced: 1, remaining: 1 });
+    expect(res).toEqual({ synced: 1, remaining: 1, lastError: "network down" });
     expect(loadOfflineDrafts("u1", store).map((d) => d.clientRequestId)).toEqual(["req-2"]);
+  });
+
+  it("classifies genuine connectivity errors without catching validation failures", () => {
+    expect(isLikelyOfflineError(new TypeError("Failed to fetch"))).toBe(true);
+    expect(isLikelyOfflineError(new Error("NetworkError when attempting to fetch resource."))).toBe(
+      true,
+    );
+    expect(isLikelyOfflineError(new Error("Load failed"))).toBe(true);
+    expect(
+      isLikelyOfflineError(
+        new Error("Transaction date cannot be earlier than the account opening date."),
+      ),
+    ).toBe(false);
+    expect(isLikelyOfflineError(new Error("Insufficient permission"))).toBe(false);
   });
 });

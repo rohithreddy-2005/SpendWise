@@ -19,7 +19,24 @@ export type OfflineTxDraft = {
   createdAt: string;
 };
 
+export const OFFLINE_QUEUE_EVENT = "spenditwise:offline-queue-change";
+
 const keyFor = (userId: string) => `spenditwise_offline_drafts_${userId}`;
+
+function notifyQueueChange() {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new CustomEvent(OFFLINE_QUEUE_EVENT));
+  }
+}
+
+export function isLikelyOfflineError(err: unknown): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  if (!err) return false;
+  const msg = err instanceof Error ? err.message : String(err);
+  return /failed to fetch|networkerror|network request failed|fetch failed|load failed|offline|err_internet_disconnected/i.test(
+    msg,
+  );
+}
 
 export function loadOfflineDrafts(userId: string | undefined, storage?: Storage): OfflineTxDraft[] {
   if (!userId) return [];
@@ -52,6 +69,7 @@ export function enqueueOfflineDraft(draft: OfflineTxDraft, storage?: Storage): O
   const next = [...existing, draft].slice(-50);
   try {
     store?.setItem(keyFor(draft.userId), JSON.stringify(next));
+    if (!storage) notifyQueueChange();
   } catch {
     // ignore quota errors safely
   }
@@ -69,6 +87,7 @@ export function removeOfflineDraft(
   );
   try {
     store?.setItem(keyFor(userId), JSON.stringify(next));
+    if (!storage) notifyQueueChange();
   } catch {
     // ignore
   }
@@ -79,18 +98,21 @@ export async function flushOfflineDrafts(
   userId: string,
   submit: (draft: OfflineTxDraft) => Promise<unknown>,
   storage?: Storage,
-): Promise<{ synced: number; remaining: number }> {
+): Promise<{ synced: number; remaining: number; lastError?: string }> {
   const drafts = loadOfflineDrafts(userId, storage);
   let synced = 0;
+  let lastError: string | undefined;
   for (const d of drafts) {
     try {
       await submit(d);
       removeOfflineDraft(userId, d.clientRequestId, storage);
       synced++;
-    } catch {
-      // Stop early on connectivity failure; draft stays queued safely for retry
+    } catch (err) {
+      // Stop early on connectivity or server error; draft stays queued safely for retry
+      lastError = err instanceof Error ? err.message : "Could not sync draft.";
       break;
     }
   }
-  return { synced, remaining: loadOfflineDrafts(userId, storage).length };
+  const remaining = loadOfflineDrafts(userId, storage).length;
+  return lastError !== undefined ? { synced, remaining, lastError } : { synced, remaining };
 }

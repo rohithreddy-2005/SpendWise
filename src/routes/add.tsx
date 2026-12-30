@@ -31,6 +31,11 @@ import {
   type AccountType,
 } from "@/lib/ledger";
 import { formatPaise, newClientRequestId, parseRupeesToPaise, todayIST } from "@/lib/money";
+import {
+  enqueueOfflineDraft,
+  isLikelyOfflineError,
+  type OfflineTxDraft,
+} from "@/lib/offline-queue";
 import { haptic } from "@/lib/motion";
 import { parseQuickAdd, suggestAmounts } from "@/lib/quickparse";
 import { addDays, formatMoney, getCurrencySymbol, monthKey, pct, toISODate } from "@/lib/spendwise";
@@ -226,6 +231,18 @@ function QuickAdd() {
     }
   }
 
+  function queueDraftAndFinish(draft: OfflineTxDraft, summaryLabel: string) {
+    enqueueOfflineDraft(draft);
+    setClientRequestId(newClientRequestId());
+    haptic([10, 30, 14]);
+    setConfirmed(true);
+    toast.info(`Saved offline · ${summaryLabel}`, {
+      description: "Queued safely on this device. Will sync automatically when back online.",
+      duration: 5000,
+    });
+    window.setTimeout(() => navigate({ to: "/" }), 420);
+  }
+
   async function logExpense(input: {
     amountStr: string;
     category_id: string;
@@ -253,13 +270,33 @@ function QuickAdd() {
     }
 
     const category = categories.find((c) => c.id === input.category_id);
+    const title = (input.note?.trim() || category?.name || "Expense").slice(0, 120);
+    const draft: OfflineTxDraft = {
+      clientRequestId,
+      userId: user.id,
+      txType: "expense",
+      amountPaise,
+      occurredOn: input.spent_on,
+      title,
+      accountId,
+      expenseCategoryId: input.category_id,
+      note: input.note,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setPreferredAccountId(user.id, accountId);
+      queueDraftAndFinish(draft, `${formatPaise(amountPaise)} · ${category?.name ?? "Expense"}`);
+      return;
+    }
+
     try {
       setPreferredAccountId(user.id, accountId);
       const txId = await recordTx.mutateAsync({
         txType: "expense",
         amountPaise,
         occurredOn: input.spent_on,
-        title: (input.note?.trim() || category?.name || "Expense").slice(0, 120),
+        title,
         accountId,
         expenseCategoryId: input.category_id,
         note: input.note,
@@ -290,6 +327,10 @@ function QuickAdd() {
       checkBudget(input.category_id, amountPaise / 100);
       window.setTimeout(() => navigate({ to: "/" }), 420);
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        queueDraftAndFinish(draft, `${formatPaise(amountPaise)} · ${category?.name ?? "Expense"}`);
+        return;
+      }
       const msg = err instanceof Error ? err.message : "Could not save that expense";
       setFormError(msg);
       toast.error(msg);
@@ -322,16 +363,37 @@ function QuickAdd() {
     }
 
     const src = incomeSources.find((s) => s.id === incomeSourceId);
+    const title = (note.trim() || src?.name || "Income").slice(0, 120);
+    const cleanNote = note.trim() || null;
+    const draft: OfflineTxDraft = {
+      clientRequestId,
+      userId: user.id,
+      txType: "income",
+      amountPaise,
+      occurredOn: date,
+      title,
+      accountId,
+      incomeSourceId,
+      note: cleanNote,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setPreferredAccountId(user.id, accountId);
+      queueDraftAndFinish(draft, `${formatPaise(amountPaise)} income`);
+      return;
+    }
+
     try {
       setPreferredAccountId(user.id, accountId);
       const txId = await recordTx.mutateAsync({
         txType: "income",
         amountPaise,
         occurredOn: date,
-        title: (note.trim() || src?.name || "Income").slice(0, 120),
+        title,
         accountId,
         incomeSourceId,
-        note: note.trim() || null,
+        note: cleanNote,
         clientRequestId,
       });
       setClientRequestId(newClientRequestId());
@@ -354,6 +416,10 @@ function QuickAdd() {
       });
       window.setTimeout(() => navigate({ to: "/" }), 420);
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        queueDraftAndFinish(draft, `${formatPaise(amountPaise)} income`);
+        return;
+      }
       const msg = err instanceof Error ? err.message : "Could not save income";
       setFormError(msg);
       toast.error(msg);
@@ -387,16 +453,37 @@ function QuickAdd() {
 
     const fromName = activeAccounts.find((a) => a.id === accountId)?.name ?? "Account";
     const toName = activeAccounts.find((a) => a.id === toAccountId)?.name ?? "Account";
+    const title = (note.trim() || `${fromName} to ${toName}`).slice(0, 120);
+    const cleanNote = note.trim() || null;
+    const draft: OfflineTxDraft = {
+      clientRequestId,
+      userId: user.id,
+      txType: "transfer",
+      amountPaise,
+      occurredOn: date,
+      title,
+      accountId,
+      toAccountId,
+      note: cleanNote,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setPreferredAccountId(user.id, accountId);
+      queueDraftAndFinish(draft, `${formatPaise(amountPaise)} transfer`);
+      return;
+    }
+
     try {
       setPreferredAccountId(user.id, accountId);
       const txId = await recordTx.mutateAsync({
         txType: "transfer",
         amountPaise,
         occurredOn: date,
-        title: (note.trim() || `${fromName} to ${toName}`).slice(0, 120),
+        title,
         accountId,
         toAccountId,
-        note: note.trim() || null,
+        note: cleanNote,
         clientRequestId,
       });
       setClientRequestId(newClientRequestId());
@@ -420,6 +507,10 @@ function QuickAdd() {
       });
       window.setTimeout(() => navigate({ to: "/" }), 420);
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        queueDraftAndFinish(draft, `${formatPaise(amountPaise)} transfer`);
+        return;
+      }
       const msg = err instanceof Error ? err.message : "Could not save transfer";
       setFormError(msg);
       toast.error(msg);

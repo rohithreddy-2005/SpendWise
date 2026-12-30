@@ -1,7 +1,14 @@
 // SpendItWise minimal app-shell Service Worker (Phase 3E)
 // NEVER caches Supabase auth or REST API responses.
-const CACHE_NAME = "spenditwise-shell-v1";
-const SHELL_ASSETS = ["/", "/manifest.webmanifest", "/favicon.svg"];
+const CACHE_NAME = "spenditwise-shell-v2";
+const SHELL_ASSETS = [
+  "/",
+  "/manifest.webmanifest",
+  "/favicon.svg",
+  "/pwa-192x192.png",
+  "/pwa-512x512.png",
+  "/apple-touch-icon.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
