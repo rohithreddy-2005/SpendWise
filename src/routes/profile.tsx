@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, LogOut, Monitor, Moon, Sparkles, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageTitle } from "@/components/AppShell";
+import { InstallAppButton } from "@/components/InstallAppButton";
 import { OnboardingDialog } from "@/components/OnboardingDialog";
 import { useSession } from "@/hooks/useSession";
 import { supabase } from "@/integrations/supabase/client";
@@ -649,6 +650,8 @@ function ProfilePage() {
           ))}
         </ul>
       </section>
+
+      <InstallAppButton variant="card" />
 
       <section className="panel p-5">
         <h2 className="label-meta mb-3 text-muted-foreground">Appearance</h2>

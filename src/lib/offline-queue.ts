@@ -29,10 +29,19 @@ function notifyQueueChange() {
   }
 }
 
+function extractErrorMessage(err: unknown): string {
+  if (!err) return "";
+  if (err instanceof Error) return err.message;
+  if (typeof err === "object" && "message" in err && typeof err.message === "string") {
+    return err.message;
+  }
+  return String(err);
+}
+
 export function isLikelyOfflineError(err: unknown): boolean {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
   if (!err) return false;
-  const msg = err instanceof Error ? err.message : String(err);
+  const msg = extractErrorMessage(err);
   return /failed to fetch|networkerror|network request failed|fetch failed|load failed|offline|err_internet_disconnected/i.test(
     msg,
   );
@@ -53,7 +62,12 @@ export function loadOfflineDrafts(userId: string | undefined, storage?: Storage)
         typeof d === "object" &&
         d.userId === userId &&
         typeof d.clientRequestId === "string" &&
-        typeof d.amountPaise === "number",
+        (d.txType === "expense" || d.txType === "income" || d.txType === "transfer") &&
+        typeof d.accountId === "string" &&
+        d.accountId.length > 0 &&
+        typeof d.amountPaise === "number" &&
+        Number.isFinite(d.amountPaise) &&
+        d.amountPaise > 0,
     );
   } catch {
     return [];
@@ -94,6 +108,17 @@ export function removeOfflineDraft(
   return next;
 }
 
+export function clearOfflineDrafts(userId: string | undefined, storage?: Storage): void {
+  if (!userId) return;
+  const store = storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+  try {
+    store?.removeItem(keyFor(userId));
+    if (!storage) notifyQueueChange();
+  } catch {
+    // ignore
+  }
+}
+
 export async function flushOfflineDrafts(
   userId: string,
   submit: (draft: OfflineTxDraft) => Promise<unknown>,
@@ -109,7 +134,7 @@ export async function flushOfflineDrafts(
       synced++;
     } catch (err) {
       // Stop early on connectivity or server error; draft stays queued safely for retry
-      lastError = err instanceof Error ? err.message : "Could not sync draft.";
+      lastError = extractErrorMessage(err) || "Could not sync draft.";
       break;
     }
   }

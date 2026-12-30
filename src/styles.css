@@ -229,6 +229,15 @@
       "tnum" 1,
       "lnum" 1;
     -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
+  }
+
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 
   h1,

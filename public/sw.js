@@ -1,14 +1,49 @@
-// SpendItWise minimal app-shell Service Worker (Phase 3E)
-// NEVER caches Supabase auth or REST API responses.
-const CACHE_NAME = "spenditwise-shell-v2";
+// SpendItWise app-shell Service Worker (Phase 3E / Mobile Readiness)
+// SECURITY: NEVER caches Supabase auth, REST API responses, server functions,
+// OAuth callback URLs, private headers, or authenticated SSR route payloads.
+const CACHE_NAME = "spenditwise-shell-v3";
 const SHELL_ASSETS = [
   "/",
   "/manifest.webmanifest",
   "/favicon.svg",
   "/pwa-192x192.png",
   "/pwa-512x512.png",
+  "/pwa-maskable-512x512.png",
   "/apple-touch-icon.png",
 ];
+
+const STATIC_EXT_RE = /\.(?:js|mjs|css|png|svg|ico|webp|woff2?|webmanifest)$/i;
+const SENSITIVE_QUERY_RE = /(?:^|[?&])(?:code|token|access_token|refresh_token|error|state)=/i;
+
+function isPrivateOrAuthRequest(url, req) {
+  if (req.method !== "GET") return true;
+  if (url.origin !== self.location.origin) return true;
+  if (req.headers.has("authorization")) return true;
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/_server") ||
+    url.pathname.startsWith("/auth") ||
+    url.pathname.startsWith("/rest/") ||
+    url.pathname.startsWith("/functions/") ||
+    url.pathname.startsWith("/storage/")
+  ) {
+    return true;
+  }
+  if (SENSITIVE_QUERY_RE.test(url.search)) return true;
+  return false;
+}
+
+function isSafeToCacheResponse(res) {
+  if (!res || !res.ok || res.type !== "basic") return false;
+  if (res.headers.has("set-cookie")) return false;
+  const cc = (res.headers.get("cache-control") || "").toLowerCase();
+  if (cc.includes("no-store") || cc.includes("private")) return false;
+  return true;
+}
+
+function isStaticAssetPath(pathname) {
+  return pathname.startsWith("/assets/") || STATIC_EXT_RE.test(pathname);
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -30,17 +65,43 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "CLEAR_SHELL_NAV") {
+    event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.delete("/")));
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_server")) return;
+  if (isPrivateOrAuthRequest(url, req)) return;
+
+  // Navigation requests: network-first, ONLY cache bare "/" shell (never per-route SSR HTML)
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (url.pathname === "/" && !url.search && isSafeToCacheResponse(res)) {
+            const copy = res.clone();
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put("/", copy))
+              .catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match("/").then((hit) => hit || Response.error())),
+    );
+    return;
+  }
+
+  // Static versioned/public assets only
+  if (!isStaticAssetPath(url.pathname)) return;
 
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res.ok && (req.mode === "navigate" || url.pathname.startsWith("/assets/"))) {
+        if (isSafeToCacheResponse(res)) {
           const copy = res.clone();
           caches
             .open(CACHE_NAME)
@@ -49,6 +110,6 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match("/"))),
+      .catch(() => caches.match(req).then((hit) => hit || Response.error())),
   );
 });

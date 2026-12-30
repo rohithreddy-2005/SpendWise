@@ -28,6 +28,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { InstallAppButton } from "@/components/InstallAppButton";
 import { useSession } from "@/hooks/useSession";
 import { DEFAULT_ENABLED_MODULES, useUserPreferences, type ModuleKey } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
@@ -157,10 +158,12 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
             Save with Google
           </button>
         ) : null}
+
+        <InstallAppButton variant="sidebar" />
       </aside>
 
       {/* Mobile header */}
-      <header className="no-print sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur lg:hidden">
+      <header className="no-print sticky top-0 z-20 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
         <div className="flex h-14 items-center justify-between px-5">
           <Wordmark />
           <div className="flex items-center gap-2.5">
@@ -187,7 +190,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
       </header>
 
       <main className="lg:pl-60">
-        <div className="mx-auto w-full max-w-5xl px-5 pb-28 pt-5 lg:px-10 lg:pb-16 lg:pt-10">
+        <div className="mx-auto w-full max-w-5xl px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-5 lg:px-10 lg:pb-16 lg:pt-10">
           {children}
         </div>
       </main>
@@ -348,6 +351,7 @@ function TopNavMenu({
             <span>Profile</span>
           </Link>
         </DropdownMenuItem>
+        <InstallAppButton variant="menu-item" />
         {!hasSession ? (
           <DropdownMenuItem
             onClick={onSignIn}

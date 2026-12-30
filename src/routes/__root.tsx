@@ -11,7 +11,9 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "@/components/SessionProvider";
 import { AuthPopup } from "@/components/AuthPopup";
+import { InstallGuideDialog } from "@/components/InstallAppButton";
 import { OfflineSyncBanner } from "@/components/OfflineSyncBanner";
+import { initPwaInstallCapture } from "@/lib/pwa-install";
 
 import appCss from "../styles.css?url";
 import { THEME_BOOTSTRAP } from "../lib/theme";
@@ -77,7 +79,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "SpendItWise — Your financial life, simplified." },
       {
         name: "description",
@@ -87,7 +89,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "author", content: "SpendItWise" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#F4F6F2" },
+      {
+        name: "theme-color",
+        content: "#F4F6F2",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        name: "theme-color",
+        content: "#101010",
+        media: "(prefers-color-scheme: dark)",
+      },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "SpendItWise" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -128,6 +143,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   useEffect(() => {
+    initPwaInstallCapture();
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
     if (import.meta.env.PROD) {
       navigator.serviceWorker.register("/sw.js").catch(() => {
@@ -142,6 +158,7 @@ function RootComponent() {
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         <OfflineSyncBanner />
+        <InstallGuideDialog />
         <AuthPopup />
         <Toaster position="top-center" richColors closeButton />
       </SessionProvider>

@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  clearOfflineDrafts,
   enqueueOfflineDraft,
   flushOfflineDrafts,
   isLikelyOfflineError,
@@ -80,5 +83,59 @@ describe("Phase 3E offline draft queue", () => {
       ),
     ).toBe(false);
     expect(isLikelyOfflineError(new Error("Insufficient permission"))).toBe(false);
+  });
+
+  it("clears only the targeted guest user drafts and drops malformed entries", () => {
+    const store = makeMemoryStorage();
+    enqueueOfflineDraft(sampleDraft("guest-1", "req-a"), store);
+    enqueueOfflineDraft(sampleDraft("named-2", "req-b"), store);
+
+    clearOfflineDrafts("guest-1", store);
+    expect(loadOfflineDrafts("guest-1", store)).toHaveLength(0);
+    expect(loadOfflineDrafts("named-2", store)).toHaveLength(1);
+
+    // Inject corrupt/unsafe draft shapes under named-2
+    store.setItem(
+      "spenditwise_offline_drafts_named-2",
+      JSON.stringify([
+        sampleDraft("named-2", "valid"),
+        { ...sampleDraft("named-2", "neg"), amountPaise: -100 },
+        { ...sampleDraft("named-2", "badtype"), txType: "hack" },
+        { ...sampleDraft("other-user", "leak"), userId: "other-user" },
+      ]),
+    );
+    expect(loadOfflineDrafts("named-2", store).map((d) => d.clientRequestId)).toEqual(["valid"]);
+  });
+
+  it("enforces standalone manifest fields and strict SW privacy guards", () => {
+    const manifest = JSON.parse(
+      readFileSync(resolve(process.cwd(), "public/manifest.webmanifest"), "utf8"),
+    ) as {
+      display: string;
+      start_url: string;
+      scope: string;
+      id: string;
+      icons: Array<{ sizes: string; purpose: string; type: string }>;
+      shortcuts: Array<{ url: string }>;
+    };
+    expect(manifest.display).toBe("standalone");
+    expect(manifest.start_url).toBe("/");
+    expect(manifest.scope).toBe("/");
+    expect(manifest.id).toBe("/");
+    expect(manifest.icons.some((i) => i.sizes === "192x192" && i.type === "image/png")).toBe(true);
+    expect(manifest.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable")).toBe(
+      true,
+    );
+    expect(manifest.shortcuts.length).toBeGreaterThanOrEqual(2);
+
+    const sw = readFileSync(resolve(process.cwd(), "public/sw.js"), "utf8");
+    expect(sw).toContain('url.pathname.startsWith("/api/")');
+    expect(sw).toContain('url.pathname.startsWith("/_server")');
+    expect(sw).toContain('url.pathname.startsWith("/auth")');
+    expect(sw).toContain('req.headers.has("authorization")');
+    expect(sw).toContain("no-store");
+    expect(sw).toContain("set-cookie");
+    expect(sw).toContain("CLEAR_SHELL_NAV");
+    expect(sw).toContain("access_token");
   });
 });

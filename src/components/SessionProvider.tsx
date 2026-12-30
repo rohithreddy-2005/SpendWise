@@ -7,6 +7,7 @@ import {
   type SessionContextValue,
 } from "@/hooks/sessionContext";
 import { supabase } from "@/integrations/supabase/client";
+import { clearOfflineDrafts } from "@/lib/offline-queue";
 
 // Guard against duplicate anonymous sign-ins under React StrictMode or concurrent mounts
 let anonSignInPromise: Promise<{
@@ -218,18 +219,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     setError(null);
+    const currentUser = session?.user;
     try {
       await supabase.auth.signOut();
     } catch {
       // ignore
     } finally {
+      // Clear anonymous guest drafts on sign-out because guest accounts cannot be re-entered.
+      // Named users' drafts stay isolated under their own userId key (invisible to other accounts).
+      if (currentUser?.is_anonymous) {
+        clearOfflineDrafts(currentUser.id);
+      }
+      if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: "CLEAR_SHELL_NAV" });
+      }
       setSession(null);
       setLoading(false);
       setExplicitModalOpen(true);
       setHasDismissedModal(false);
       setAuthModalReason("You have signed out. Continue with Google or as a guest anytime.");
     }
-  }, []);
+  }, [session?.user]);
 
   const retryGuest = useCallback(async () => {
     await signInAsGuest();
