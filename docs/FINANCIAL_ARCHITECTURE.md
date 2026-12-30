@@ -1,6 +1,6 @@
 # SpendItWise Financial Architecture & Calculation Rules
 
-**Last Updated:** 2026-12-20 (Phase 2E: Credit Cards, Cashback, Loans, EMIs & Receivables)  
+**Last Updated:** 2026-12-30 (Phases 2A–3E + post-audit stabilization)  
 **Migrations:** `20261214220000`–`20261214220400` (Phase 2A) + `20261221100000`–`20261221100230` (Phase 2E)
 
 ## 1. Core Principles

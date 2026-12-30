@@ -10,20 +10,21 @@
 
 Executed directly against PostgreSQL on `oxsnubephyhdpjrldzqz` using 3 isolated synthetic users (`audit_a`, `audit_b`, `audit_g`) inside a single rolled-back `DO $$ ... RAISE EXCEPTION 'AUDIT_ALL_PASS: ...' $$` block:
 
-| Metric | Manual Hand Calculation | PostgreSQL Actual (paise) | Discrepancy |
-| :--- | :--- | :---: | :---: |
-| Liquid Assets (`Bank + Cash`) | Bank `10,000 + 30,000 − 500 + 200 − 2,000 − 12,000 − 8,985 − 10,000 + 500 + 3,000 = ₹10,215` + Cash `1,000 + 2,000 − 200 = ₹2,800` → **`₹13,015.00`** | `1301500` | **0 paise** |
-| Credit Card Overpayment | `−10,000 + 12,000 + 500 = +₹2,500.00` (preserved, NOT clamped) | `250000` (`owed=0`) | **0 paise** |
-| Reducing-Balance Loan Remaining | `1,00,000 − 7,885 = ₹92,115.00` (`12`-mo schedule `SUM(principal)=10000000p`) | `9211500` | **0 paise** |
-| Flat-Interest 3-Mo Loan Residual | `SUM(estimated_principal_paise) = ₹10,000.00` | `1000000` | **0 paise** |
-| Investment Market Value | `75 units × ₹120 = ₹9,000.00` | `900000` | **0 paise** |
-| Investment Cost Basis | `₹10,000 − ₹2,500 = ₹7,500.00` | `750000` | **0 paise** |
-| Complete Net Worth (`CNW`) | `13,015 + 2,500 + 9,000 − 92,115 − 10,000 = −₹77,600.00` (zero double-count!) | `-7760000` | **0 paise** |
-| Monthly Income | Salary `30,000` + Cashback `500` + Dividend `500` + Gain `500` = **`₹31,500.00`** | `3150000` | **0 paise** |
-| Monthly Net Expenses | Lunch `500` − Refund `200` + Tea `200` + Laptop `10,000` + Interest `1,000` + Fee `100` = **`₹11,600.00`** | `1160000` | **0 paise** |
-| Monthly Surplus | `31,500 − 11,600 = ₹19,900.00` | `1990000` | **0 paise** |
+| Metric                           | Manual Hand Calculation                                                                                                                               | PostgreSQL Actual (paise) | Discrepancy |
+| :------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- | :-----------------------: | :---------: |
+| Liquid Assets (`Bank + Cash`)    | Bank `10,000 + 30,000 − 500 + 200 − 2,000 − 12,000 − 8,985 − 10,000 + 500 + 3,000 = ₹10,215` + Cash `1,000 + 2,000 − 200 = ₹2,800` → **`₹13,015.00`** |         `1301500`         | **0 paise** |
+| Credit Card Overpayment          | `−10,000 + 12,000 + 500 = +₹2,500.00` (preserved, NOT clamped)                                                                                        |    `250000` (`owed=0`)    | **0 paise** |
+| Reducing-Balance Loan Remaining  | `1,00,000 − 7,885 = ₹92,115.00` (`12`-mo schedule `SUM(principal)=10000000p`)                                                                         |         `9211500`         | **0 paise** |
+| Flat-Interest 3-Mo Loan Residual | `SUM(estimated_principal_paise) = ₹10,000.00`                                                                                                         |         `1000000`         | **0 paise** |
+| Investment Market Value          | `75 units × ₹120 = ₹9,000.00`                                                                                                                         |         `900000`          | **0 paise** |
+| Investment Cost Basis            | `₹10,000 − ₹2,500 = ₹7,500.00`                                                                                                                        |         `750000`          | **0 paise** |
+| Complete Net Worth (`CNW`)       | `13,015 + 2,500 + 9,000 − 92,115 − 10,000 = −₹77,600.00` (zero double-count!)                                                                         |        `-7760000`         | **0 paise** |
+| Monthly Income                   | Salary `30,000` + Cashback `500` + Dividend `500` + Gain `500` = **`₹31,500.00`**                                                                     |         `3150000`         | **0 paise** |
+| Monthly Net Expenses             | Lunch `500` − Refund `200` + Tea `200` + Laptop `10,000` + Interest `1,000` + Fee `100` = **`₹11,600.00`**                                            |         `1160000`         | **0 paise** |
+| Monthly Surplus                  | `31,500 − 11,600 = ₹19,900.00`                                                                                                                        |         `1990000`         | **0 paise** |
 
 ### Negative Integrity Assertions (All Passed in Same Rolled-Back Block)
+
 - Idempotency replay returns original `tx_id`; tampered payload with same `client_request_id` raises `SQLSTATE 22023`.
 - Voiding an expense with active refund is **blocked**.
 - Pre-opening-balance transaction is **blocked**.
@@ -44,7 +45,7 @@ Executed directly against PostgreSQL on `oxsnubephyhdpjrldzqz` using 3 isolated 
 4. **Timezone inconsistencies (`P1` for future AI / `P2` local):** `ai-coach.functions.ts`, `receipt.functions.ts`, and `scan.functions.ts` compute dates in **UTC** (`toISOString().slice(0,10)`); `spendwise.ts` uses **browser local timezone**; PostgreSQL uses **`Asia/Kolkata` (IST)**. Between 00:00 and 05:30 IST, UTC returns yesterday's date.
 5. **Sparkline history truncation (`P2`):** `index.tsx:121` caps `allActiveTx` at `120` rows, so `3M`/`6M`/`1Y`/`ALL` balance trends silently drop older history.
 6. **Legacy note overwrite (`P3`):** `update_ledger_transaction` writes `COALESCE(v_note, v_title)` into `public.expenses.note` when clearing a note on `ledger_transactions`.
-7. **CSV import date validation (`P2`):** `csv-import.ts:128, 138` accepts invalid calendar dates like `31/02/2026` or 2-digit-year `31/13/26` without verifying `Date.UTC` round-trip. *(CSV **export** properly escapes `=+-@\t\r` via `escapeCsvCell`.)*
+7. **CSV import date validation (`P2`):** `csv-import.ts:128, 138` accepts invalid calendar dates like `31/02/2026` or 2-digit-year `31/13/26` without verifying `Date.UTC` round-trip. _(CSV **export** properly escapes `=+-@\t\r` via `escapeCsvCell`.)_
 
 ---
 
@@ -62,31 +63,41 @@ Executed directly against PostgreSQL on `oxsnubephyhdpjrldzqz` using 3 isolated 
 
 ---
 
-## 4. Dependency Security (`npm audit --omit=dev`)
+## 4. Dependency Security (`npm audit --omit=dev`) — RESOLVED 2026-12-30
 
-| Package | Severity | Advisory / Issue | Fix Path |
-| :--- | :---: | :--- | :--- |
-| **`vite` (`8.0.0–8.1.6`)** | **CRITICAL** | `GHSA-p4f5-76q4-ffq7`, `GHSA-9jrq-w75r-8gcw`, `GHSA-698v-4r3x-3vcv`, `GHSA-r825-w8mm-5pxw`, `GHSA-587h-7wmj-h5pm`, `GHSA-rq7h-c2jc-7f22` | Upgrade to `vite >= 8.4.6` (re-test Nitro/TanStack build!) |
-| **`zod` (`< 4.6.6`)** | **HIGH** | `GHSA-mrhx-c7xc-m3w5` (memory exhaustion on oversized constrained collections) | Plan upgrade to `zod@4.6.7` (breaking major version) |
-| **`seroval` (`1.5.5–1.6.10`)** | **MODERATE** | `GHSA-f86p-h4j2-7qgj`, `GHSA-9wx9-5pv9-3349` | `npm audit fix` |
-| **`semver` (`6.0.0–6.3.1`)** | **MODERATE** | `GHSA-rfgr-cjwv-66j6` (ReDoS) | `npm audit fix` |
+Upgraded cleanly with `npm install` + `npm update seroval semver` (removed stale `rolldown: 1.2.1` override; **no** `--force` used). Current result: **`found 0 vulnerabilities`**.
 
----
+| Package       | Before                                  | After                             |    Status    |
+| :------------ | :-------------------------------------- | :-------------------------------- | :----------: |
+| **`vite`**    | `8.1.5` (Critical, 6 GHSAs)             | **`8.4.6`** (`rolldown@1.6.0`)    | **RESOLVED** |
+| **`zod`**     | `3.25.76` (High, `GHSA-mrhx-c7xc-m3w5`) | **`4.6.7`** (deduped w/ TanStack) | **RESOLVED** |
+| **`seroval`** | `1.6.9` (Moderate, 2 GHSAs)             | **`1.9.12`**                      | **RESOLVED** |
+| **`semver`**  | `6.3.1` / `7.8.5` (Moderate, ReDoS)     | **`6.3.2` / `7.8.6`**             | **RESOLVED** |
 
-## 5. Offline, Service Worker & Storage Privacy
+### `SW-P0-02` — Supabase Leaked Password Protection (Free Tier Check)
 
-- **`public/sw.js` (`spenditwise-shell-v4`):** Blocks `/api/`, `/_server`, `/auth`, `/rest/`, `/functions/`, `/storage/`, `authorization`, `set-cookie`, `no-store`, `private`, sensitive query params, and non-GET requests. `e2e/pwa-mobile.spec.ts` confirmed `47` safe static cached URLs and logout queue wipe.
-- **Defect (`P1`):** Navigating directly to an unvisited route (`/reports`) while offline yielded **`offlineReportsStatus: "empty"`**.
-- **Defect (`P2`):** Immediate `skipWaiting()` + `clients.claim()` with no `"Update available"` reload prompt risks chunk-hash mismatch on open tabs across deployments.
-- **Secret Hygiene:** No hardcoded API keys/tokens found in `src/`, `public/`, or `e2e/`; `.env` and MCP configs are gitignored and untracked.
+- Confirmed via Supabase documentation: **Leaked Password Protection (HaveIBeenPwned)** is gated to **Pro Plan and above** (grayed out on Free tier). No paid upgrade performed.
+- **Free-tier mitigations applied/available:** `/auth` enforces **10+ character** minimum passwords for new sign-ups and password resets with passphrase guidance (sign-in remains permissive for older passwords). Also recommended in Supabase Auth Dashboard: raise minimum length to `10–12` and require character mix.
 
----
+## 5. Offline, Service Worker & Storage Privacy — UPDATED 2026-12-30
 
-## 6. Explicitly Unverified / Skipped Security Checks
+- **`public/sw.js` (`spenditwise-shell-v5`):** Precaches `/offline.html` alongside `/` and static Inter/icon assets; strict exclusion rules unchanged (`/api/`, `/_server`, `/auth`, `/rest/`, `/functions/`, `/storage/`, `authorization`, `set-cookie`, `no-store`, `private`, sensitive query params).
+- **Verified via `e2e/pwa-mobile.spec.ts` (`1 passed, 1.6m`):** `42` safe static cached URLs (incl. `/offline.html`), real offline Expense/Income/Transfer drafts, sync recovery, **Discard unsynced draft?** confirmation modal, duplicate prevention, account isolation, and logout queue wipe.
+- **Verified via `verify_stabilization.mjs`:** Direct offline navigation to unvisited `/reports` renders branded **`You're offline`** card (`Try again`, `Go to Overview`, `Log offline draft`) — zero blank screen.
+- **SW Update Safety:** Forced `self.skipWaiting()` removed; `__root.tsx` prompts `"Update available — Reload"` and only reloads when the user clicks **Reload** (fixing the first-visit `clients.claim()` reload bug caught during live testing).
+- **Secret Hygiene:** No hardcoded API keys/tokens found in `src/`, `public/`, or `e2e/`; `.env` and MCP configs remain gitignored and untracked.
 
-- `tests/db-security.test.ts` (**8** HTTP integration tests) — **SKIPPED** by prod-ref safety guard against `oxsnubephyhdpjrldzqz`.
-- **Concurrent multi-connection loan repayment race test** — **NOT EXECUTED** (single-session rolled-back DO block only).
-- **Live Google OAuth / `linkIdentity` / Email-password verification** — **NOT EXECUTED** (`0` named users in `auth.users`).
-- **Anonymous sign-in rate limiting & abuse throttling** — **UNVERIFIED** (dashboard setting).
-- **Legacy `8080` Playwright specs** (`smoke`, `ledger`, `phase2c`, `phase2e`, `phase3a`, `phase3_all`) — **NOT RE-RUN** after the final `79e3bd1` redesign commit.
-- **Tracked synthetic guest cleanup:** **16** anonymous Playwright guest UUIDs sit in `scratch/.playwright_created_users.json` (not deleted; awaiting explicit approval + topological FK-safe SQL).
+## 6. Legacy `USD` Profile & Tracked Synthetic Users (Read-Only Verified)
+
+- **Profile currencies in live DB (`oxsnubephyhdpjrldzqz`):** `INR: 29`, `USD: 1` (`ab791457-8fe7-4054-a9fc-137494ca7ac2`, anonymous pre-existing user from `2026-10-14` with `0` accounts and `0` expenses — **untouched**).
+- **Tracked synthetic Playwright guest UUIDs:** **`21`** UUIDs in `scratch/.playwright_created_users.json` (all `is_anonymous = true`, `email IS NULL`; `35` total `auth.users`, `14` untracked preserved). Dependent counts across the 21 UUIDs: `audit_log: 38`, `postings: 43`, `inv_events: 4`, `inv_holdings: 2`, `ledger_tx: 35`, `pay_groups: 0`, `cc_details: 3`, `rec_rules: 1`, `expenses: 17`, `accounts: 36`, `prefs: 3`, `profiles: 21`, `points_log: 11`, `badges: 8` (`0` loans/wishlist/budgets/custom categories/custom income sources/social rows).
+- **Explicitly Unverified / Skipped:** `tests/db-security.test.ts` (**8** HTTP tests skipped by prod-ref guard), parallel multi-connection loan repayment race test, live Google OAuth / `linkIdentity` / email verification QA (`0` named users in DB), anonymous sign-in rate limits, physical Android USB test, and legacy `8080` Playwright specs (`smoke`, `ledger`, `phase2c`, `phase2e`, `phase3a`, `phase3_all`).
+- **Topological delete live dry-run:** `NOT EXECUTED` (combined `DO $$` test timed out at the Supabase MCP gateway after 3m0s; `total_users` verified unchanged; FK order verified directly from `pg_constraint` and `enforce_ledger_posting_invariants()`).
+
+## 7. Proposed `SW-P1-03` Account-Deletion Design (Proposal Only — NOT Applied)
+
+Because `investment_*`, `ledger_payment_groups`, `ledger_transactions`, `expenses`, and `recurring_rules` enforce `ON DELETE RESTRICT` (and `ledger_postings_acct_fk` is `DEFERRABLE NO ACTION`), direct `DELETE FROM auth.users` fails. Proposed design for approval:
+
+1. Create a `SECURITY DEFINER` RPC `app_private.delete_user_account_data(p_uid uuid)` (NOT directly callable by `anon`/`authenticated`; invoked only by an authenticated server route/Edge Function after verifying fresh session auth + explicit user confirmation + optional CSV export prompt).
+2. Inside one transaction, delete in strict topological order (relying on `enforce_ledger_posting_invariants()` returning `NULL` once parent `ledger_transactions` row is removed): `ledger_audit_log` → `investment_events` → `investment_holdings` → `ledger_transactions` (`tx_type = 'refund'` first, then all remaining; cascades `ledger_postings`) → `ledger_payment_groups` → `recurring_rules` → `wishlist_items` → `budgets` → `expenses` → `credit_card_statements` → `credit_card_details` → `loan_installments` → `loans` → `financial_accounts` → user-owned `categories` (`WHERE user_id = p_uid`) → user-owned `income_sources` (`WHERE user_id = p_uid`).
+3. Server route calls `auth.admin.deleteUser(userId)` (cascading `profiles`, `user_preferences`, `points_log`, `user_badges`, `reports`, `reactions`, `blocks`, `friendships`, `groups`, `group_members`, `auth.identities`, `auth.sessions`). Client clears `offline-queue` for that `userId` and sends `CLEAR_SHELL_NAV` to `sw.js`.

@@ -2,6 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw, Trash2, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -20,18 +30,24 @@ import {
   type OfflineTxDraft,
 } from "@/lib/offline-queue";
 
+function isAuthExpiryError(msg: string | null): boolean {
+  if (!msg) return false;
+  return /jwt|token|expired|not authenticated|unauthorized|401|auth/i.test(msg);
+}
+
 /**
  * Displays a calm offline indicator, lets users inspect/remove queued drafts,
  * and safely flushes queued idempotent drafts when online.
  */
 export function OfflineSyncBanner() {
-  const { user } = useSession();
+  const { user, openAuthModal } = useSession();
   const recordTx = useRecordTransaction();
   const [online, setOnline] = useState(true);
   const [drafts, setDrafts] = useState<OfflineTxDraft[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState<OfflineTxDraft | null>(null);
   const flushingRef = useRef(false);
   const mutateAsyncRef = useRef(recordTx.mutateAsync);
   mutateAsyncRef.current = recordTx.mutateAsync;
@@ -73,8 +89,15 @@ export function OfflineSyncBanner() {
         toast.success(`Synced ${synced} offline draft(s) safely.`);
       }
       if (remaining > 0 && errMsg) {
-        setLastError(errMsg);
-        toast.error(`Sync paused: ${errMsg}`);
+        if (isAuthExpiryError(errMsg)) {
+          const authMsg =
+            "Your session expired. Sign in again to sync — your queued drafts remain safely saved on this device.";
+          setLastError(authMsg);
+          toast.error("Session expired — sign in to sync queued drafts.");
+        } else {
+          setLastError(errMsg);
+          toast.error(`Sync paused: ${errMsg}`);
+        }
       } else if (remaining === 0) {
         setDetailsOpen(false);
       }
@@ -163,9 +186,21 @@ export function OfflineSyncBanner() {
           {lastError ? (
             <div
               role="alert"
-              className="rounded-xl border border-bad/40 bg-bad/5 px-3 py-2 text-xs text-bad"
+              className="space-y-2 rounded-xl border border-bad/40 bg-bad/5 px-3 py-2 text-xs text-bad"
             >
-              Last sync issue: {lastError}
+              <p>Last sync issue: {lastError}</p>
+              {isAuthExpiryError(lastError) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDetailsOpen(false);
+                    openAuthModal("Sign in again to sync your queued offline drafts.");
+                  }}
+                  className="inline-flex min-h-8 items-center rounded-full bg-primary px-3 text-[11px] font-semibold text-primary-foreground"
+                >
+                  Sign in to sync
+                </button>
+              ) : null}
             </div>
           ) : null}
 
@@ -181,18 +216,10 @@ export function OfflineSyncBanner() {
                 <button
                   type="button"
                   aria-label={`Remove draft ${d.title}`}
-                  onClick={() => {
-                    if (!user?.id) return;
-                    const next = removeOfflineDraft(user.id, d.clientRequestId);
-                    setDrafts(next);
-                    if (next.length === 0) {
-                      setLastError(null);
-                      setDetailsOpen(false);
-                    }
-                  }}
-                  className="press grid size-8 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground hover:border-bad/40 hover:text-bad"
+                  onClick={() => setConfirmDiscard(d)}
+                  className="press grid size-10 shrink-0 place-items-center rounded-xl border border-border text-muted-foreground hover:border-bad/40 hover:text-bad"
                 >
-                  <Trash2 className="size-3.5" />
+                  <Trash2 className="size-4" />
                 </button>
               </li>
             ))}
@@ -220,6 +247,44 @@ export function OfflineSyncBanner() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={confirmDiscard !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDiscard(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard unsynced draft?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDiscard
+                ? `"${confirmDiscard.title}" (${formatPaise(confirmDiscard.amountPaise)}) has not synced yet. Removing it permanently deletes this draft from this device.`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setConfirmDiscard(null)}>
+              Keep draft
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (!user?.id || !confirmDiscard) return;
+                const next = removeOfflineDraft(user.id, confirmDiscard.clientRequestId);
+                setDrafts(next);
+                setConfirmDiscard(null);
+                if (next.length === 0) {
+                  setLastError(null);
+                  setDetailsOpen(false);
+                }
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Discard draft
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

@@ -1,5 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { ArrowLeft, CheckCircle2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { BrandMark } from "@/components/BrandMark";
@@ -17,15 +18,23 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+type AuthMode = "signin" | "signup" | "forgot" | "reset";
+
 export const Route = createFileRoute("/auth")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { reset?: string | undefined } => {
+    const raw = search["reset"];
+    return {
+      reset: raw === "1" || raw === 1 || raw === true || raw === "true" ? "1" : undefined,
+    };
+  },
   head: () => ({
     meta: [
       { title: "Sign in — SpendItWise" },
       {
         name: "description",
         content:
-          "Sign in or create a SpendItWise account to track accounts, budgets, cards, and goals.",
+          "Sign in, create a SpendItWise account, verify your email, or reset your password.",
       },
       { property: "og:title", content: "Sign in — SpendItWise" },
       {
@@ -37,9 +46,17 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-const schema = z.object({
-  email: z.string().trim().email("Enter a valid email").max(255),
-  password: z.string().min(8, "At least 8 characters").max(72),
+const signInSchema = z.object({
+  email: z.string().trim().max(255).pipe(z.email("Enter a valid email")),
+  password: z.string().min(1, "Enter your password").max(72),
+});
+
+const signUpSchema = z.object({
+  email: z.string().trim().max(255).pipe(z.email("Enter a valid email")),
+  password: z
+    .string()
+    .min(10, "Use at least 10 characters for stronger security")
+    .max(72, "Password must be 72 characters or less"),
   displayName: z.string().trim().min(2, "At least 2 characters").max(40).optional(),
   username: z
     .string()
@@ -47,48 +64,82 @@ const schema = z.object({
     .optional(),
 });
 
+const forgotSchema = z.object({
+  email: z.string().trim().max(255).pipe(z.email("Enter a valid email")),
+});
+
+const resetSchema = z
+  .object({
+    password: z
+      .string()
+      .min(10, "Use at least 10 characters for stronger security")
+      .max(72, "Password must be 72 characters or less"),
+    confirm: z.string().min(1, "Confirm your new password"),
+  })
+  .refine((v) => v.password === v.confirm, {
+    message: "Passwords do not match",
+    path: ["confirm"],
+  });
+
+function getAuthRedirectBase(): string {
+  const configured = import.meta.env["VITE_AUTH_REDIRECT_URL"];
+  if (typeof configured === "string" && configured.trim()) {
+    return configured.trim().replace(/\/+$/, "");
+  }
+  return typeof window !== "undefined" ? window.location.origin : "";
+}
+
 function AuthPage() {
   const navigate = useNavigate();
-  const { session, loading, openAuthModal } = useSession();
-  const isGuest = Boolean(session?.user?.is_anonymous);
+  const search = Route.useSearch();
+  const {
+    session,
+    loading,
+    isGuest,
+    isPasswordRecovery,
+    clearPasswordRecovery,
+    upgradeWithGoogle,
+    signInWithGoogle,
+    signInAsGuest,
+  } = useSession();
 
-  useEffect(() => {
-    if (!loading) {
-      if (!session) {
-        openAuthModal();
-      }
-      navigate({ to: "/", replace: true });
-    }
-  }, [loading, session, openAuthModal, navigate]);
+  const wantsReset = isPasswordRecovery || search.reset === "1";
 
-  const [mode, setMode] = useState<"signin" | "signup">(isGuest ? "signup" : "signin");
+  const [mode, setMode] = useState<AuthMode>(() =>
+    wantsReset ? "reset" : isGuest ? "signup" : "signin",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
-  const [emailSent, setEmailSent] = useState<string | null>(null);
-
+  const [emailSent, setEmailSent] = useState<{ address: string; kind: "verify" | "reset" } | null>(
+    null,
+  );
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => Promise<void>) | null>(null);
 
   useEffect(() => {
-    if (isGuest && mode !== "signup" && !emailSent) {
+    if (wantsReset) {
+      setMode("reset");
+      return;
+    }
+    if (!loading && session && !isGuest) {
+      navigate({ to: "/", replace: true });
+    }
+  }, [loading, session, isGuest, wantsReset, navigate]);
+
+  useEffect(() => {
+    if (isGuest && !wantsReset && mode !== "signup" && mode !== "signin" && !emailSent) {
       setMode("signup");
     }
-  }, [isGuest, mode, emailSent]);
+  }, [isGuest, wantsReset, mode, emailSent]);
 
   async function continueAsGuest() {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("spendwise_signed_out");
-    }
     setBusy(true);
     try {
-      const isTest = import.meta.env["VITE_E2E"] === "true";
-
-      const { error } = await supabase.auth.signInAnonymously(
-        isTest ? { options: { data: { is_test_user: true } } } : undefined,
-      );
+      const { error } = await signInAsGuest();
       if (error) throw error;
       navigate({ to: "/", replace: true });
     } catch (err) {
@@ -98,54 +149,34 @@ function AuthPage() {
     }
   }
 
+  async function performGoogleSignIn() {
+    setBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setBusy(false);
+      toast.error(err instanceof Error ? err.message : "Google sign-in didn't complete");
+    }
+  }
+
+  async function performGoogleUpgrade() {
+    setBusy(true);
+    try {
+      // SessionProvider handles identity_already_exists modal & network errors uniformly
+      await upgradeWithGoogle();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function handleGoogleClick() {
     if (isGuest && mode === "signup") {
-      void upgradeWithGoogle();
+      void performGoogleUpgrade();
     } else if (isGuest && mode === "signin") {
       setPendingAction(() => () => performGoogleSignIn());
       setShowConfirmDialog(true);
     } else {
       void performGoogleSignIn();
-    }
-  }
-
-  async function upgradeWithGoogle() {
-    setBusy(true);
-    try {
-      const redirectTo =
-        import.meta.env["VITE_AUTH_REDIRECT_URL"] ||
-        (typeof window !== "undefined" ? window.location.origin : "");
-
-      const { error } = await supabase.auth.linkIdentity({
-        provider: "google",
-        options: { redirectTo },
-      });
-
-      if (error) throw error;
-    } catch (err) {
-      setBusy(false);
-      const message = err instanceof Error ? err.message : "Could not connect Google account";
-      toast.error(message);
-    }
-  }
-
-  async function performGoogleSignIn() {
-    setBusy(true);
-    try {
-      const redirectTo =
-        import.meta.env["VITE_AUTH_REDIRECT_URL"] ||
-        (typeof window !== "undefined" ? window.location.origin : "");
-
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo },
-      });
-
-      if (error) throw error;
-    } catch (err) {
-      setBusy(false);
-      const message = err instanceof Error ? err.message : "Google sign-in didn't complete";
-      toast.error(message);
     }
   }
 
@@ -157,32 +188,67 @@ function AuthPage() {
         password: passwordInput,
       });
       if (error) throw error;
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("spendwise_signed_out");
-      }
       navigate({ to: "/", replace: true });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Invalid email or password";
-      toast.error(message);
+      const msg = err instanceof Error ? err.message : "Invalid email or password";
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
   }
 
-  async function submit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = schema.safeParse({
-      email,
-      password,
-      displayName: mode === "signup" ? displayName : undefined,
-      username: mode === "signup" && username ? username : undefined,
-    });
-    if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message ?? "Check your details");
+
+    if (mode === "forgot") {
+      const parsed = forgotSchema.safeParse({ email });
+      if (!parsed.success) {
+        toast.error(parsed.error.issues[0]?.message ?? "Enter a valid email");
+        return;
+      }
+      setBusy(true);
+      try {
+        const redirectTo = `${getAuthRedirectBase()}/auth?reset=1`;
+        const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+          redirectTo,
+        });
+        if (error) throw error;
+        setEmailSent({ address: parsed.data.email, kind: "reset" });
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Could not send reset email");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (mode === "reset") {
+      const parsed = resetSchema.safeParse({ password, confirm: confirmPassword });
+      if (!parsed.success) {
+        toast.error(parsed.error.issues[0]?.message ?? "Check your new password");
+        return;
+      }
+      setBusy(true);
+      try {
+        const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+        if (error) throw error;
+        clearPasswordRecovery();
+        toast.success("Password updated successfully");
+        navigate({ to: "/", replace: true });
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Could not update password");
+      } finally {
+        setBusy(false);
+      }
       return;
     }
 
     if (mode === "signin") {
+      const parsed = signInSchema.safeParse({ email, password });
+      if (!parsed.success) {
+        toast.error(parsed.error.issues[0]?.message ?? "Check your email and password");
+        return;
+      }
       if (isGuest) {
         setPendingAction(
           () => () => performPasswordSignIn(parsed.data.email, parsed.data.password),
@@ -191,6 +257,18 @@ function AuthPage() {
         return;
       }
       await performPasswordSignIn(parsed.data.email, parsed.data.password);
+      return;
+    }
+
+    // mode === "signup"
+    const parsed = signUpSchema.safeParse({
+      email,
+      password,
+      displayName: displayName.trim() ? displayName : undefined,
+      username: username.trim() ? username : undefined,
+    });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "Check your details");
       return;
     }
 
@@ -212,34 +290,36 @@ function AuthPage() {
             try {
               await supabase.rpc("set_username", { u: parsed.data.username });
             } catch {
-              // Non-critical if username claiming fails or is deferred
+              // Optional username claim can also be completed in Profile
             }
           }
-          toast.success("Account created — all your guest expenses have been saved!");
+          toast.success("Account saved — your guest records are preserved.");
           navigate({ to: "/", replace: true });
         } else {
-          setEmailSent(parsed.data.email);
-          toast.info("Check your email to confirm and complete your account setup!");
+          setEmailSent({ address: parsed.data.email, kind: "verify" });
         }
       } else {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email: parsed.data.email,
           password: parsed.data.password,
           options: {
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: getAuthRedirectBase(),
             data: {
-              display_name: parsed.data.displayName,
+              ...(parsed.data.displayName ? { display_name: parsed.data.displayName } : {}),
               ...(parsed.data.username ? { username: parsed.data.username } : {}),
             },
           },
         });
         if (error) throw error;
-        toast.success("Account created — welcome to SpendItWise");
-        navigate({ to: "/", replace: true });
+        if (data.session) {
+          toast.success("Account created — welcome to SpendItWise");
+          navigate({ to: "/", replace: true });
+        } else {
+          setEmailSent({ address: parsed.data.email, kind: "verify" });
+        }
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
-      toast.error(message);
+      toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setBusy(false);
     }
@@ -264,84 +344,149 @@ function AuthPage() {
         <p className="text-[13px] text-sidebar-muted">Private · Free · Built for clarity</p>
       </div>
 
-      <div className="flex items-center justify-center bg-background px-6 py-14 lg:rounded-l-[28px]">
+      <div className="flex items-center justify-center bg-background px-6 py-12 lg:rounded-l-[28px]">
         <div className="w-full max-w-sm">
-          <div className="flex items-center justify-between lg:hidden">
-            <div className="flex items-center gap-2.5">
-              <BrandMark size={34} />
-              <span className="text-lg font-bold tracking-tight">SpendItWise</span>
+          <div className="mb-6 flex items-center justify-between">
+            <Link
+              to="/"
+              className="inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="size-4" />
+              Back to Overview
+            </Link>
+            <div className="flex items-center gap-2 lg:hidden">
+              <BrandMark size={28} />
+              <span className="text-[15px] font-bold tracking-tight">SpendItWise</span>
             </div>
-            {isGuest ? (
-              <button
-                type="button"
-                onClick={() => navigate({ to: "/" })}
-                className="text-[13px] font-medium text-foreground hover:underline"
-              >
-                Dashboard →
-              </button>
-            ) : null}
           </div>
 
-          {isGuest && !emailSent ? (
-            <div className="pastel-blue mt-4 rounded-2xl p-4 text-[13px]">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-semibold">Guest session active</p>
-                  <p className="pastel-sub mt-0.5">
-                    Create an account to keep your logged records permanently across devices.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate({ to: "/" })}
-                  className="hidden shrink-0 text-[13px] font-medium underline lg:block"
-                >
-                  Dashboard →
-                </button>
-              </div>
+          {isGuest && !emailSent && mode !== "reset" ? (
+            <div className="pastel-blue mb-5 rounded-2xl p-4 text-[13px]">
+              <p className="font-semibold">Guest session active</p>
+              <p className="pastel-sub mt-0.5">
+                Create an account to keep your logged records permanently across devices.
+              </p>
             </div>
           ) : null}
 
           {emailSent ? (
-            <div className="panel mt-6 space-y-4 p-6 text-center">
+            <div className="panel space-y-4 p-6 text-center">
               <div className="pastel-mint mx-auto flex size-12 items-center justify-center rounded-full">
-                <svg className="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                  />
-                </svg>
+                {emailSent.kind === "reset" ? (
+                  <CheckCircle2 className="size-6" />
+                ) : (
+                  <Mail className="size-6" />
+                )}
               </div>
               <div>
-                <h3 className="text-lg font-bold text-foreground">Check your email</h3>
-                <p className="mt-1 text-[13px] text-muted-foreground">
-                  We sent a confirmation link to{" "}
-                  <span className="font-medium text-foreground">{emailSent}</span>. Click the link
-                  to finalize your account and save all your data.
+                <h2 className="text-lg font-bold text-foreground">Check your email</h2>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                  {emailSent.kind === "reset" ? (
+                    <>
+                      If an account exists for{" "}
+                      <span className="font-medium text-foreground">{emailSent.address}</span>, we
+                      sent a password reset link. Open it to choose a new password.
+                    </>
+                  ) : (
+                    <>
+                      We sent a confirmation link to{" "}
+                      <span className="font-medium text-foreground">{emailSent.address}</span>. Open
+                      it to verify your email and finish setting up your account.
+                    </>
+                  )}
                 </p>
               </div>
               <div className="pt-2">
+                <Link
+                  to="/"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground"
+                >
+                  Return to Overview
+                </Link>
                 <button
                   type="button"
-                  onClick={() => navigate({ to: "/" })}
-                  className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground"
+                  onClick={() => {
+                    setEmailSent(null);
+                    setMode("signin");
+                  }}
+                  className="mt-3 min-h-9 text-[13px] text-muted-foreground hover:text-foreground hover:underline"
                 >
-                  Return to Dashboard as Guest
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEmailSent(null)}
-                  className="mt-3 text-[13px] text-muted-foreground hover:text-foreground hover:underline"
-                >
-                  Use a different email
+                  Back to sign in
                 </button>
               </div>
             </div>
+          ) : mode === "reset" ? (
+            <>
+              <h2 className="text-[26px] font-bold">Set a new password</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Choose a strong password with at least 10 characters.
+              </p>
+
+              <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
+                <Field
+                  label="New password"
+                  type="password"
+                  value={password}
+                  onChange={setPassword}
+                  placeholder="At least 10 characters"
+                  autoComplete="new-password"
+                />
+                <Field
+                  label="Confirm new password"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  placeholder="Re-enter your new password"
+                  autoComplete="new-password"
+                />
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="press min-h-12 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+                >
+                  {busy ? "Updating…" : "Update password"}
+                </button>
+              </form>
+            </>
+          ) : mode === "forgot" ? (
+            <>
+              <h2 className="text-[26px] font-bold">Reset password</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Enter your email address and we will send you a recovery link.
+              </p>
+
+              <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
+                <Field
+                  label="Email"
+                  type="email"
+                  value={email}
+                  onChange={setEmail}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                />
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="press min-h-12 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+                >
+                  {busy ? "Sending link…" : "Send reset link"}
+                </button>
+              </form>
+
+              <p className="mt-5 text-center text-sm text-muted-foreground">
+                Remembered it?{" "}
+                <button
+                  type="button"
+                  onClick={() => setMode("signin")}
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  Back to sign in
+                </button>
+              </p>
+            </>
           ) : (
             <>
-              <h2 className="mt-6 text-[26px] font-bold lg:mt-0">
+              <h2 className="text-[26px] font-bold">
                 {isGuest && mode === "signup"
                   ? "Save your account"
                   : mode === "signin"
@@ -360,36 +505,36 @@ function AuthPage() {
                 type="button"
                 onClick={handleGoogleClick}
                 disabled={busy}
-                className="press mt-7 flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border border-border bg-surface px-4 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
+                className="press mt-6 flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border border-border bg-surface px-4 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
               >
                 <GoogleMark />
                 {isGuest && mode === "signup" ? "Save account with Google" : "Continue with Google"}
               </button>
 
-              <div className="my-6 flex items-center gap-3">
+              <div className="my-5 flex items-center gap-3">
                 <div className="h-px flex-1 bg-border" />
                 <span className="text-[12px] text-faint">or</span>
                 <div className="h-px flex-1 bg-border" />
               </div>
 
-              <form onSubmit={submit} className="space-y-3">
+              <form onSubmit={handleSubmit} className="space-y-3">
                 {mode === "signup" ? (
-                  <Field
-                    label="Display name"
-                    value={displayName}
-                    onChange={setDisplayName}
-                    placeholder="Your name"
-                    autoComplete="name"
-                  />
-                ) : null}
-                {mode === "signup" ? (
-                  <Field
-                    label="Username"
-                    value={username}
-                    onChange={(v) => setUsername(normalizeUsername(v))}
-                    placeholder="money_ninja"
-                    autoComplete="username"
-                  />
+                  <>
+                    <Field
+                      label="Display name"
+                      value={displayName}
+                      onChange={setDisplayName}
+                      placeholder="Your name"
+                      autoComplete="name"
+                    />
+                    <Field
+                      label="Username (optional)"
+                      value={username}
+                      onChange={(v) => setUsername(normalizeUsername(v))}
+                      placeholder="money_ninja"
+                      autoComplete="username"
+                    />
+                  </>
                 ) : null}
                 <Field
                   label="Email"
@@ -404,9 +549,25 @@ function AuthPage() {
                   type="password"
                   value={password}
                   onChange={setPassword}
-                  placeholder="At least 8 characters"
+                  placeholder={mode === "signin" ? "Enter your password" : "At least 10 characters"}
                   autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 />
+                {mode === "signup" ? (
+                  <p className="text-[12px] leading-snug text-muted-foreground">
+                    Tip: use a unique passphrase of 10+ characters that you don&rsquo;t reuse on
+                    other sites.
+                  </p>
+                ) : (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setMode("forgot")}
+                      className="min-h-8 text-[12px] font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
                 <button
                   type="submit"
                   disabled={busy}
@@ -421,9 +582,7 @@ function AuthPage() {
               </form>
 
               <p className="mt-5 text-center text-sm text-muted-foreground">
-                {mode === "signin"
-                  ? "New here or have a guest session?"
-                  : "Already have an account?"}{" "}
+                {mode === "signin" ? "New here?" : "Already have an account?"}{" "}
                 <button
                   type="button"
                   className="font-medium text-foreground underline underline-offset-4"
@@ -438,7 +597,7 @@ function AuthPage() {
               </p>
 
               {!session ? (
-                <div className="mt-6 border-t border-border pt-4">
+                <div className="mt-5 border-t border-border pt-4">
                   <button
                     type="button"
                     onClick={continueAsGuest}

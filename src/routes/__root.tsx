@@ -8,6 +8,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "@/components/SessionProvider";
 import { AuthPopup } from "@/components/AuthPopup";
@@ -43,32 +44,49 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
+  const isOffline =
+    (typeof navigator !== "undefined" && navigator.onLine === false) ||
+    (error instanceof Error &&
+      /failed to fetch dynamically imported module|loading chunk|error loading dynamically imported module|networkerror/i.test(
+        error.message,
+      ));
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+      <div className="panel max-w-md p-7 text-center">
+        <h1 className="text-xl font-bold tracking-tight text-foreground">
+          {isOffline ? "You're offline" : "This page didn't load"}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          {isOffline
+            ? "This screen hasn't been cached on this device yet. Reconnect to view live data, or go to Overview or Add to queue an offline transaction draft."
+            : "Something went wrong on our end. You can try refreshing or head back home."}
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:justify-center">
           <button
+            type="button"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="press inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
           >
             Try again
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="press inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-surface px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
-            Go home
+            Go to Overview
           </a>
+          {isOffline ? (
+            <a
+              href="/add"
+              className="press inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-surface px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              Log offline draft
+            </a>
+          ) : null}
         </div>
       </div>
     </div>
@@ -146,11 +164,55 @@ function RootComponent() {
   useEffect(() => {
     initPwaInstallCapture();
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
-    if (import.meta.env.PROD) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
+    if (!import.meta.env.PROD) return;
+
+    let refreshing = false;
+    let userRequestedReload = false;
+    const onControllerChange = () => {
+      // Never auto-reload on first-visit clients.claim() or background claims;
+      // only reload after the user accepts the "Update available" prompt.
+      if (!userRequestedReload || refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+
+    const promptUpdate = (reg: ServiceWorkerRegistration) => {
+      if (!reg.waiting || !navigator.serviceWorker.controller) return;
+      toast("Update available", {
+        description: "A newer version of SpendItWise is ready.",
+        duration: Infinity,
+        action: {
+          label: "Reload",
+          onClick: () => {
+            userRequestedReload = true;
+            reg.waiting?.postMessage({ type: "SKIP_WAITING" });
+          },
+        },
+      });
+    };
+
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((reg) => {
+        if (reg.waiting) promptUpdate(reg);
+        reg.addEventListener("updatefound", () => {
+          const worker = reg.installing;
+          if (!worker) return;
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "installed") {
+              promptUpdate(reg);
+            }
+          });
+        });
+      })
+      .catch(() => {
         // ignore SW registration failures on unsupported browsers
       });
-    }
+
+    return () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+    };
   }, []);
 
   return (

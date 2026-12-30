@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callAI } from "@/lib/ai.server";
+import { todayIST } from "@/lib/money";
 
 export type ScannedItem = {
   description: string;
@@ -31,28 +32,21 @@ function extractJson<T = Record<string, unknown>>(text: string): T {
   return JSON.parse(raw.slice(start, end + 1)) as T;
 }
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export const scanExpenses = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { image: string }) => {
+  .validator((input: { image: string }) => {
     const image = typeof input?.image === "string" ? input.image : "";
     if (!image.startsWith("data:image/")) throw new Error("Please pick a photo or screenshot.");
     if (image.length > 8_000_000) throw new Error("That image is too large — try again.");
     return { image };
   })
   .handler(async ({ data, context }): Promise<ScanResult> => {
-    const [{ data: categories }, { data: profile }] = await Promise.all([
-      context.supabase
-        .from("categories")
-        .select("id,name,kind")
-        .or(`user_id.is.null,user_id.eq.${context.userId}`),
-      context.supabase.from("profiles").select("currency").eq("id", context.userId).maybeSingle(),
-    ]);
+    const { data: categories } = await context.supabase
+      .from("categories")
+      .select("id,name,kind")
+      .or(`user_id.is.null,user_id.eq.${context.userId}`);
     const list = (categories ?? []) as Array<{ id: string; name: string; kind: string }>;
-    const currency = (profile?.currency as string) ?? "INR";
+    const currency = "INR";
 
     const aiRes = await callAI({
       messages: [
@@ -66,7 +60,7 @@ export const scanExpenses = createServerFn({ method: "POST" })
           content: [
             {
               type: "text",
-              text: `Today is ${today()}. Default currency: ${currency}. Categories: ${JSON.stringify(
+              text: `Today is ${todayIST()}. Default currency: ${currency}. Categories: ${JSON.stringify(
                 list.map((c) => ({ id: c.id, name: c.name, type: c.kind })),
               )}. Extract every expense.`,
             },
@@ -120,7 +114,9 @@ export const scanExpenses = createServerFn({ method: "POST" })
             ? it.category_id
             : null;
         const date =
-          typeof it?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(it.date) ? it.date : today();
+          typeof it?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(it.date)
+            ? it.date
+            : todayIST();
         const description =
           typeof it?.description === "string" && it.description.trim()
             ? it.description.trim().slice(0, 80)

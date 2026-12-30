@@ -45,7 +45,7 @@ adb reverse tcp:4173 tcp:4173
 2. Tap **Profile** → **Install SpendItWise** (or **Chrome menu `⋮` → Install app / Add to Home screen**).
 3. Launch **SpendItWise** from your Home Screen:
    - Opens **full-screen standalone** (no browser address bar).
-   - Displays the Emerald Light splash screen (`#174C3B` / `#F4F6F2` + SpendItWise icon).
+   - Displays the SpendItWise splash screen (`#141517` / `#FFFFFF` + SpendItWise icon).
    - Test **Airplane Mode**: log an expense, income, or transfer on `/add`, confirm the offline banner shows queued draft(s), turn Airplane Mode off, and verify automatic sync + exact balances.
 4. When done testing, stop the preview server and run `adb reverse --remove tcp:4173` (if using `adb`).
 

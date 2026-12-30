@@ -102,6 +102,42 @@ export function monthStartISO(isoDate: string = todayIST()): string {
   return `${isoDate.slice(0, 7)}-01`;
 }
 
+/** Shift a YYYY-MM-DD calendar date by deltaDays using UTC calendar math (TZ-independent). */
+export function shiftISODate(isoDate: string, deltaDays: number): string {
+  const [y = 1970, m = 1, d = 1] = isoDate.slice(0, 10).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
+/** Shift a YYYY-MM or YYYY-MM-DD date to the first day of month + deltaMonths (TZ-independent). */
+export function shiftISOMonth(isoDate: string, deltaMonths: number): string {
+  const [y = 1970, m = 1] = isoDate.slice(0, 7).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1 + deltaMonths, 1));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  return `${yy}-${mm}-01`;
+}
+
+/** Day of month (1-31) in Asia/Kolkata (IST). */
+export function dayOfMonthIST(now: Date = new Date()): number {
+  return Number(todayIST(now).slice(8, 10));
+}
+
+/** Total days in the month of the given YYYY-MM-DD date (handles leap years). */
+export function daysInMonthISO(isoDate: string = todayIST()): number {
+  const [y = 1970, m = 1] = isoDate.slice(0, 7).split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+/** Construct a local noon Date matching the IST calendar date of `now` (safe for Date-based helpers). */
+export function todayISTDate(now: Date = new Date()): Date {
+  const [y = 1970, m = 1, d = 1] = todayIST(now).split("-").map(Number);
+  return new Date(y, m - 1, d, 12, 0, 0);
+}
+
 /** Exact integer sum of paise values with overflow/safety check. */
 export function sumPaise(values: readonly number[]): number {
   let total = 0n;

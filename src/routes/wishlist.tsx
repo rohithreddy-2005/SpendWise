@@ -77,7 +77,7 @@ const PRIORITY_BADGE: Record<WishlistPriority, { label: string; className: strin
 function WishlistPage() {
   const { user, openAuthModal } = useSession();
   const { data: profile } = useProfile(user?.id);
-  const currency = profile?.currency ?? "INR";
+  const currency = "INR";
 
   const { data: allItems = [], isLoading, isError, refetch } = useWishlistItems(user?.id);
   const addMutation = useAddWishlistItem(user?.id);
@@ -194,7 +194,7 @@ function WishlistPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <PageTitle
           title="Plan to buy"
-          subtitle="Dream, save, and purchase without guilt. Give every big purchase a timeline and a jar."
+          subtitle="Dream, save, and purchase without guilt. Give every big purchase a timeline and a goal."
         />
         <button
           onClick={handleOpenCreate}

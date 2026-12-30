@@ -12,6 +12,7 @@ import {
   validateSuggestBudgetsInput,
 } from "@/lib/ai-coach.functions";
 import { callAI } from "@/lib/ai.server";
+import { todayIST } from "@/lib/money";
 
 describe("Item 1: Centralized server env validation", () => {
   const originalEnv = { ...process.env };
@@ -110,7 +111,7 @@ describe("Item 1: Centralized server env validation", () => {
 });
 
 describe("Item 18: AI & Financial server function isolation and input validation", () => {
-  it("buildSnapshot scopes every table query (including budgets & categories) strictly to verified userId", async () => {
+  it("buildSnapshot scopes every table query strictly to verified userId, excludes demo rows, and subtracts refunds", async () => {
     const calls: Array<{ table: string; ops: Array<[string, ...unknown[]]> }> = [];
 
     const mockSupabase = {
@@ -138,31 +139,55 @@ describe("Item 18: AI & Financial server function isolation and input validation
           },
           maybeSingle: async () => {
             ops.push(["maybeSingle"]);
-            return { data: { currency: "INR" }, error: null };
+            return { data: { income_paise: 5_000_000 }, error: null };
           },
-          then: (resolve: (val: { data: unknown[]; error: null }) => void) =>
-            resolve({ data: [], error: null }),
+          then: (resolve: (val: { data: unknown[]; error: null }) => void) => {
+            const today = todayIST();
+            if (table === "categories") {
+              return resolve({
+                data: [{ id: "cat-food", name: "Food", kind: "essential" }],
+                error: null,
+              });
+            }
+            if (table === "expenses") {
+              return resolve({
+                data: [{ amount: 500, spent_on: today, category_id: "cat-food" }],
+                error: null,
+              });
+            }
+            if (table === "ledger_transactions") {
+              return resolve({
+                data: [
+                  { amount_paise: 20_000, occurred_on: today, expense_category_id: "cat-food" },
+                ],
+                error: null,
+              });
+            }
+            return resolve({ data: [], error: null });
+          },
         };
         return builder;
-      },
-      rpc: async (fn: string) => {
-        calls.push({ table: `rpc:${fn}`, ops: [] });
-        return {
-          data: [{ id: "user-verified-1", monthly_income: 50000, username_changes: 0 }],
-          error: null,
-        };
       },
     };
 
     const snapshot = await buildSnapshot(mockSupabase as never, "user-verified-1");
     expect(snapshot.income).toBe(50000);
     expect(snapshot.currency).toBe("INR");
+    expect(snapshot.totalThisMonth).toBe(300);
 
     const expensesCall = calls.find((c) => c.table === "expenses");
     expect(expensesCall?.ops).toContainEqual(["eq", "user_id", "user-verified-1"]);
+    expect(expensesCall?.ops).toContainEqual(["eq", "is_demo", false]);
+
+    const refundsCall = calls.find((c) => c.table === "ledger_transactions");
+    expect(refundsCall?.ops).toContainEqual(["eq", "user_id", "user-verified-1"]);
+    expect(refundsCall?.ops).toContainEqual(["eq", "tx_type", "refund"]);
+    expect(refundsCall?.ops).toContainEqual(["eq", "status", "posted"]);
+    expect(refundsCall?.ops).toContainEqual(["eq", "is_demo", false]);
 
     const budgetsCall = calls.find((c) => c.table === "budgets");
     expect(budgetsCall?.ops).toContainEqual(["eq", "user_id", "user-verified-1"]);
+    expect(budgetsCall?.ops).toContainEqual(["eq", "is_demo", false]);
 
     const categoriesCall = calls.find((c) => c.table === "categories");
     expect(categoriesCall?.ops).toContainEqual([
@@ -170,14 +195,11 @@ describe("Item 18: AI & Financial server function isolation and input validation
       "user_id.is.null,user_id.eq.user-verified-1",
     ]);
 
-    const profilesCall = calls.find((c) => c.table === "profiles");
-    expect(profilesCall?.ops).toContainEqual(["select", "currency"]);
-    expect(profilesCall?.ops).toContainEqual(["eq", "id", "user-verified-1"]);
-
-    expect(calls.some((c) => c.table === "rpc:get_my_private_profile")).toBe(true);
+    const ledgerMonthCall = calls.find((c) => c.table === "ledger_monthly_summary");
+    expect(ledgerMonthCall?.ops).toContainEqual(["eq", "user_id", "user-verified-1"]);
   });
 
-  it("buildSnapshot ignores RPC private row if returned id does not match verified userId", async () => {
+  it("buildSnapshot defaults income to 0 and keeps currency locked to INR when no ledger summary exists", async () => {
     const mockSupabase = {
       from() {
         const builder: Record<string, unknown> = {
@@ -185,45 +207,17 @@ describe("Item 18: AI & Financial server function isolation and input validation
           eq: () => builder,
           gte: () => builder,
           or: () => builder,
-          maybeSingle: async () => ({ data: { currency: "INR" }, error: null }),
+          maybeSingle: async () => ({ data: null, error: null }),
           then: (resolve: (val: { data: unknown[]; error: null }) => void) =>
             resolve({ data: [], error: null }),
         };
         return builder;
       },
-      rpc: async () => ({
-        data: [{ id: "wrong-other-user", monthly_income: 999999 }],
-        error: null,
-      }),
     };
 
     const snapshot = await buildSnapshot(mockSupabase as never, "user-verified-1");
     expect(snapshot.income).toBe(0);
-  });
-
-  it("buildSnapshot safely defaults income to 0 if get_my_private_profile returns an error", async () => {
-    const mockSupabase = {
-      from() {
-        const builder: Record<string, unknown> = {
-          select: () => builder,
-          eq: () => builder,
-          gte: () => builder,
-          or: () => builder,
-          maybeSingle: async () => ({ data: { currency: "USD" }, error: null }),
-          then: (resolve: (val: { data: unknown[]; error: null }) => void) =>
-            resolve({ data: [], error: null }),
-        };
-        return builder;
-      },
-      rpc: async () => ({
-        data: null,
-        error: { code: "PGRST202", message: "Could not find function" },
-      }),
-    };
-
-    const snapshot = await buildSnapshot(mockSupabase as never, "user-verified-1");
-    expect(snapshot.income).toBe(0);
-    expect(snapshot.currency).toBe("USD");
+    expect(snapshot.currency).toBe("INR");
   });
 
   it("validates suggestBudgets goal strictly against allowlist", () => {

@@ -195,17 +195,26 @@ export function useCategories() {
   });
 }
 
-/** All of the current user's expenses since the given date (inclusive). */
-export function useExpensesSince(userId: string | undefined, since: string) {
+/** All of the current user's non-demo expenses since the given date (inclusive). */
+export function useExpensesSince(
+  userId: string | undefined,
+  since: string,
+  options?: { includeDemo?: boolean },
+) {
+  const includeDemo = options?.includeDemo ?? false;
   return useQuery({
-    queryKey: ["expenses", userId, since],
+    queryKey: ["expenses", userId, since, includeDemo ? "all" : "real"],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("expenses")
         .select("*, categories(id,name,icon,kind)")
         .eq("user_id", userId!)
-        .gte("spent_on", since)
+        .gte("spent_on", since);
+      if (!includeDemo) {
+        query = query.eq("is_demo", false);
+      }
+      const { data, error } = await query
         .order("spent_on", { ascending: false })
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -214,28 +223,34 @@ export function useExpensesSince(userId: string | undefined, since: string) {
   });
 }
 
-/** Convenience: this month + the two previous months, for trends and insights. */
-export function useRecentExpenses(userId: string | undefined) {
+/** Convenience: this month + the two previous months, for trends and insights (excludes demo rows by default). */
+export function useRecentExpenses(userId: string | undefined, options?: { includeDemo?: boolean }) {
   const since = toISODate(addMonths(monthStart(), -2));
-  return useExpensesSince(userId, since);
+  return useExpensesSince(userId, since, options);
 }
 
-/** All expenses for a user in a date range (inclusive), ordered newest first. */
+/** All non-demo expenses for a user in a date range (inclusive), ordered newest first. */
 export function useExpensesRange(
   userId: string | undefined,
   start: string | undefined,
   end: string | undefined,
+  options?: { includeDemo?: boolean },
 ) {
+  const includeDemo = options?.includeDemo ?? false;
   return useQuery({
-    queryKey: ["expenses", userId, start, end],
+    queryKey: ["expenses", userId, start, end, includeDemo ? "all" : "real"],
     enabled: !!userId && !!start && !!end,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("expenses")
         .select("*, categories(id,name,icon,kind)")
         .eq("user_id", userId!)
         .gte("spent_on", start!)
-        .lte("spent_on", end!)
+        .lte("spent_on", end!);
+      if (!includeDemo) {
+        query = query.eq("is_demo", false);
+      }
+      const { data, error } = await query
         .order("spent_on", { ascending: false })
         .order("created_at", { ascending: false });
       if (error) throw error;

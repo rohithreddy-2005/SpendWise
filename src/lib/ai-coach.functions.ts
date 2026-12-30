@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { callAI } from "@/lib/ai.server";
+import { dayOfMonthIST, daysInMonthISO, monthStartISO, shiftISOMonth, todayIST } from "@/lib/money";
 
 /* ------------------------------- types ---------------------------------- */
 
@@ -48,14 +49,6 @@ type Snapshot = {
 
 /* ----------------------------- helpers ----------------------------------- */
 
-function iso(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
-function monthStartOffset(offset: number) {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
-}
-
 export type PrivateProfileRow = {
   id: string;
   monthly_income: number;
@@ -63,45 +56,58 @@ export type PrivateProfileRow = {
   username_period_start: string;
 };
 
-type RpcClient = {
-  rpc: (fn: "get_my_private_profile") => Promise<{
-    data: PrivateProfileRow[] | null;
-    error: { message: string; code?: string } | null;
-  }>;
-};
-
 export async function buildSnapshot(
   supabase: SupabaseClient<Database>,
   userId: string,
 ): Promise<Snapshot> {
-  const start = iso(monthStartOffset(-2));
-  const thisStart = iso(monthStartOffset(0));
-  const lastStart = iso(monthStartOffset(-1));
+  const today = todayIST();
+  const thisStart = monthStartISO(today);
+  const lastStart = shiftISOMonth(thisStart, -1);
+  const start = shiftISOMonth(thisStart, -2);
   const month = thisStart.slice(0, 7);
 
   const [
     { data: expenses },
+    { data: refunds },
     { data: categories },
     { data: budgets },
-    { data: profile },
-    { data: privateRows, error: privateErr },
+    { data: ledgerMonth },
   ] = await Promise.all([
     supabase
       .from("expenses")
       .select("amount,spent_on,category_id")
       .eq("user_id", userId)
+      .eq("is_demo", false)
       .gte("spent_on", start),
+    supabase
+      .from("ledger_transactions")
+      .select("amount_paise,occurred_on,expense_category_id")
+      .eq("user_id", userId)
+      .eq("tx_type", "refund")
+      .eq("status", "posted")
+      .eq("is_demo", false)
+      .gte("occurred_on", start),
     supabase.from("categories").select("id,name,kind").or(`user_id.is.null,user_id.eq.${userId}`),
     supabase
       .from("budgets")
       .select("category_id,limit_amount")
       .eq("user_id", userId)
-      .eq("month", month),
-    supabase.from("profiles").select("currency").eq("id", userId).maybeSingle(),
-    (supabase as unknown as RpcClient).rpc("get_my_private_profile"),
+      .eq("is_demo", false)
+      .eq("month", thisStart),
+    supabase
+      .from("ledger_monthly_summary")
+      .select("income_paise")
+      .eq("user_id", userId)
+      .eq("month", thisStart)
+      .maybeSingle(),
   ]);
 
   const rows = (expenses ?? []) as { amount: number; spent_on: string; category_id: string }[];
+  const refundRows = (refunds ?? []) as {
+    amount_paise: number;
+    occurred_on: string;
+    expense_category_id: string | null;
+  }[];
   const budgetBy = new Map<string, number>(
     ((budgets ?? []) as { category_id: string; limit_amount: number }[]).map((b) => [
       b.category_id,
@@ -109,19 +115,32 @@ export async function buildSnapshot(
     ]),
   );
 
-  const privateRow =
-    !privateErr && Array.isArray(privateRows)
-      ? privateRows.find((r) => r.id === userId)
-      : undefined;
-
   const stats: CategoryStat[] = ((categories ?? []) as { id: string; name: string; kind: string }[])
     .map((c) => {
       const mine = rows.filter((r) => r.category_id === c.id);
-      const sum = (f: (r: (typeof rows)[number]) => boolean) =>
-        mine.filter(f).reduce((s, r) => s + Number(r.amount), 0);
-      const thisMonth = sum((r) => r.spent_on >= thisStart);
-      const lastMonth = sum((r) => r.spent_on >= lastStart && r.spent_on < thisStart);
-      const twoMonthsAgo = sum((r) => r.spent_on < lastStart);
+      const myRefunds = refundRows.filter((r) => r.expense_category_id === c.id);
+      const netFor = (
+        expFilter: (r: (typeof rows)[number]) => boolean,
+        refFilter: (r: (typeof refundRows)[number]) => boolean,
+      ) => {
+        const gross = mine.filter(expFilter).reduce((s, r) => s + Number(r.amount), 0);
+        const ref = myRefunds
+          .filter(refFilter)
+          .reduce((s, r) => s + Number(r.amount_paise) / 100, 0);
+        return Math.max(0, gross - ref);
+      };
+      const thisMonth = netFor(
+        (r) => r.spent_on >= thisStart,
+        (r) => r.occurred_on >= thisStart,
+      );
+      const lastMonth = netFor(
+        (r) => r.spent_on >= lastStart && r.spent_on < thisStart,
+        (r) => r.occurred_on >= lastStart && r.occurred_on < thisStart,
+      );
+      const twoMonthsAgo = netFor(
+        (r) => r.spent_on < lastStart,
+        (r) => r.occurred_on < lastStart,
+      );
       const months = [thisMonth, lastMonth, twoMonthsAgo].filter((v) => v > 0);
       return {
         id: c.id,
@@ -137,15 +156,14 @@ export async function buildSnapshot(
     })
     .filter((c) => c.thisMonth > 0 || c.lastMonth > 0 || c.twoMonthsAgo > 0 || c.budget > 0);
 
-  const now = new Date();
   return {
-    currency: profile?.currency ?? "INR",
+    currency: "INR",
     monthKey: month,
-    dayOfMonth: now.getUTCDate(),
-    daysInMonth: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate(),
+    dayOfMonth: dayOfMonthIST(),
+    daysInMonth: daysInMonthISO(thisStart),
     totalThisMonth: stats.reduce((s, c) => s + c.thisMonth, 0),
     totalLastMonth: stats.reduce((s, c) => s + c.lastMonth, 0),
-    income: Number(privateRow?.monthly_income ?? 0) || 0,
+    income: Number(ledgerMonth?.income_paise ?? 0) / 100,
     categories: stats,
   };
 }

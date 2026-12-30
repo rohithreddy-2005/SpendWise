@@ -48,7 +48,15 @@ import {
 import { useLoans } from "@/lib/loans";
 import { formatPaise, monthStartISO, sumPaise, todayIST } from "@/lib/money";
 import { DEFAULT_USER_PREFERENCES, useUserPreferences } from "@/lib/preferences";
-import { addMonths, formatMoney, monthKey, monthStart, pct, toISODate } from "@/lib/spendwise";
+import {
+  addMonths,
+  formatMoney,
+  monthKey,
+  monthStart,
+  netSpentByCategory,
+  pct,
+  toISODate,
+} from "@/lib/spendwise";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -225,24 +233,13 @@ function Dashboard() {
     return points.reverse();
   }, [allActiveTx, activeAssets.length, assetIds, availablePaise, range]);
 
-  const currency = profile?.currency ?? "INR";
+  const currency = "INR";
   const thisMonth = monthKey();
   const nextMonth = toISODate(addMonths(monthStart(), 1));
 
   const budgetRows = useMemo(() => {
     const inMonth = expenses.filter((e) => e.spent_on >= thisMonth && e.spent_on < nextMonth);
-    const byCategory = new Map<string, number>();
-    for (const e of inMonth) {
-      byCategory.set(e.category_id, (byCategory.get(e.category_id) ?? 0) + Number(e.amount));
-    }
-    for (const r of monthRefunds) {
-      if (r.expense_category_id) {
-        byCategory.set(
-          r.expense_category_id,
-          Math.max(0, (byCategory.get(r.expense_category_id) ?? 0) - Number(r.amount_paise) / 100),
-        );
-      }
-    }
+    const byCategory = netSpentByCategory(inMonth, monthRefunds);
     return categories
       .map((c) => ({
         category: c,

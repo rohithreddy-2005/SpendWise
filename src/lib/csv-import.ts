@@ -116,32 +116,40 @@ export function detectCsvMapping(headers: string[]): CsvColumnMapping {
   };
 }
 
-/** Normalize common Indian & ISO bank date formats to YYYY-MM-DD. */
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
+}
+
+function formatValidatedDate(year: number, month: number, day: number): string | null {
+  if (!isValidCalendarDate(year, month, day)) return null;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Normalize common Indian & ISO bank date formats to validated YYYY-MM-DD calendar dates. */
 export function normalizeStatementDate(raw: string): string | null {
   const s = raw.trim();
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
   if (m) {
-    return `${m[1]}-${m[2]!.padStart(2, "0")}-${m[3]!.padStart(2, "0")}`;
+    return formatValidatedDate(Number(m[1]), Number(m[2]), Number(m[3]));
   }
   m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(s);
   if (m) {
-    const day = Number(m[1]);
-    const mo = Number(m[2]);
-    if (mo >= 1 && mo <= 12 && day >= 1 && day <= 31) {
-      return `${m[3]}-${String(mo).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    }
+    return formatValidatedDate(Number(m[3]), Number(m[2]), Number(m[1]));
   }
   m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{2})$/.exec(s);
   if (m) {
     const yy = Number(m[3]);
     const year = yy >= 70 ? 1900 + yy : 2000 + yy;
-    return `${year}-${m[2]!.padStart(2, "0")}-${m[1]!.padStart(2, "0")}`;
+    return formatValidatedDate(year, Number(m[2]), Number(m[1]));
   }
   m = /^(\d{1,2})[\s/-]([A-Za-z]{3})[\s/-](\d{4})$/.exec(s);
   if (m) {
     const mo = MONTH_MAP[m[2]!.toLowerCase()];
     if (mo) {
-      return `${m[3]}-${mo}-${m[1]!.padStart(2, "0")}`;
+      return formatValidatedDate(Number(m[3]), Number(mo), Number(m[1]));
     }
   }
   return null;

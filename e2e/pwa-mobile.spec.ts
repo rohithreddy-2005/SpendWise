@@ -219,9 +219,10 @@ test("PWA installability, SW privacy, real offline drafts, sync, recovery, and m
     expect(parsed.origin).toBe(new URL(BASE).origin);
     expect(parsed.pathname).not.toMatch(/^\/(?:api|_server|auth|rest|functions|storage)(?:\/|$)/);
     expect(parsed.search).not.toMatch(/(?:code|token|access_token|refresh_token)=/i);
-    // Only bare "/" or static assets/public icons may be cached — never SSR route HTML
+    // Only bare "/", static /offline.html fallback, or static assets/public icons may be cached — never SSR route HTML
     const isAllowedStatic =
       parsed.pathname === "/" ||
+      parsed.pathname === "/offline.html" ||
       parsed.pathname.startsWith("/assets/") ||
       /\.(?:js|mjs|css|png|svg|ico|webp|woff2?|webmanifest)$/i.test(parsed.pathname);
     expect(isAllowedStatic, `Unexpected cached URL: ${u}`).toBe(true);
@@ -378,6 +379,8 @@ test("PWA installability, SW privacy, real offline drafts, sync, recovery, and m
     fullPage: false,
   });
   await page.getByRole("button", { name: /remove draft bad pre-opening draft/i }).click();
+  await expect(page.getByText(/discard unsynced draft\?/i)).toBeVisible({ timeout: 5000 });
+  await page.getByRole("button", { name: /^discard draft$/i }).click();
   await expect(page.getByText(/queued offline drafts/i)).toBeHidden({ timeout: 5000 });
 
   // 5. Verify exact resulting balances on /accounts

@@ -5,7 +5,7 @@ const serverEnvSchema = z.object({
     .string()
     .trim()
     .min(1, "Missing")
-    .url("Must be a valid URL")
+    .pipe(z.url("Must be a valid URL"))
     .refine((u) => /^https?:\/\//i.test(u), "Must start with http:// or https://"),
   SUPABASE_PUBLISHABLE_KEY: z.string().trim().min(1, "Missing"),
   SUPABASE_SERVICE_ROLE_KEY: z.string().trim().min(1).optional(),

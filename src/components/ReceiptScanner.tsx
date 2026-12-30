@@ -3,22 +3,21 @@ import { Camera, Check, Loader2, ScanLine, X } from "lucide-react";
 import { toast } from "sonner";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useSession } from "@/hooks/useSession";
-import { useAddExpense, useCategories, useProfile } from "@/lib/data";
+import { useAddExpense, useCategories } from "@/lib/data";
 import {
   getPreferredAccountId,
   isSpendAccount,
   setPreferredAccountId,
   useAccounts,
 } from "@/lib/ledger";
-import { newClientRequestId } from "@/lib/money";
+import { newClientRequestId, todayIST } from "@/lib/money";
 import { haptic } from "@/lib/motion";
 import { compressImage, useReceiptScan } from "@/lib/receipt";
-import { formatMoney, toISODate } from "@/lib/spendwise";
+import { formatMoney } from "@/lib/spendwise";
 import { cn } from "@/lib/utils";
 
 export function ReceiptScanner() {
   const { user, openAuthModal } = useSession();
-  const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts(user?.id);
   const activeAccounts = accounts.filter((a) => a.status === "active" && a.id && isSpendAccount(a));
@@ -26,13 +25,13 @@ export function ReceiptScanner() {
   const scan = useReceiptScan();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const currency = profile?.currency ?? "INR";
+  const currency = "INR";
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [merchant, setMerchant] = useState("");
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [spentOn, setSpentOn] = useState(toISODate(new Date()));
+  const [spentOn, setSpentOn] = useState(() => todayIST());
   const [saved, setSaved] = useState(false);
 
   function reset() {
@@ -40,7 +39,7 @@ export function ReceiptScanner() {
     setMerchant("");
     setAmount("");
     setCategoryId(null);
-    setSpentOn(toISODate(new Date()));
+    setSpentOn(todayIST());
     setSaved(false);
     scan.reset();
   }
@@ -59,7 +58,7 @@ export function ReceiptScanner() {
       setMerchant(result.merchant ?? "");
       setAmount(result.amount ? String(result.amount) : "");
       setCategoryId(result.category_id);
-      setSpentOn(result.spent_on ?? toISODate(new Date()));
+      setSpentOn(result.spent_on ?? todayIST());
       haptic([8, 24, 10]);
       if (result.note && result.confidence === "low" && !result.amount) {
         toast.info("AI receipt scanning is coming soon", {

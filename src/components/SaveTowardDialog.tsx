@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSaveTowardWishlistItem, type WishlistItemWithCategory } from "@/lib/data";
+import { parseRupeesToPaise } from "@/lib/money";
 import { formatMoney, getCurrencySymbol } from "@/lib/spendwise";
 
 interface SaveTowardDialogProps {
@@ -38,11 +39,14 @@ export function SaveTowardDialog({
     e.preventDefault();
     if (isSubmitting || !item) return;
 
-    const val = parseFloat(amount);
-    if (isNaN(val) || val <= 0) {
-      toast.error("Enter an amount greater than 0");
+    let parsedPaise: number;
+    try {
+      parsedPaise = parseRupeesToPaise(amount);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Enter an amount greater than 0");
       return;
     }
+    const val = parsedPaise / 100;
 
     setIsSubmitting(true);
     try {

@@ -80,7 +80,7 @@ function Reports() {
   const { user } = useSession();
   const { data: profile } = useProfile(user?.id);
   const del = useDeleteExpense();
-  const currency = profile?.currency ?? "INR";
+  const currency = "INR";
   const [period, setPeriod] = useState<Period>("monthly");
   const [selectedDate, setSelectedDate] = useState(() => monthStart(new Date()));
   const [search, setSearch] = useState("");

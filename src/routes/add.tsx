@@ -28,10 +28,17 @@ import {
   useAccounts,
   useIncomeSources,
   useRecordTransaction,
+  useRefundsRange,
   useVoidTransaction,
   type AccountType,
 } from "@/lib/ledger";
-import { formatPaise, newClientRequestId, parseRupeesToPaise, todayIST } from "@/lib/money";
+import {
+  formatPaise,
+  newClientRequestId,
+  parseRupeesToPaise,
+  shiftISODate,
+  todayIST,
+} from "@/lib/money";
 import {
   enqueueOfflineDraft,
   isLikelyOfflineError,
@@ -39,7 +46,7 @@ import {
 } from "@/lib/offline-queue";
 import { haptic } from "@/lib/motion";
 import { parseQuickAdd, suggestAmounts } from "@/lib/quickparse";
-import { addDays, formatMoney, getCurrencySymbol, monthKey, pct, toISODate } from "@/lib/spendwise";
+import { formatMoney, getCurrencySymbol, monthKey, netSpentByCategory, pct } from "@/lib/spendwise";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/add")({
@@ -88,6 +95,7 @@ function QuickAdd() {
     [allActiveAccounts],
   );
   const { data: expenses = [] } = useRecentExpenses(user?.id);
+  const { data: monthRefunds = [] } = useRefundsRange(user?.id, monthKey());
   const { data: budgets = [] } = useBudgets(user?.id);
   const recordTx = useRecordTransaction();
   const voidTx = useVoidTransaction();
@@ -118,9 +126,9 @@ function QuickAdd() {
   const [presetName, setPresetName] = useState("");
   const [presetType, setPresetType] = useState<AccountType>("savings_bank");
 
-  const minDate = useMemo(() => toISODate(addDays(new Date(), -365)), []);
-  const maxDate = useMemo(() => toISODate(addDays(new Date(), 1)), []);
-  const twoDaysAgo = useMemo(() => toISODate(addDays(new Date(), -2)), []);
+  const minDate = useMemo(() => shiftISODate(todayIST(), -365), []);
+  const maxDate = useMemo(() => shiftISODate(todayIST(), 1), []);
+  const twoDaysAgo = useMemo(() => shiftISODate(todayIST(), -2), []);
   const isDateValid = date >= minDate && date <= maxDate;
   const isOlderThanTwoDays = isDateValid && date < twoDaysAgo;
 
@@ -212,12 +220,14 @@ function QuickAdd() {
   }
 
   function checkBudget(catId: string, addedRupees: number) {
-    const budget = budgets.find((b) => b.category_id === catId && b.month === monthKey());
+    const thisMonth = monthKey();
+    const budget = budgets.find((b) => b.category_id === catId && b.month === thisMonth);
     if (!budget) return;
-    const spent =
-      expenses
-        .filter((e) => e.category_id === catId && e.spent_on >= monthKey())
-        .reduce((s, e) => s + Number(e.amount), 0) + addedRupees;
+    const netByCat = netSpentByCategory(
+      expenses.filter((e) => e.spent_on >= thisMonth),
+      monthRefunds,
+    );
+    const spent = (netByCat.get(catId) ?? 0) + addedRupees;
     const p = pct(spent, Number(budget.limit_amount));
     const name = categories.find((c) => c.id === catId)?.name ?? "This category";
     if (p >= 100) {

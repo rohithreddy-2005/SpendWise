@@ -136,7 +136,7 @@ const MORE_ITEMS: NavItem[] = [
     label: "Friends",
     icon: Users,
     moduleKey: "friends",
-    description: "Optional shared expenses & groups",
+    description: "Leaderboard, cheers & per-friend sharing",
     badgeCls: "pastel-peach",
   },
   {
@@ -340,7 +340,12 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
                 <button
                   type="button"
                   onClick={() => {
-                    if (typeof window !== "undefined" && window.history.length > 1) {
+                    const hasInternalReferrer =
+                      typeof window !== "undefined" &&
+                      window.history.length > 1 &&
+                      typeof document !== "undefined" &&
+                      document.referrer.startsWith(window.location.origin);
+                    if (hasInternalReferrer) {
                       window.history.back();
                     } else {
                       void navigate({ to: "/" });

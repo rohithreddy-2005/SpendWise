@@ -14,6 +14,7 @@ import {
   useUpdateWishlistItem,
   type WishlistItemWithCategory,
 } from "@/lib/data";
+import { parseRupeesToPaise } from "@/lib/money";
 import { getCurrencySymbol, type WishlistPriority } from "@/lib/spendwise";
 
 interface WishlistDialogProps {
@@ -80,16 +81,22 @@ export function WishlistDialog({
       return;
     }
 
-    const parsedPrice = parseFloat(price);
-    if (isNaN(parsedPrice) || parsedPrice < 0) {
-      toast.error("Price must be 0 or more");
+    let parsedPrice: number;
+    try {
+      parsedPrice = parseRupeesToPaise(price, { allowZero: true }) / 100;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Price must be 0 or more");
       return;
     }
 
-    const parsedSaved = savedAmount.trim() === "" ? 0 : parseFloat(savedAmount);
-    if (isNaN(parsedSaved) || parsedSaved < 0) {
-      toast.error("Saved amount must be 0 or more");
-      return;
+    let parsedSaved = 0;
+    if (savedAmount.trim() !== "") {
+      try {
+        parsedSaved = parseRupeesToPaise(savedAmount, { allowZero: true }) / 100;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Saved amount must be 0 or more");
+        return;
+      }
     }
 
     const trimmedUrl = url.trim();

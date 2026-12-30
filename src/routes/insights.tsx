@@ -5,19 +5,15 @@ import { AppShell, PageTitle } from "@/components/AppShell";
 import { AiCoachPanel } from "@/components/AiCoachPanel";
 import { QueryErrorBanner } from "@/components/QueryState";
 import { useSession } from "@/hooks/useSession";
-import {
-  useBudgets,
-  useCategories,
-  useProfile,
-  useRecentExpenses,
-  useWishlistItems,
-} from "@/lib/data";
+import { useRefundsRange } from "@/lib/ledger";
+import { useBudgets, useCategories, useRecentExpenses, useWishlistItems } from "@/lib/data";
 import {
   addMonths,
   buildInsights,
   formatMoney,
   monthKey,
   monthStart,
+  netSpentByCategory,
   pct,
   sortWishlistItems,
   toISODate,
@@ -63,13 +59,14 @@ const TONE_ICON: Record<Insight["tone"], typeof Lightbulb> = {
 
 function Insights() {
   const { user } = useSession();
-  const { data: profile } = useProfile(user?.id);
   const { data: categories = [] } = useCategories();
   const {
     data: expenses = [],
     isError: expensesError,
     refetch: refetchExpenses,
   } = useRecentExpenses(user?.id);
+  const lastMonthStart = toISODate(addMonths(monthStart(), -1));
+  const { data: refunds = [] } = useRefundsRange(user?.id, lastMonthStart);
   const {
     data: budgets = [],
     isError: budgetsError,
@@ -80,19 +77,24 @@ function Insights() {
     isError: wishlistError,
     refetch: refetchWishlist,
   } = useWishlistItems(user?.id, "planned");
-  const currency = profile?.currency ?? "INR";
+  const currency = "INR";
 
   const { insights, atRisk } = useMemo(() => {
     const thisMonth = monthKey();
     const lastMonth = toISODate(addMonths(monthStart(), -1));
 
+    const thisMonthSpent = netSpentByCategory(
+      expenses.filter((e) => e.spent_on >= thisMonth),
+      refunds.filter((r) => r.occurred_on >= thisMonth),
+    );
+    const lastMonthSpent = netSpentByCategory(
+      expenses.filter((e) => e.spent_on >= lastMonth && e.spent_on < thisMonth),
+      refunds.filter((r) => r.occurred_on >= lastMonth && r.occurred_on < thisMonth),
+    );
+
     const rows = categories.map((c) => {
-      const now = expenses
-        .filter((e) => e.category_id === c.id && e.spent_on >= thisMonth)
-        .reduce((s, e) => s + Number(e.amount), 0);
-      const before = expenses
-        .filter((e) => e.category_id === c.id && e.spent_on >= lastMonth && e.spent_on < thisMonth)
-        .reduce((s, e) => s + Number(e.amount), 0);
+      const now = thisMonthSpent.get(c.id) ?? 0;
+      const before = lastMonthSpent.get(c.id) ?? 0;
       const count = expenses.filter(
         (e) => e.category_id === c.id && e.spent_on >= thisMonth,
       ).length;
@@ -102,9 +104,7 @@ function Insights() {
     const risk = budgets
       .map((b) => {
         const category = categories.find((c) => c.id === b.category_id);
-        const spent = expenses
-          .filter((e) => e.category_id === b.category_id && e.spent_on >= thisMonth)
-          .reduce((s, e) => s + Number(e.amount), 0);
+        const spent = thisMonthSpent.get(b.category_id) ?? 0;
         return {
           name: category?.name ?? "Category",
           spent,
@@ -120,14 +120,12 @@ function Insights() {
       currency,
     );
 
-    // Check budget headroom across active budgets
+    // Check budget headroom across active budgets (refund-adjusted)
     const totalBudgeted = budgets.reduce((sum, b) => sum + Number(b.limit_amount), 0);
-    const totalBudgetSpent = budgets.reduce((sum, b) => {
-      const spent = expenses
-        .filter((e) => e.category_id === b.category_id && e.spent_on >= thisMonth)
-        .reduce((s, e) => s + Number(e.amount), 0);
-      return sum + spent;
-    }, 0);
+    const totalBudgetSpent = budgets.reduce(
+      (sum, b) => sum + (thisMonthSpent.get(b.category_id) ?? 0),
+      0,
+    );
     const headroom = totalBudgeted - totalBudgetSpent;
 
     const topWish = sortWishlistItems(wishlist)[0];
@@ -135,8 +133,7 @@ function Insights() {
       ? Math.max(0, Number(topWish.price) - Number(topWish.saved_amount))
       : 0;
 
-    const minHeadroom = currency === "INR" ? 200 : 5;
-    if (headroom >= minHeadroom && topWish && topWishNeeded > 0) {
+    if (headroom >= 200 && topWish && topWishNeeded > 0) {
       const suggestedSlice = Math.min(Math.round(headroom * 0.25), topWishNeeded);
       if (suggestedSlice > 0) {
         baseInsights.unshift({
@@ -153,7 +150,7 @@ function Insights() {
       insights: baseInsights,
       atRisk: risk,
     };
-  }, [categories, expenses, budgets, wishlist, currency]);
+  }, [categories, expenses, refunds, budgets, wishlist, currency]);
 
   return (
     <div>
@@ -174,8 +171,6 @@ function Insights() {
           />
         </div>
       ) : null}
-
-      <AiCoachPanel />
 
       {atRisk.length > 0 ? (
         <section className="mb-6">
@@ -230,6 +225,10 @@ function Insights() {
           );
         })}
       </section>
+
+      <div className="mt-6">
+        <AiCoachPanel />
+      </div>
     </div>
   );
 }

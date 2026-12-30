@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Loader2, User, AlertCircle } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Loader2, User, AlertCircle, Mail } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import {
   Dialog,
@@ -156,7 +157,21 @@ export function AuthPopup() {
           Guest data is saved only on this device/browser. Sign in with Google to keep it safely.
         </p>
 
-        <div className="mt-3 flex justify-center border-t border-border pt-3">
+        <div className="mt-3 flex items-center justify-center gap-4 border-t border-border pt-3">
+          <Link
+            to="/auth"
+            onClick={() => {
+              setErrorMessage(null);
+              closeAuthModal();
+            }}
+            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            <Mail className="size-3.5" />
+            Use email &amp; password
+          </Link>
+          <span className="text-border" aria-hidden="true">
+            ·
+          </span>
           <button
             type="button"
             onClick={() => {
@@ -164,7 +179,7 @@ export function AuthPopup() {
               closeAuthModal();
             }}
             disabled={isPending}
-            className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            className="min-h-9 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             Browse first
           </button>

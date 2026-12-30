@@ -1,9 +1,10 @@
 // SpendItWise app-shell Service Worker (Phase 3E / Mobile Readiness)
 // SECURITY: NEVER caches Supabase auth, REST API responses, server functions,
 // OAuth callback URLs, private headers, or authenticated SSR route payloads.
-const CACHE_NAME = "spenditwise-shell-v4";
+const CACHE_NAME = "spenditwise-shell-v5";
 const SHELL_ASSETS = [
   "/",
+  "/offline.html",
   "/manifest.webmanifest",
   "/spenditwise-icon.svg",
   "/favicon.ico",
@@ -53,12 +54,7 @@ function isStaticAssetPath(pathname) {
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)));
 });
 
 self.addEventListener("activate", (event) => {
@@ -75,6 +71,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "CLEAR_SHELL_NAV") {
     event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.delete("/")));
+  } else if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
   }
 });
 
@@ -84,6 +82,7 @@ self.addEventListener("fetch", (event) => {
   if (isPrivateOrAuthRequest(url, req)) return;
 
   // Navigation requests: network-first, ONLY cache bare "/" shell (never per-route SSR HTML)
+  // Offline fallback: cached "/" SPA shell for in-app routes, then static /offline.html
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
@@ -97,7 +96,13 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match("/").then((hit) => hit || Response.error())),
+        .catch(() =>
+          caches
+            .match("/")
+            .then(
+              (hit) => hit || caches.match("/offline.html").then((fb) => fb || Response.error()),
+            ),
+        ),
     );
     return;
   }

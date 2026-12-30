@@ -1,4 +1,5 @@
 import type { Database } from "@/integrations/supabase/types";
+import { todayISTDate } from "@/lib/money";
 
 export type CategoryKind = Database["public"]["Enums"]["category_kind"];
 export type ShareLevel = Database["public"]["Enums"]["share_level"];
@@ -33,11 +34,11 @@ export function toISODate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-export function monthStart(d: Date = new Date()): Date {
+export function monthStart(d: Date = todayISTDate()): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
 
-export function monthKey(d: Date = new Date()): string {
+export function monthKey(d: Date = todayISTDate()): string {
   return toISODate(monthStart(d));
 }
 
@@ -45,7 +46,7 @@ export function addMonths(d: Date, n: number): Date {
   return new Date(d.getFullYear(), d.getMonth() + n, 1);
 }
 
-export function monthEnd(d: Date = new Date()): Date {
+export function monthEnd(d: Date = todayISTDate()): Date {
   return new Date(d.getFullYear(), d.getMonth() + 1, 0);
 }
 
@@ -54,7 +55,7 @@ export function monthLabel(d: Date): string {
 }
 
 /** Monday-based week start. */
-export function weekStart(d: Date = new Date()): Date {
+export function weekStart(d: Date = todayISTDate()): Date {
   const base = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const shift = (base.getDay() + 6) % 7;
   base.setDate(base.getDate() - shift);
@@ -192,11 +193,10 @@ export function improvementPoints(thisMonth: number, lastMonth: number): number 
   return Math.round(((lastMonth - thisMonth) / lastMonth) * 150);
 }
 
-/** Longest run of consecutive days ending today (or yesterday) with a log. */
+/** Longest run of consecutive days ending today (IST) or yesterday with a log. */
 export function loggingStreak(dates: string[]): number {
   const set = new Set(dates);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+  const today = todayISTDate();
   let cursor = set.has(toISODate(today)) ? today : addDays(today, -1);
   if (!set.has(toISODate(cursor))) return 0;
   let streak = 0;
@@ -205,6 +205,25 @@ export function loggingStreak(dates: string[]): number {
     cursor = addDays(cursor, -1);
   }
   return streak;
+}
+
+/** Shared net-expense calculator: sums expenses and subtracts posted refunds per category (never < 0). */
+export function netSpentByCategory(
+  expenses: ReadonlyArray<{ category_id: string; amount: number | string }>,
+  refunds: ReadonlyArray<{ expense_category_id: string | null; amount_paise: number | string }>,
+): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const e of expenses) {
+    totals.set(e.category_id, (totals.get(e.category_id) ?? 0) + Number(e.amount));
+  }
+  for (const r of refunds) {
+    if (!r.expense_category_id) continue;
+    totals.set(
+      r.expense_category_id,
+      Math.max(0, (totals.get(r.expense_category_id) ?? 0) - Number(r.amount_paise) / 100),
+    );
+  }
+  return totals;
 }
 
 /* ------------------------------- insights -------------------------------- */

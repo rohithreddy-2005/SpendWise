@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callAI } from "@/lib/ai.server";
+import { todayIST } from "@/lib/money";
 
 export type ReceiptScan = {
   merchant: string | null;
@@ -19,10 +20,6 @@ function extractJson<T = Record<string, unknown>>(text: string): T {
   const end = raw.lastIndexOf("}");
   if (start === -1 || end === -1) throw new Error("The scanner could not read that photo.");
   return JSON.parse(raw.slice(start, end + 1)) as T;
-}
-
-function today() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 export const scanReceipt = createServerFn({ method: "POST" })
@@ -52,7 +49,7 @@ export const scanReceipt = createServerFn({ method: "POST" })
           content: [
             {
               type: "text",
-              text: `Today is ${today()}. Available categories: ${JSON.stringify(
+              text: `Today is ${todayIST()}. Available categories: ${JSON.stringify(
                 list.map((c) => ({ id: c.id, name: c.name, type: c.kind })),
               )}. Extract the receipt details as JSON.`,
             },
@@ -67,7 +64,7 @@ export const scanReceipt = createServerFn({ method: "POST" })
       return {
         merchant: null,
         amount: null,
-        spent_on: today(),
+        spent_on: todayIST(),
         category_id: null,
         category: null,
         note: "AI receipt scanning is coming soon! Please enter the details manually.",

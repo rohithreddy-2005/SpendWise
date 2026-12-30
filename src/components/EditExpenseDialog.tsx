@@ -15,7 +15,8 @@ import {
   useUpdateExpense,
   type ExpenseWithCategory,
 } from "@/lib/data";
-import { addDays, getCurrencySymbol, toISODate } from "@/lib/spendwise";
+import { parseRupeesToPaise, shiftISODate, todayIST } from "@/lib/money";
+import { getCurrencySymbol } from "@/lib/spendwise";
 
 interface EditExpenseDialogProps {
   expense: ExpenseWithCategory | null;
@@ -40,12 +41,20 @@ export function EditExpenseDialog({
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const minDate = toISODate(addDays(new Date(), -30));
-  const maxDate = toISODate(addDays(new Date(), 1));
-  const twoDaysAgo = toISODate(addDays(new Date(), -2));
+  const today = todayIST();
+  const minDate = shiftISODate(today, -365);
+  const maxDate = shiftISODate(today, 1);
+  const twoDaysAgo = shiftISODate(today, -2);
   const isDateValid = spentOn >= minDate && spentOn <= maxDate;
   const isOlderThanTwoDays = isDateValid && spentOn < twoDaysAgo;
   const isDemo = Boolean(expense?.is_demo);
+
+  let amountPaise: number | null = null;
+  try {
+    amountPaise = parseRupeesToPaise(amount);
+  } catch {
+    amountPaise = null;
+  }
 
   useEffect(() => {
     if (expense) {
@@ -60,11 +69,14 @@ export function EditExpenseDialog({
 
   async function handleSave() {
     if (!expense) return;
-    const val = parseFloat(amount);
-    if (isNaN(val) || val <= 0) {
-      toast.error("Enter an amount greater than 0");
+    let parsedPaise: number;
+    try {
+      parsedPaise = parseRupeesToPaise(amount);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Enter a valid amount greater than 0");
       return;
     }
+    const val = parsedPaise / 100;
     if (note.trim().length > 140) {
       toast.error("Note must be 140 characters or less");
       return;
@@ -74,7 +86,7 @@ export function EditExpenseDialog({
       return;
     }
     if (!spentOn || !isDateValid) {
-      toast.error("Date must be within the last 30 days");
+      toast.error("Date must be within the last 365 days");
       return;
     }
 
@@ -173,7 +185,7 @@ export function EditExpenseDialog({
               className="w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
             />
             {!isDateValid ? (
-              <p className="mt-1 text-xs text-bad">Date must be within the last 30 days.</p>
+              <p className="mt-1 text-xs text-bad">Date must be within the last 365 days.</p>
             ) : isOlderThanTwoDays ? (
               <p className="mt-1 text-xs text-amber-500/90 dark:text-amber-400">
                 Expenses older than 2 days won't count toward points or streaks.
@@ -221,7 +233,7 @@ export function EditExpenseDialog({
               disabled={
                 saving ||
                 !isDateValid ||
-                parseFloat(amount) <= 0 ||
+                amountPaise === null ||
                 !categoryId ||
                 note.trim().length > 140
               }

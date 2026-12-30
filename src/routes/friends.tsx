@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Ban, Check, Crown, HandHeart, Loader2, Search, Trophy, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -79,16 +79,16 @@ function Friends() {
             <Trophy className="size-7" />
           </div>
           <h2 className="mt-4 text-xl font-semibold text-foreground">
-            Friends & Leaderboard are locked for guests
+            Friends &amp; Leaderboard are locked for guests
           </h2>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            Save your account with Google to add friends, send cheers, share budgets, and join the
-            savings leaderboard.
+            Save your account with Google to add friends, send cheers, control sharing privacy, and
+            join the savings leaderboard.
           </p>
           <button
             type="button"
-            onClick={() => upgradeWithGoogle()}
-            className="press mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
+            onClick={() => void upgradeWithGoogle()}
+            className="press mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
           >
             Save account with Google
           </button>

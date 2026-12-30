@@ -72,12 +72,11 @@ export const Route = createFileRoute("/profile")({
   ),
 });
 
-const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AUD", "CAD", "SEK", "BRL"];
+const CURRENCIES = ["INR"];
 
 function ProfilePage() {
   const qc = useQueryClient();
-  const { user, isGuest, signOut, upgradeWithGoogle, signInWithGoogle, openAuthModal } =
-    useSession();
+  const { user, isGuest, signOut, upgradeWithGoogle, openAuthModal } = useSession();
   const { data: profile } = useProfile(user?.id);
   const { data: privateProfile } = usePrivateProfile(user?.id);
   const { data: prefs, isLoading: prefsLoading } = useUserPreferences(user?.id);
@@ -85,7 +84,7 @@ function ProfilePage() {
   const { data: points = [] } = usePoints(user?.id);
   const { data: gamification } = useGamification(user?.id);
   const { data: categories = [] } = useCategories();
-  const { data: expenses = [] } = useRecentExpenses(user?.id);
+  const { data: expenses = [] } = useRecentExpenses(user?.id, { includeDemo: true });
   const update = useUpdateProfile(user?.id);
   const setUsername = useSetUsername();
 
@@ -95,7 +94,6 @@ function ProfilePage() {
   const [seeding, setSeeding] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
-  const [showAccountExistsModal, setShowAccountExistsModal] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
   const [pendingModules, setPendingModules] = useState<Partial<Record<ModuleKey, boolean>>>({});
@@ -138,11 +136,14 @@ function ProfilePage() {
     if (profile?.username) setHandle(profile.username);
   }, [profile?.username]);
 
-  const currency = profile?.currency ?? "INR";
+  const currency = "INR";
   const totalPoints = gamification?.points ?? points.reduce((s, p) => s + p.points, 0);
   const streak = gamification?.streak ?? 0;
   const tier = tierFor(totalPoints);
-  const lifetime = useMemo(() => expenses.reduce((s, e) => s + Number(e.amount), 0), [expenses]);
+  const lifetime = useMemo(
+    () => expenses.filter((e) => !e.is_demo).reduce((s, e) => s + Number(e.amount), 0),
+    [expenses],
+  );
 
   function pickTheme(mode: ThemeMode) {
     setTheme(mode);
@@ -291,44 +292,13 @@ function ProfilePage() {
   async function handleUpgradeClick() {
     setUpgrading(true);
     try {
-      const res = await upgradeWithGoogle();
-      if (res.error) {
-        const msg = res.error.message.toLowerCase();
-        const code =
-          "code" in res.error && typeof res.error.code === "string"
-            ? res.error.code.toLowerCase()
-            : "";
-        if (
-          code.includes("identity_already_exists") ||
-          code.includes("user_already_exists") ||
-          msg.includes("already linked") ||
-          msg.includes("already exists")
-        ) {
-          setShowAccountExistsModal(true);
-        } else if (
-          msg.includes("provider is not enabled") ||
-          msg.includes("unsupported provider")
-        ) {
-          toast.error("Google sign-in isn't set up yet.");
-        } else if (msg.includes("failed to fetch") || msg.includes("network")) {
-          toast.error("Can't reach the server. Check your internet or enable Secure DNS.");
-        } else {
-          toast.error(res.error.message);
-        }
-      }
+      // SessionProvider handles identity_already_exists modal & network errors uniformly
+      await upgradeWithGoogle();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not connect Google account");
     } finally {
       setUpgrading(false);
     }
-  }
-
-  async function handleConfirmSwitchAccount() {
-    setShowAccountExistsModal(false);
-    await qc.cancelQueries();
-    qc.clear();
-    await signOut();
-    await signInWithGoogle();
   }
 
   if (!user) {
@@ -633,20 +603,20 @@ function ProfilePage() {
           <select
             id="currency"
             value={currency}
-            onChange={(e) => {
-              update.mutate(
-                { currency: e.target.value },
-                { onSuccess: () => toast.success("Currency updated") },
-              );
-            }}
-            className="min-h-12 w-full rounded-xl border border-input bg-elevated px-3.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+            disabled
+            aria-describedby="currency-lock-note"
+            className="min-h-12 w-full rounded-xl border border-input bg-muted/60 px-3.5 text-sm text-muted-foreground outline-none disabled:cursor-not-allowed"
           >
             {CURRENCIES.map((c) => (
               <option key={c} value={c}>
-                {c}
+                INR (₹ — Indian Rupee)
               </option>
             ))}
           </select>
+          <p id="currency-lock-note" className="mt-1.5 text-[12px] text-muted-foreground">
+            SpendItWise currently uses INR (₹) across all accounts and reports. Multi-currency
+            conversion is planned for a future update.
+          </p>
         </div>
 
         {!isGuest ? (
@@ -767,30 +737,6 @@ function ProfilePage() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Sign out &amp; delete data
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={showAccountExistsModal} onOpenChange={setShowAccountExistsModal}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Account already exists</AlertDialogTitle>
-            <AlertDialogDescription>
-              This Google account already has a SpendItWise profile. Signing in will switch to that
-              account, and your guest data on this device will NOT be merged. Do you want to switch
-              accounts?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setShowAccountExistsModal(false)}>
-              Keep guest data
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmSwitchAccount}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              Switch account
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

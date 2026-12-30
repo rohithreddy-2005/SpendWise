@@ -14,7 +14,6 @@ import {
   useBudgets,
   useCategories,
   useExpensesSince,
-  useProfile,
   useUpsertBudget,
 } from "@/lib/data";
 import {
@@ -24,6 +23,7 @@ import {
   monthKey,
   monthLabel,
   monthStart,
+  netSpentByCategory,
   pct,
   TONE_BAR,
   type CategoryKind,
@@ -53,7 +53,6 @@ export const Route = createFileRoute("/budgets")({
 
 function Budgets() {
   const { user, openAuthModal } = useSession();
-  const { data: profile } = useProfile(user?.id);
   const {
     data: categories = [],
     isLoading: categoriesLoading,
@@ -75,7 +74,7 @@ function Budgets() {
   const upsert = useUpsertBudget(user?.id);
   const addCategory = useAddCategory(user?.id);
 
-  const currency = profile?.currency ?? "INR";
+  const currency = "INR";
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -83,19 +82,7 @@ function Budgets() {
   const [newIcon, setNewIcon] = useState("Sparkles");
   const [newKind, setNewKind] = useState<CategoryKind>("discretionary");
 
-  const spentByCategory = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const e of expenses) m.set(e.category_id, (m.get(e.category_id) ?? 0) + Number(e.amount));
-    for (const r of refunds) {
-      if (r.expense_category_id) {
-        m.set(
-          r.expense_category_id,
-          Math.max(0, (m.get(r.expense_category_id) ?? 0) - Number(r.amount_paise) / 100),
-        );
-      }
-    }
-    return m;
-  }, [expenses, refunds]);
+  const spentByCategory = useMemo(() => netSpentByCategory(expenses, refunds), [expenses, refunds]);
 
   async function saveLimit(categoryId: string) {
     if (!user) {
@@ -151,19 +138,6 @@ function Budgets() {
         subtitle={`Monthly limits for ${monthLabel(monthStart())}. Bars turn amber at 80% and red at 100%.`}
       />
 
-      <AiBudgetPanel
-        currency={currency}
-        onApply={async (items) => {
-          for (const item of items) {
-            await upsert.mutateAsync({
-              category_id: item.category_id,
-              month,
-              limit_amount: item.limit_amount,
-            });
-          }
-        }}
-      />
-
       {categoriesError || budgetsError || expensesError ? (
         <div className="mb-4">
           <QueryErrorBanner
@@ -213,13 +187,13 @@ function Budgets() {
                       value={draft ?? (limit ? String(limit) : "")}
                       placeholder="0"
                       onChange={(e) => setDrafts((d) => ({ ...d, [c.id]: e.target.value }))}
-                      className="w-24 rounded-xl border border-input bg-elevated px-3 py-2 text-right tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                      className="min-h-11 w-24 rounded-xl border border-input bg-elevated px-3 py-2 text-right tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                     />
                     <button
                       onClick={() => saveLimit(c.id)}
                       aria-label={`Save ${c.name} budget limit`}
                       disabled={draft === undefined || savingId !== null}
-                      className="rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground disabled:opacity-30"
+                      className="min-h-11 rounded-xl bg-primary px-4 py-2 text-xs font-medium text-primary-foreground disabled:opacity-30"
                     >
                       {savingId === c.id ? "Saving..." : "Save"}
                     </button>
@@ -324,6 +298,21 @@ function Budgets() {
             </div>
           </div>
         )}
+      </div>
+
+      <div className="mt-6">
+        <AiBudgetPanel
+          currency={currency}
+          onApply={async (items) => {
+            for (const item of items) {
+              await upsert.mutateAsync({
+                category_id: item.category_id,
+                month,
+                limit_amount: item.limit_amount,
+              });
+            }
+          }}
+        />
       </div>
     </div>
   );

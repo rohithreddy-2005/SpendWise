@@ -10,11 +10,13 @@ export type SessionContextValue = {
   user: User | null;
   loading: boolean;
   isGuest: boolean;
+  isPasswordRecovery: boolean;
   error: string | null;
   isAuthModalOpen: boolean;
   authModalReason: string | null;
   openAuthModal: (reason?: string) => void;
   closeAuthModal: () => void;
+  clearPasswordRecovery: () => void;
   signInAsGuest: () => Promise<{ session: Session | null; error: AuthErrorWithCode | null }>;
   signInWithGoogle: () => Promise<void>;
   upgradeWithGoogle: () => Promise<{ error: AuthErrorWithCode | null }>;
