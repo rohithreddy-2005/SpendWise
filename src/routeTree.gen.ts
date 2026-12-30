@@ -19,6 +19,7 @@ import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as LoansRouteImport } from './routes/loans'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RecurringRouteImport } from './routes/recurring'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as TransactionsRouteImport } from './routes/transactions'
 import { Route as WishlistRouteImport } from './routes/wishlist'
@@ -73,6 +74,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecurringRoute = RecurringRouteImport.update({
+  id: '/recurring',
+  path: '/recurring',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/insights': typeof InsightsRoute
   '/loans': typeof LoansRoute
   '/profile': typeof ProfileRoute
+  '/recurring': typeof RecurringRoute
   '/reports': typeof ReportsRoute
   '/transactions': typeof TransactionsRoute
   '/wishlist': typeof WishlistRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/insights': typeof InsightsRoute
   '/loans': typeof LoansRoute
   '/profile': typeof ProfileRoute
+  '/recurring': typeof RecurringRoute
   '/reports': typeof ReportsRoute
   '/transactions': typeof TransactionsRoute
   '/wishlist': typeof WishlistRoute
@@ -131,6 +139,7 @@ export interface FileRoutesById {
   '/insights': typeof InsightsRoute
   '/loans': typeof LoansRoute
   '/profile': typeof ProfileRoute
+  '/recurring': typeof RecurringRoute
   '/reports': typeof ReportsRoute
   '/transactions': typeof TransactionsRoute
   '/wishlist': typeof WishlistRoute
@@ -148,6 +157,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/loans'
     | '/profile'
+    | '/recurring'
     | '/reports'
     | '/transactions'
     | '/wishlist'
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/loans'
     | '/profile'
+    | '/recurring'
     | '/reports'
     | '/transactions'
     | '/wishlist'
@@ -178,6 +189,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/loans'
     | '/profile'
+    | '/recurring'
     | '/reports'
     | '/transactions'
     | '/wishlist'
@@ -194,6 +206,7 @@ export interface RootRouteChildren {
   InsightsRoute: typeof InsightsRoute
   LoansRoute: typeof LoansRoute
   ProfileRoute: typeof ProfileRoute
+  RecurringRoute: typeof RecurringRoute
   ReportsRoute: typeof ReportsRoute
   TransactionsRoute: typeof TransactionsRoute
   WishlistRoute: typeof WishlistRoute
@@ -271,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recurring': {
+      id: '/recurring'
+      path: '/recurring'
+      fullPath: '/recurring'
+      preLoaderRoute: typeof RecurringRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reports': {
       id: '/reports'
       path: '/reports'
@@ -306,6 +326,7 @@ const rootRouteChildren: RootRouteChildren = {
   InsightsRoute: InsightsRoute,
   LoansRoute: LoansRoute,
   ProfileRoute: ProfileRoute,
+  RecurringRoute: RecurringRoute,
   ReportsRoute: ReportsRoute,
   TransactionsRoute: TransactionsRoute,
   WishlistRoute: WishlistRoute,

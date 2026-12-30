@@ -72,3 +72,10 @@
   - `record_loan_payment` atomically splits **principal** (`transfer`), **interest** (`expense` for borrowed / `income` for lent), and **fee** (`expense` under `Interest & Fees`) inside one `ledger_payment_groups` row.
   - `void_payment_group` reverses all legs atomically, restores installment statuses, and blocks voiding `loan_disbursal` while active repayments exist.
   - `record_debt_write_off` posts bad lent debts as `Debt Write-off` expense and waived payables as `Debt Forgiveness` income.
+
+## 7. Phase 3A Extensions — Recurring Rules, Reminders & Calendar
+
+- `public.recurring_rules` stores schedule templates only (authoritative money state stays strictly in `ledger_transactions` via `record_recurring_rule`).
+- Composite `(account_id, user_id)` / `(to_account_id, user_id)` foreign keys plus `guard_recurring_rule_write()` enforce Phase 2E account-type rules (`expense` → `asset` or `credit_card`; `income` → `asset` only; `transfer` → distinct owned accounts).
+- `app_private.advance_recurring_date` clamps shorter months and leap years while preserving anchor day (e.g. `Jan 31 → Feb 28 → Mar 31`, `Feb 29 → Feb 28 → Feb 29`).
+- Every posted occurrence uses deterministic idempotency key `recurring:<rule_id>:<due_date>` so retries and bounded `process_due_auto_recurring()` catch-ups (`12`/rule, `50`/call) can never double-post.

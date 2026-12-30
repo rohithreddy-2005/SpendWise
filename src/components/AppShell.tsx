@@ -2,6 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
   BarChart3,
+  CalendarClock,
   CreditCard,
   HandCoins,
   House,
@@ -45,6 +46,7 @@ const DESKTOP_EXTRA: NavItem[] = [
   { to: "/accounts", label: "Accounts", icon: Landmark, moduleKey: "accounts" },
   { to: "/cards", label: "Credit cards", icon: CreditCard, moduleKey: "cards" },
   { to: "/loans", label: "Loans & debts", icon: HandCoins, moduleKey: "loans" },
+  { to: "/recurring", label: "Bills & calendar", icon: CalendarClock, moduleKey: "recurring" },
   TRANSACTIONS,
   { to: "/budgets", label: "Budgets", icon: Target, moduleKey: "budgets" },
   { to: "/wishlist", label: "Plan to buy", icon: Sparkles, moduleKey: "wishlist" },
@@ -84,6 +86,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
     isActive("/accounts") ||
     isActive("/cards") ||
     isActive("/loans") ||
+    isActive("/recurring") ||
     isActive("/transactions") ||
     isActive("/budgets") ||
     isActive("/wishlist") ||
@@ -266,6 +269,14 @@ function TopNavMenu({
             <Link to="/loans" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
               <HandCoins className="size-4 text-muted-foreground" />
               <span>Loans &amp; debts</span>
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {modules.recurring ? (
+          <DropdownMenuItem asChild>
+            <Link to="/recurring" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+              <CalendarClock className="size-4 text-muted-foreground" />
+              <span>Bills &amp; calendar</span>
             </Link>
           </DropdownMenuItem>
         ) : null}

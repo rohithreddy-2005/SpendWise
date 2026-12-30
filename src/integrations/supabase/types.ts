@@ -1107,6 +1107,153 @@ export type Database = {
         };
         Relationships: [];
       };
+      recurring_rules: {
+        Row: {
+          account_id: string;
+          amount_paise: number;
+          auto_record: boolean;
+          created_at: string;
+          day_of_month: number | null;
+          end_date: string | null;
+          expense_category_id: string | null;
+          frequency: string;
+          id: string;
+          income_source_id: string | null;
+          interval_count: number;
+          last_recorded_on: string | null;
+          next_due_date: string;
+          note: string | null;
+          reminder_days_before: number;
+          start_date: string;
+          status: string;
+          title: string;
+          to_account_id: string | null;
+          tx_type: Database["public"]["Enums"]["ledger_tx_type"];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount_paise: number;
+          auto_record?: boolean;
+          created_at?: string;
+          day_of_month?: number | null;
+          end_date?: string | null;
+          expense_category_id?: string | null;
+          frequency: string;
+          id?: string;
+          income_source_id?: string | null;
+          interval_count?: number;
+          last_recorded_on?: string | null;
+          next_due_date: string;
+          note?: string | null;
+          reminder_days_before?: number;
+          start_date: string;
+          status?: string;
+          title: string;
+          to_account_id?: string | null;
+          tx_type: Database["public"]["Enums"]["ledger_tx_type"];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          account_id?: string;
+          amount_paise?: number;
+          auto_record?: boolean;
+          created_at?: string;
+          day_of_month?: number | null;
+          end_date?: string | null;
+          expense_category_id?: string | null;
+          frequency?: string;
+          id?: string;
+          income_source_id?: string | null;
+          interval_count?: number;
+          last_recorded_on?: string | null;
+          next_due_date?: string;
+          note?: string | null;
+          reminder_days_before?: number;
+          start_date?: string;
+          status?: string;
+          title?: string;
+          to_account_id?: string | null;
+          tx_type?: Database["public"]["Enums"]["ledger_tx_type"];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recurring_rules_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "recurring_rules_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_card_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "recurring_rules_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "financial_accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "recurring_rules_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "recurring_rules_expense_category_id_fkey";
+            columns: ["expense_category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recurring_rules_income_source_id_fkey";
+            columns: ["income_source_id"];
+            isOneToOne: false;
+            referencedRelation: "income_sources";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recurring_rules_to_account_fk";
+            columns: ["to_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "recurring_rules_to_account_fk";
+            columns: ["to_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_card_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "recurring_rules_to_account_fk";
+            columns: ["to_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "financial_accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "recurring_rules_to_account_fk";
+            columns: ["to_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+        ];
+      };
       reports: {
         Row: {
           created_at: string;
@@ -1495,6 +1642,10 @@ export type Database = {
         };
         Returns: string;
       };
+      process_due_auto_recurring: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       reconcile_account_balance: {
         Args: {
           p_account_id: string;
@@ -1576,6 +1727,10 @@ export type Database = {
         };
         Returns: string;
       };
+      record_recurring_rule: {
+        Args: { p_due_date?: string; p_rule_id: string };
+        Returns: string;
+      };
       search_people: {
         Args: { q: string };
         Returns: {
@@ -1596,6 +1751,7 @@ export type Database = {
         Returns: undefined;
       };
       set_username: { Args: { u: string }; Returns: string };
+      skip_recurring_rule: { Args: { p_rule_id: string }; Returns: string };
       sync_gamification: { Args: Record<PropertyKey, never>; Returns: Json };
       update_card_cashback: {
         Args: {

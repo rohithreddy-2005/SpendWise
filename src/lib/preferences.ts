@@ -10,7 +10,8 @@ export type ModuleKey =
   | "friends"
   | "rewards"
   | "cards"
-  | "loans";
+  | "loans"
+  | "recurring";
 
 export type EnabledModules = Record<ModuleKey, boolean>;
 
@@ -25,6 +26,7 @@ export type GoalKey =
   | "manage_accounts"
   | "manage_cards"
   | "manage_loans"
+  | "track_recurring"
   | "plan_purchases"
   | "social_accountability";
 
@@ -46,6 +48,7 @@ export const ALL_MODULE_KEYS: ModuleKey[] = [
   "rewards",
   "cards",
   "loans",
+  "recurring",
 ];
 
 export const DEFAULT_ENABLED_MODULES: EnabledModules = {
@@ -58,6 +61,7 @@ export const DEFAULT_ENABLED_MODULES: EnabledModules = {
   rewards: true,
   cards: false,
   loans: false,
+  recurring: false,
 };
 
 export const DEFAULT_USER_PREFERENCES: UserPreferences = {
@@ -105,6 +109,10 @@ export const MODULE_META: Record<ModuleKey, { label: string; description: string
     label: "Loans, EMIs & debts",
     description: "Borrowed loans, EMI schedules, personal debts, and money owed to you.",
   },
+  recurring: {
+    label: "Recurring & calendar",
+    description: "Recurring bills, salary, reminders, and unified due-date calendar.",
+  },
 };
 
 export const LIFESTYLE_OPTIONS: Array<{ key: LifestyleKey; label: string; hint: string }> = [
@@ -141,6 +149,11 @@ export const GOAL_OPTIONS: Array<{ key: GoalKey; label: string; hint: string }> 
     key: "manage_loans",
     label: "Track loans, EMIs & debts",
     hint: "Payables, lending & schedules",
+  },
+  {
+    key: "track_recurring",
+    label: "Automate bills & reminders",
+    hint: "Recurring rules & calendar",
   },
   { key: "stick_to_budget", label: "Stick to monthly budgets", hint: "Category limits & alerts" },
   { key: "save_money", label: "Build saving habits", hint: "Streaks, tips & progress" },
@@ -214,6 +227,7 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
     rewards: false,
     cards: false,
     loans: false,
+    recurring: false,
   };
 
   if (goals.includes("track_income") || goals.includes("manage_accounts")) {
@@ -226,6 +240,10 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
   }
   if (goals.includes("manage_loans")) {
     base.loans = true;
+    base.accounts = true;
+  }
+  if (goals.includes("track_recurring")) {
+    base.recurring = true;
     base.accounts = true;
   }
   if (goals.includes("stick_to_budget")) {
@@ -259,6 +277,7 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       rewards: true,
       cards: false,
       loans: false,
+      recurring: false,
     };
   }
   if (lifestyle === "professional" && goals.length === 0) {
@@ -272,6 +291,7 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       rewards: false,
       cards: false,
       loans: false,
+      recurring: false,
     };
   }
   if ((lifestyle === "freelancer" || lifestyle === "business") && goals.length === 0) {
@@ -285,6 +305,7 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       rewards: false,
       cards: false,
       loans: false,
+      recurring: false,
     };
   }
   if (lifestyle === "other" && goals.length === 0) {
@@ -298,6 +319,7 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       rewards: false,
       cards: false,
       loans: false,
+      recurring: false,
     };
   }
 
