@@ -65,6 +65,7 @@ export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   loan_payable: "Loan payable",
   loan_receivable: "Receivable",
   personal_debt: "Personal debt",
+  investment_account: "Investment account",
 };
 
 export type NetWorthSummaryRow = Database["public"]["Views"]["net_worth_summary"]["Row"];

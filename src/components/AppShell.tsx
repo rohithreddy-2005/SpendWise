@@ -2,8 +2,10 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
   BarChart3,
+  Calculator,
   CalendarClock,
   CreditCard,
+  FileSpreadsheet,
   HandCoins,
   House,
   Landmark,
@@ -13,6 +15,7 @@ import {
   Plus,
   Sparkles,
   Target,
+  TrendingUp,
   UserRound,
   Users,
   type LucideIcon,
@@ -47,6 +50,9 @@ const DESKTOP_EXTRA: NavItem[] = [
   { to: "/cards", label: "Credit cards", icon: CreditCard, moduleKey: "cards" },
   { to: "/loans", label: "Loans & debts", icon: HandCoins, moduleKey: "loans" },
   { to: "/recurring", label: "Bills & calendar", icon: CalendarClock, moduleKey: "recurring" },
+  { to: "/investments", label: "Investments", icon: TrendingUp, moduleKey: "investments" },
+  { to: "/import", label: "Import CSV", icon: FileSpreadsheet },
+  { to: "/simulator", label: "Simulator", icon: Calculator },
   TRANSACTIONS,
   { to: "/budgets", label: "Budgets", icon: Target, moduleKey: "budgets" },
   { to: "/wishlist", label: "Plan to buy", icon: Sparkles, moduleKey: "wishlist" },
@@ -87,6 +93,9 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
     isActive("/cards") ||
     isActive("/loans") ||
     isActive("/recurring") ||
+    isActive("/investments") ||
+    isActive("/import") ||
+    isActive("/simulator") ||
     isActive("/transactions") ||
     isActive("/budgets") ||
     isActive("/wishlist") ||
@@ -280,6 +289,29 @@ function TopNavMenu({
             </Link>
           </DropdownMenuItem>
         ) : null}
+        {modules.investments ? (
+          <DropdownMenuItem asChild>
+            <Link
+              to="/investments"
+              className="flex w-full items-center gap-2.5 cursor-pointer py-2"
+            >
+              <TrendingUp className="size-4 text-muted-foreground" />
+              <span>Investments</span>
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem asChild>
+          <Link to="/import" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+            <FileSpreadsheet className="size-4 text-muted-foreground" />
+            <span>Import CSV</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/simulator" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
+            <Calculator className="size-4 text-muted-foreground" />
+            <span>Simulator</span>
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/transactions" className="flex w-full items-center gap-2.5 cursor-pointer py-2">
             <ArrowLeftRight className="size-4 text-muted-foreground" />

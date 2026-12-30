@@ -79,3 +79,11 @@
 - Composite `(account_id, user_id)` / `(to_account_id, user_id)` foreign keys plus `guard_recurring_rule_write()` enforce Phase 2E account-type rules (`expense` → `asset` or `credit_card`; `income` → `asset` only; `transfer` → distinct owned accounts).
 - `app_private.advance_recurring_date` clamps shorter months and leap years while preserving anchor day (e.g. `Jan 31 → Feb 28 → Mar 31`, `Feb 29 → Feb 28 → Feb 29`).
 - Every posted occurrence uses deterministic idempotency key `recurring:<rule_id>:<due_date>` so retries and bounded `process_due_auto_recurring()` catch-ups (`12`/rule, `50`/call) can never double-post.
+
+## 8. Phase 3B Extensions — Manual Investments & Complete Net Worth
+
+- `public.investment_holdings` stores units as exact integer micros (`1 unit = 1,000,000 micros`) and cost basis / manual unit prices as exact integer paise (zero live market APIs).
+- Cash `buy` transfers cash from a bank/cash account into an `investment_account` (never inflates expenses).
+- `sell` reduces proportional average-cost basis, transfers `min(proceeds, cost_removed)` back to cash, and records profit (`Realized Capital Gains` income) or loss (`Investment Loss` expense) atomically so `investment_account` balance stays aligned with remaining cost basis.
+- `dividend` posts `Dividends & Interest` income; `valuation` updates `current_price_paise` only (never income/expense).
+- `complete_net_worth_summary` computes `non_investment_net_paise + investment_market_value_paise` so investments are **never double-counted**.

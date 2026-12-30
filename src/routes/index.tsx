@@ -42,6 +42,7 @@ import {
   type ExpenseWithCategory,
 } from "@/lib/data";
 import { useCreditCards } from "@/lib/cards";
+import { useCompleteNetWorth } from "@/lib/investments";
 import { formatUtilizationPct, computeUtilizationBps } from "@/lib/finance-math";
 import {
   TX_TYPE_LABEL,
@@ -124,6 +125,7 @@ function Dashboard() {
   } = useAccounts(user?.id);
   const { data: ledgerSummary } = useLedgerSummary(user?.id, monthStartISO());
   const { data: netWorth } = useNetWorthSummary(user?.id);
+  const { data: completeNetWorth } = useCompleteNetWorth(user?.id);
   const { data: creditCards = [] } = useCreditCards(user?.id);
   const { data: loans = [] } = useLoans(user?.id);
   const { data: recentTx = [], isLoading: recentTxLoading } = useLedgerTransactions(user?.id, {
@@ -511,14 +513,19 @@ function Dashboard() {
         const receivables = Number(netWorth?.receivables_paise ?? 0);
         const totalLimit = Number(netWorth?.total_credit_limit_paise ?? 0);
         const utilBps = computeUtilizationBps(Number(netWorth?.card_owed_paise ?? 0), totalLimit);
+        const invMV = Number(completeNetWorth?.investment_market_value_paise ?? 0);
+        const hasInv = invMV > 0 || modules.investments;
         const trackedNet = Number(netWorth?.tracked_net_position_paise ?? availablePaise);
+        const headlineNet =
+          invMV > 0 ? Number(completeNetWorth?.complete_net_worth_paise ?? trackedNet) : trackedNet;
         const hasExtended =
           cardOwed > 0 ||
           cardCredit > 0 ||
           loanOwed > 0 ||
           otherPayable > 0 ||
           receivables > 0 ||
-          totalLimit > 0;
+          totalLimit > 0 ||
+          hasInv;
         const upcoming = [
           ...creditCards
             .filter(
@@ -555,12 +562,13 @@ function Dashboard() {
               <div>
                 <p className="label-meta flex items-center gap-1.5 text-muted-foreground">
                   <Scale className="size-3.5 text-primary" />
-                  Tracked net financial position
+                  {invMV > 0 ? "Complete net worth" : "Tracked net financial position"}
                 </p>
-                <p className="figure-xl mt-1.5 text-3xl tabular-nums">{formatPaise(trackedNet)}</p>
+                <p className="figure-xl mt-1.5 text-3xl tabular-nums">{formatPaise(headlineNet)}</p>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  Assets + receivables − liabilities across all recorded accounts. Excludes
-                  investments and unredeemed reward points (not complete net worth).
+                  {invMV > 0
+                    ? `Includes ${formatPaise(invMV)} manual investment value. Excludes unredeemed reward points.`
+                    : "Assets + receivables − liabilities across all recorded accounts. Excludes investments and unredeemed reward points (not complete net worth)."}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

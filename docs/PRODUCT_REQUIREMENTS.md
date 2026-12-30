@@ -1,7 +1,7 @@
 # SpendItWise — Product Requirements Document
 
-**Last Updated:** 2026-12-20  
-**Status:** Active Blueprint (Phase 2A, 2B & 2C Complete; Phase 3+ Postponed)
+**Last Updated:** 2026-12-30  
+**Status:** Active Blueprint (Phases 1A–3E Implemented on Localhost Dev DB `oxsnubephyhdpjrldzqz`; Live AI API, Vercel Deploy & `main` Merge Postponed)
 
 ---
 
@@ -67,21 +67,23 @@ SpendItWise is a **completely free, privacy-first, comprehensive personal financ
 - Quick transaction entry (`Expense`, `Income`, `Transfer`) with duplicate-submit protection and draft preservation.
 - Accurate dashboard summaries distinguishing **Available money** from **Monthly surplus (Income − Expenses)**.
 
-### Future Scope (Postponed — Phase 2C+)
+### Implemented Roadmap Features (Phases 2C–3E)
 
-- Full brand & visual redesign (Emerald light + Obsidian dark themes).
-- Personalized onboarding & customizable module toggles.
+- Full brand & visual redesign (Emerald light + Obsidian dark themes) — **Implemented (Phase 2C)**.
+- Personalized onboarding & customizable module toggles — **Implemented (Phase 2C/2D)**.
 - Credit cards (purchases, billing cycles, frozen statements, repayments, cashback/rewards, overpayments) — **Implemented (Phase 2E, optional module)**.
 - Loans, debts, and EMIs (disbursal, principal/interest split, estimated schedules, receivables, forgiveness/write-offs) — **Implemented (Phase 2E, optional module)**.
-- Savings goals (unified with Plan to Buy).
-- Manual investment portfolio management (purchases, sales, valuations — no live market data APIs).
-- Complete net worth (only shown once assets & liabilities are modeled completely).
-- CSV bank statement imports (no automatic bank sync).
-- Recurring transactions, reminders, and optional auto-recording.
-- Financial calendar & financial simulator.
-- AI chatbot & proactive personalized insights (via provider-neutral `src/lib/ai.server.ts`).
-- Full PWA installation & offline draft queue synchronization.
-- Vercel production deployment & public launch.
+- Recurring transactions, reminders, bounded auto-recording & unified financial calendar — **Implemented (Phase 3A, optional module)**.
+- Manual investment portfolio management (exact-micro units, buys, sells, dividends, realized gain/loss, manual valuations — no live market data APIs) — **Implemented (Phase 3B, optional module)**.
+- Complete net worth (`complete_net_worth_summary` — cash + investments + receivables − liabilities, zero double-counting) — **Implemented (Phase 3B)**.
+- CSV bank statement imports (client-side RFC-4180 parsing, column mapping, duplicate protection, no auto bank sync) — **Implemented (Phase 3C)**.
+- Savings goals (unified with Plan to Buy) & deterministic financial simulator (loan prepayment + SIP/goal projection) — **Implemented (Phase 3D)**.
+- PWA manifest, minimal app-shell service worker (never caches auth/API), and per-user offline draft queue with idempotent sync — **Implemented (Phase 3E)**.
+
+### Postponed (Awaiting Explicit Request)
+
+- AI chatbot & proactive personalized insights (live provider key via `src/lib/ai.server.ts`).
+- Vercel production deployment & public launch (`main` merge).
 
 ---
 

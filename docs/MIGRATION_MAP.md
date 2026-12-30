@@ -1,7 +1,7 @@
 # SpendWise Migration Reconciliation Map
 
 **Target Pre-Launch Dev Database:** `oxsnubephyhdpjrldzqz`  
-**Last Verified:** 2026-12-30 (Phase 3A complete — 37/37 applied)
+**Last Verified:** 2026-12-30 (Phase 3B complete — 41/41 applied)
 
 ## Why Some Local Filenames Differ from Remote Versions
 
@@ -14,7 +14,7 @@ The Supabase MCP `apply_migration` tool assigns the **UTC wall-clock timestamp a
 3. Never run `supabase db push` blindly against `oxsnubephyhdpjrldzqz` without first reconciling the 13 version mismatches below via `supabase migration repair --status applied <version>` (if you ever adopt Supabase CLI later).
 4. Continue applying new migrations strictly via `spendwise-supabase_db / apply_migration` after inspecting `list_migrations`, and record each new local filename ↔ remote timestamp pair here.
 
-## Complete Reconciliation Table (37 Local ↔ 37 Remote)
+## Complete Reconciliation Table (41 Local ↔ 41 Remote)
 
 | #   | Local File (`supabase/migrations/`)                                 | Remote Version (`schema_migrations`) | Remote Name                                      | Status                    |
 | :-- | :------------------------------------------------------------------ | :----------------------------------- | :----------------------------------------------- | :------------------------ |
@@ -55,3 +55,7 @@ The Supabase MCP `apply_migration` tool assigns the **UTC wall-clock timestamp a
 | 35  | `20261230130000_phase3a_recurring_prefs.sql`                        | `20261230081432`                     | `phase3a_recurring_prefs`                        | Applied via MCP           |
 | 36  | `20261230130010_phase3a_recurring_table.sql`                        | `20261230081450`                     | `phase3a_recurring_table`                        | Applied via MCP           |
 | 37  | `20261230130020_phase3a_recurring_rpcs.sql`                         | `20261230081511`                     | `phase3a_recurring_rpcs`                         | Applied via MCP           |
+| 38  | `20261230133000_phase3b_investments_enum.sql`                       | `20261230082052`                     | `phase3b_investments_enum`                       | Applied via MCP           |
+| 39  | `20261230133010_phase3b_investments_schema.sql`                     | `20261230082136`                     | `phase3b_investments_schema`                     | Applied via MCP           |
+| 40  | `20261230133020_phase3b_investments_rpcs.sql`                       | `20261230082158`                     | `phase3b_investments_rpcs`                       | Applied via MCP           |
+| 41  | `20261230133030_phase3b_investments_loss_fix.sql`                   | `20261230082242`                     | `phase3b_investments_loss_fix`                   | Applied via MCP           |

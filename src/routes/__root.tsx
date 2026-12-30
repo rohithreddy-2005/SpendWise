@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "@/components/SessionProvider";
 import { AuthPopup } from "@/components/AuthPopup";
+import { OfflineSyncBanner } from "@/components/OfflineSyncBanner";
 
 import appCss from "../styles.css?url";
 import { THEME_BOOTSTRAP } from "../lib/theme";
@@ -98,6 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootShell,
@@ -124,11 +126,21 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (import.meta.env.PROD) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // ignore SW registration failures on unsupported browsers
+      });
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
+        <OfflineSyncBanner />
         <AuthPopup />
         <Toaster position="top-center" richColors closeButton />
       </SessionProvider>

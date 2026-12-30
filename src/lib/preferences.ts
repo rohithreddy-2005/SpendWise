@@ -11,7 +11,8 @@ export type ModuleKey =
   | "rewards"
   | "cards"
   | "loans"
-  | "recurring";
+  | "recurring"
+  | "investments";
 
 export type EnabledModules = Record<ModuleKey, boolean>;
 
@@ -49,6 +50,7 @@ export const ALL_MODULE_KEYS: ModuleKey[] = [
   "cards",
   "loans",
   "recurring",
+  "investments",
 ];
 
 export const DEFAULT_ENABLED_MODULES: EnabledModules = {
@@ -62,6 +64,7 @@ export const DEFAULT_ENABLED_MODULES: EnabledModules = {
   cards: false,
   loans: false,
   recurring: false,
+  investments: false,
 };
 
 export const DEFAULT_USER_PREFERENCES: UserPreferences = {
@@ -112,6 +115,10 @@ export const MODULE_META: Record<ModuleKey, { label: string; description: string
   recurring: {
     label: "Recurring & calendar",
     description: "Recurring bills, salary, reminders, and unified due-date calendar.",
+  },
+  investments: {
+    label: "Investments & net worth",
+    description: "Manual holdings, trades, dividends, valuations, and complete net worth.",
   },
 };
 
@@ -228,6 +235,7 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
     cards: false,
     loans: false,
     recurring: false,
+    investments: false,
   };
 
   if (goals.includes("track_income") || goals.includes("manage_accounts")) {
@@ -278,6 +286,7 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       cards: false,
       loans: false,
       recurring: false,
+      investments: false,
     };
   }
   if (lifestyle === "professional" && goals.length === 0) {
@@ -292,6 +301,7 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       cards: false,
       loans: false,
       recurring: false,
+      investments: false,
     };
   }
   if ((lifestyle === "freelancer" || lifestyle === "business") && goals.length === 0) {
@@ -306,6 +316,7 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       cards: false,
       loans: false,
       recurring: false,
+      investments: false,
     };
   }
   if (lifestyle === "other" && goals.length === 0) {
@@ -320,6 +331,7 @@ export function recommendModules(goals: GoalKey[], lifestyle: LifestyleKey | nul
       cards: false,
       loans: false,
       recurring: false,
+      investments: false,
     };
   }
 

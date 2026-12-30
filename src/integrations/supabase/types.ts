@@ -473,6 +473,189 @@ export type Database = {
         };
         Relationships: [];
       };
+      investment_events: {
+        Row: {
+          amount_paise: number;
+          cash_account_id: string | null;
+          client_request_id: string | null;
+          created_at: string;
+          event_kind: string;
+          holding_id: string;
+          id: string;
+          ledger_tx_id: string | null;
+          note: string | null;
+          occurred_on: string;
+          quantity_micros: number;
+          realized_gain_paise: number;
+          unit_price_paise: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise?: number;
+          cash_account_id?: string | null;
+          client_request_id?: string | null;
+          created_at?: string;
+          event_kind: string;
+          holding_id: string;
+          id?: string;
+          ledger_tx_id?: string | null;
+          note?: string | null;
+          occurred_on: string;
+          quantity_micros?: number;
+          realized_gain_paise?: number;
+          unit_price_paise?: number;
+          user_id: string;
+        };
+        Update: {
+          amount_paise?: number;
+          cash_account_id?: string | null;
+          client_request_id?: string | null;
+          created_at?: string;
+          event_kind?: string;
+          holding_id?: string;
+          id?: string;
+          ledger_tx_id?: string | null;
+          note?: string | null;
+          occurred_on?: string;
+          quantity_micros?: number;
+          realized_gain_paise?: number;
+          unit_price_paise?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "investment_events_cash_acct_fk";
+            columns: ["cash_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_events_cash_acct_fk";
+            columns: ["cash_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_card_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_events_cash_acct_fk";
+            columns: ["cash_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "financial_accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_events_cash_acct_fk";
+            columns: ["cash_account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_events_holding_fk";
+            columns: ["holding_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "investment_holdings";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_events_holding_fk";
+            columns: ["holding_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "investment_summary";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_events_ledger_tx_id_fkey";
+            columns: ["ledger_tx_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_transactions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      investment_holdings: {
+        Row: {
+          account_id: string;
+          asset_kind: string;
+          cost_basis_paise: number;
+          created_at: string;
+          current_price_paise: number;
+          id: string;
+          last_valued_on: string;
+          name: string;
+          note: string | null;
+          quantity_micros: number;
+          status: string;
+          symbol: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          asset_kind: string;
+          cost_basis_paise?: number;
+          created_at?: string;
+          current_price_paise?: number;
+          id?: string;
+          last_valued_on: string;
+          name: string;
+          note?: string | null;
+          quantity_micros?: number;
+          status?: string;
+          symbol: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          account_id?: string;
+          asset_kind?: string;
+          cost_basis_paise?: number;
+          created_at?: string;
+          current_price_paise?: number;
+          id?: string;
+          last_valued_on?: string;
+          name?: string;
+          note?: string | null;
+          quantity_micros?: number;
+          status?: string;
+          symbol?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "investment_holdings_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_holdings_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_card_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_holdings_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "financial_accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_holdings_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+        ];
+      };
       ledger_audit_log: {
         Row: {
           account_id: string | null;
@@ -1437,6 +1620,18 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      complete_net_worth_summary: {
+        Row: {
+          complete_net_worth_paise: number | null;
+          investment_cost_basis_paise: number | null;
+          investment_market_value_paise: number | null;
+          investment_unrealized_gain_paise: number | null;
+          non_investment_net_paise: number | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       credit_card_summary: {
         Row: {
           account_id: string | null;
@@ -1485,6 +1680,58 @@ export type Database = {
         };
         ComputedFields: never;
         Relationships: [];
+      };
+      investment_summary: {
+        Row: {
+          account_id: string | null;
+          asset_kind: string | null;
+          cost_basis_paise: number | null;
+          current_price_paise: number | null;
+          dividends_paise: number | null;
+          id: string | null;
+          last_valued_on: string | null;
+          market_value_paise: number | null;
+          name: string | null;
+          note: string | null;
+          quantity_micros: number | null;
+          realized_gain_paise: number | null;
+          return_bps: number | null;
+          status: string | null;
+          symbol: string | null;
+          unrealized_gain_paise: number | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "investment_holdings_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_holdings_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_card_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_holdings_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "financial_accounts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "investment_holdings_account_fk";
+            columns: ["account_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "loan_summary";
+            referencedColumns: ["account_id", "user_id"];
+          },
+        ];
       };
       ledger_monthly_summary: {
         Row: {
@@ -1581,6 +1828,21 @@ export type Database = {
           p_opening_balance_date?: string;
           p_opening_owed_paise?: number;
           p_statement_day: number;
+        };
+        Returns: string;
+      };
+      create_investment_holding: {
+        Args: {
+          p_asset_kind: string;
+          p_cash_account_id?: string;
+          p_client_request_id?: string;
+          p_cost_basis_paise: number;
+          p_current_price_paise: number;
+          p_name: string;
+          p_note?: string;
+          p_occurred_on?: string;
+          p_quantity_micros: number;
+          p_symbol: string;
         };
         Returns: string;
       };
@@ -1690,6 +1952,20 @@ export type Database = {
           p_loan_account_id: string;
           p_occurred_on?: string;
           p_reason?: string;
+        };
+        Returns: string;
+      };
+      record_investment_trade: {
+        Args: {
+          p_amount_paise?: number;
+          p_cash_account_id?: string;
+          p_client_request_id?: string;
+          p_event_kind: string;
+          p_holding_id: string;
+          p_note?: string;
+          p_occurred_on: string;
+          p_quantity_micros?: number;
+          p_unit_price_paise?: number;
         };
         Returns: string;
       };
@@ -1844,7 +2120,8 @@ export type Database = {
         | "credit_card"
         | "loan_payable"
         | "loan_receivable"
-        | "personal_debt";
+        | "personal_debt"
+        | "investment_account";
       category_kind: "essential" | "discretionary" | "health_risk";
       friend_status: "pending" | "accepted" | "declined" | "blocked";
       ledger_tx_status: "posted" | "voided";
@@ -1984,6 +2261,7 @@ export const Constants = {
         "loan_payable",
         "loan_receivable",
         "personal_debt",
+        "investment_account",
       ],
       category_kind: ["essential", "discretionary", "health_risk"],
       friend_status: ["pending", "accepted", "declined", "blocked"],

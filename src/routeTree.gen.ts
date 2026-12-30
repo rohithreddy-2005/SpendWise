@@ -16,11 +16,14 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BudgetsRouteImport } from './routes/budgets'
 import { Route as CardsRouteImport } from './routes/cards'
 import { Route as FriendsRouteImport } from './routes/friends'
+import { Route as ImportRouteImport } from './routes/import'
 import { Route as InsightsRouteImport } from './routes/insights'
+import { Route as InvestmentsRouteImport } from './routes/investments'
 import { Route as LoansRouteImport } from './routes/loans'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RecurringRouteImport } from './routes/recurring'
 import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as SimulatorRouteImport } from './routes/simulator'
 import { Route as TransactionsRouteImport } from './routes/transactions'
 import { Route as WishlistRouteImport } from './routes/wishlist'
 
@@ -59,9 +62,19 @@ const FriendsRoute = FriendsRouteImport.update({
   path: '/friends',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImportRoute = ImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InsightsRoute = InsightsRouteImport.update({
   id: '/insights',
   path: '/insights',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvestmentsRoute = InvestmentsRouteImport.update({
+  id: '/investments',
+  path: '/investments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoansRoute = LoansRouteImport.update({
@@ -84,6 +97,11 @@ const ReportsRoute = ReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SimulatorRoute = SimulatorRouteImport.update({
+  id: '/simulator',
+  path: '/simulator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TransactionsRoute = TransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
@@ -103,11 +121,14 @@ export interface FileRoutesByFullPath {
   '/budgets': typeof BudgetsRoute
   '/cards': typeof CardsRoute
   '/friends': typeof FriendsRoute
+  '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
+  '/investments': typeof InvestmentsRoute
   '/loans': typeof LoansRoute
   '/profile': typeof ProfileRoute
   '/recurring': typeof RecurringRoute
   '/reports': typeof ReportsRoute
+  '/simulator': typeof SimulatorRoute
   '/transactions': typeof TransactionsRoute
   '/wishlist': typeof WishlistRoute
 }
@@ -119,11 +140,14 @@ export interface FileRoutesByTo {
   '/budgets': typeof BudgetsRoute
   '/cards': typeof CardsRoute
   '/friends': typeof FriendsRoute
+  '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
+  '/investments': typeof InvestmentsRoute
   '/loans': typeof LoansRoute
   '/profile': typeof ProfileRoute
   '/recurring': typeof RecurringRoute
   '/reports': typeof ReportsRoute
+  '/simulator': typeof SimulatorRoute
   '/transactions': typeof TransactionsRoute
   '/wishlist': typeof WishlistRoute
 }
@@ -136,11 +160,14 @@ export interface FileRoutesById {
   '/budgets': typeof BudgetsRoute
   '/cards': typeof CardsRoute
   '/friends': typeof FriendsRoute
+  '/import': typeof ImportRoute
   '/insights': typeof InsightsRoute
+  '/investments': typeof InvestmentsRoute
   '/loans': typeof LoansRoute
   '/profile': typeof ProfileRoute
   '/recurring': typeof RecurringRoute
   '/reports': typeof ReportsRoute
+  '/simulator': typeof SimulatorRoute
   '/transactions': typeof TransactionsRoute
   '/wishlist': typeof WishlistRoute
 }
@@ -154,11 +181,14 @@ export interface FileRouteTypes {
     | '/budgets'
     | '/cards'
     | '/friends'
+    | '/import'
     | '/insights'
+    | '/investments'
     | '/loans'
     | '/profile'
     | '/recurring'
     | '/reports'
+    | '/simulator'
     | '/transactions'
     | '/wishlist'
   fileRoutesByTo: FileRoutesByTo
@@ -170,11 +200,14 @@ export interface FileRouteTypes {
     | '/budgets'
     | '/cards'
     | '/friends'
+    | '/import'
     | '/insights'
+    | '/investments'
     | '/loans'
     | '/profile'
     | '/recurring'
     | '/reports'
+    | '/simulator'
     | '/transactions'
     | '/wishlist'
   id:
@@ -186,11 +219,14 @@ export interface FileRouteTypes {
     | '/budgets'
     | '/cards'
     | '/friends'
+    | '/import'
     | '/insights'
+    | '/investments'
     | '/loans'
     | '/profile'
     | '/recurring'
     | '/reports'
+    | '/simulator'
     | '/transactions'
     | '/wishlist'
   fileRoutesById: FileRoutesById
@@ -203,11 +239,14 @@ export interface RootRouteChildren {
   BudgetsRoute: typeof BudgetsRoute
   CardsRoute: typeof CardsRoute
   FriendsRoute: typeof FriendsRoute
+  ImportRoute: typeof ImportRoute
   InsightsRoute: typeof InsightsRoute
+  InvestmentsRoute: typeof InvestmentsRoute
   LoansRoute: typeof LoansRoute
   ProfileRoute: typeof ProfileRoute
   RecurringRoute: typeof RecurringRoute
   ReportsRoute: typeof ReportsRoute
+  SimulatorRoute: typeof SimulatorRoute
   TransactionsRoute: typeof TransactionsRoute
   WishlistRoute: typeof WishlistRoute
 }
@@ -263,11 +302,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FriendsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/import': {
+      id: '/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof ImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/insights': {
       id: '/insights'
       path: '/insights'
       fullPath: '/insights'
       preLoaderRoute: typeof InsightsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/investments': {
+      id: '/investments'
+      path: '/investments'
+      fullPath: '/investments'
+      preLoaderRoute: typeof InvestmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loans': {
@@ -298,6 +351,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/simulator': {
+      id: '/simulator'
+      path: '/simulator'
+      fullPath: '/simulator'
+      preLoaderRoute: typeof SimulatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/transactions': {
       id: '/transactions'
       path: '/transactions'
@@ -323,11 +383,14 @@ const rootRouteChildren: RootRouteChildren = {
   BudgetsRoute: BudgetsRoute,
   CardsRoute: CardsRoute,
   FriendsRoute: FriendsRoute,
+  ImportRoute: ImportRoute,
   InsightsRoute: InsightsRoute,
+  InvestmentsRoute: InvestmentsRoute,
   LoansRoute: LoansRoute,
   ProfileRoute: ProfileRoute,
   RecurringRoute: RecurringRoute,
   ReportsRoute: ReportsRoute,
+  SimulatorRoute: SimulatorRoute,
   TransactionsRoute: TransactionsRoute,
   WishlistRoute: WishlistRoute,
 }
