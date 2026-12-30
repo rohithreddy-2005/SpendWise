@@ -111,7 +111,7 @@ function SimulatorPage() {
       {tab === "loan" ? (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="panel space-y-3 p-5">
-            <h2 className="font-display text-base font-semibold">Loan inputs</h2>
+            <h2 className="text-base font-semibold">Loan inputs</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="sim-prin" className="label-meta mb-1 block text-muted-foreground">
@@ -123,7 +123,7 @@ function SimulatorPage() {
                   inputMode="decimal"
                   value={loanPrin}
                   onChange={(e) => setLoanPrin(e.target.value)}
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                 />
               </div>
               <div>
@@ -136,7 +136,7 @@ function SimulatorPage() {
                   inputMode="decimal"
                   value={loanRate}
                   onChange={(e) => setLoanRate(e.target.value)}
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                 />
               </div>
               <div>
@@ -149,7 +149,7 @@ function SimulatorPage() {
                   inputMode="decimal"
                   value={loanEmi}
                   onChange={(e) => setLoanEmi(e.target.value)}
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                 />
               </div>
               <div>
@@ -162,7 +162,7 @@ function SimulatorPage() {
                   inputMode="decimal"
                   value={loanExtra}
                   onChange={(e) => setLoanExtra(e.target.value)}
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -175,14 +175,14 @@ function SimulatorPage() {
                   inputMode="decimal"
                   value={loanLump}
                   onChange={(e) => setLoanLump(e.target.value)}
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                 />
               </div>
             </div>
           </div>
 
           <div className="panel space-y-4 p-5">
-            <h2 className="font-display text-base font-semibold">Projected savings</h2>
+            <h2 className="text-base font-semibold">Projected savings</h2>
             {!loanSim ? (
               <p className="text-xs text-muted-foreground">
                 Enter valid positive numbers to simulate.
@@ -190,15 +190,15 @@ function SimulatorPage() {
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-good/10 p-3.5">
-                    <p className="label-meta text-good">Interest saved</p>
-                    <p className="figure-md mt-1 text-2xl text-good tabular-nums">
+                  <div className="pastel-mint rounded-[18px] p-4">
+                    <p className="pastel-sub text-[13px] font-medium">Interest saved</p>
+                    <p className="figure-xl mt-1 text-[22px] tabular-nums">
                       {formatPaise(loanSim.interestSavedPaise)}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-primary/10 p-3.5">
-                    <p className="label-meta text-primary">Months saved</p>
-                    <p className="figure-md mt-1 text-2xl text-primary tabular-nums">
+                  <div className="pastel-blue rounded-[18px] p-4">
+                    <p className="pastel-sub text-[13px] font-medium">Months saved</p>
+                    <p className="figure-xl mt-1 text-[22px] tabular-nums">
                       {loanSim.monthsSaved} mo
                     </p>
                   </div>
@@ -206,14 +206,14 @@ function SimulatorPage() {
                 <div className="divide-y divide-border/60 text-xs">
                   <div className="flex justify-between py-2">
                     <span className="text-muted-foreground">Baseline payoff</span>
-                    <span className="font-mono">
+                    <span className="tabular">
                       {loanSim.baselineMonths} mo · {formatPaise(loanSim.baselineInterestPaise)}{" "}
                       int.
                     </span>
                   </div>
                   <div className="flex justify-between py-2">
                     <span className="text-muted-foreground">With prepayment</span>
-                    <span className="font-mono font-semibold">
+                    <span className="tabular font-semibold">
                       {loanSim.acceleratedMonths} mo ·{" "}
                       {formatPaise(loanSim.acceleratedInterestPaise)} int.
                     </span>
@@ -227,7 +227,7 @@ function SimulatorPage() {
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div className="panel space-y-3 p-5">
-              <h2 className="font-display text-base font-semibold">Savings / SIP inputs</h2>
+              <h2 className="text-base font-semibold">Savings / SIP inputs</h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="sv-cur" className="label-meta mb-1 block text-muted-foreground">
@@ -239,7 +239,7 @@ function SimulatorPage() {
                     inputMode="decimal"
                     value={savCurrent}
                     onChange={(e) => setSavCurrent(e.target.value)}
-                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                   />
                 </div>
                 <div>
@@ -252,7 +252,7 @@ function SimulatorPage() {
                     inputMode="decimal"
                     value={savMonthly}
                     onChange={(e) => setSavMonthly(e.target.value)}
-                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                   />
                 </div>
                 <div>
@@ -265,7 +265,7 @@ function SimulatorPage() {
                     inputMode="decimal"
                     value={savRate}
                     onChange={(e) => setSavRate(e.target.value)}
-                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                   />
                 </div>
                 <div>
@@ -279,14 +279,14 @@ function SimulatorPage() {
                     max={600}
                     value={savMonths}
                     onChange={(e) => setSavMonths(e.target.value)}
-                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                   />
                 </div>
               </div>
             </div>
 
             <div className="panel space-y-4 p-5">
-              <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+              <h2 className="flex items-center gap-1.5 text-base font-semibold">
                 <TrendingUp className="size-4 text-primary" />
                 Projected value
               </h2>
@@ -305,11 +305,11 @@ function SimulatorPage() {
                   <div className="divide-y divide-border/60 text-xs">
                     <div className="flex justify-between py-2">
                       <span className="text-muted-foreground">Total contributed</span>
-                      <span className="font-mono">{formatPaise(savSim.totalContributedPaise)}</span>
+                      <span className="tabular">{formatPaise(savSim.totalContributedPaise)}</span>
                     </div>
                     <div className="flex justify-between py-2">
                       <span className="text-muted-foreground">Estimated compounding growth</span>
-                      <span className="font-mono font-semibold text-good">
+                      <span className="tabular font-semibold text-good">
                         +{formatPaise(savSim.estimatedGrowthPaise)}
                       </span>
                     </div>
@@ -325,7 +325,7 @@ function SimulatorPage() {
           {plannedGoals.length > 0 ? (
             <section className="panel space-y-3 p-5">
               <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-1.5 font-display text-base font-semibold">
+                <h2 className="flex items-center gap-1.5 text-base font-semibold">
                   <Sparkles className="size-4 text-primary" />
                   Your unified savings goals (Plan to buy)
                 </h2>
@@ -355,11 +355,11 @@ function SimulatorPage() {
                     >
                       <div>
                         <p className="text-sm font-medium">{g.name}</p>
-                        <p className="font-mono text-[11px] text-muted-foreground">
+                        <p className="tabular text-[11px] text-muted-foreground">
                           {formatPaise(savedP)} / {formatPaise(targetP)}
                         </p>
                       </div>
-                      <span className="rounded-lg bg-muted px-2.5 py-1 font-mono text-[11px]">
+                      <span className="rounded-lg bg-muted px-2.5 py-1 tabular text-[11px]">
                         {eta === 0
                           ? "Goal funded"
                           : eta === null

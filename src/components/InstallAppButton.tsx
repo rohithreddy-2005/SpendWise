@@ -37,12 +37,12 @@ export function InstallAppButton({ variant }: { variant: "card" | "sidebar" | "m
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <Smartphone className="size-4 text-primary" />
-            <h2 className="label-meta text-muted-foreground">Mobile app (PWA)</h2>
+            <h2 className="text-[15px] font-semibold">Mobile app (PWA)</h2>
           </div>
-          <p className="mt-1.5 text-sm font-medium">
+          <p className="mt-1.5 text-[14px] font-medium">
             {isStandalone ? "SpendItWise is installed" : "Install SpendItWise"}
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
             {isStandalone
               ? "Running in full-screen standalone mode on this device."
               : isIOS
@@ -53,7 +53,7 @@ export function InstallAppButton({ variant }: { variant: "card" | "sidebar" | "m
           </p>
         </div>
         {isStandalone ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-good/12 px-3 py-1.5 text-xs font-medium text-good">
+          <span className="pastel-mint inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold">
             <CheckCircle2 className="size-3.5" />
             Installed
           </span>
@@ -61,9 +61,9 @@ export function InstallAppButton({ variant }: { variant: "card" | "sidebar" | "m
           <button
             type="button"
             onClick={() => void handleClick()}
-            className="press inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+            className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-[13px] font-medium text-primary-foreground"
           >
-            <Download className="size-3.5" />
+            <Download className="size-4" />
             {canPromptInstall ? "Install app" : "How to install"}
           </button>
         )}

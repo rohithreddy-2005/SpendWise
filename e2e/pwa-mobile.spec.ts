@@ -51,8 +51,8 @@ test("PWA installability, SW privacy, real offline drafts, sync, recovery, and m
   expect(manifest.start_url).toBe("/");
   expect(manifest.scope).toBe("/");
   expect(manifest.id).toBe("/");
-  expect(manifest.theme_color).toBe("#174C3B");
-  expect(manifest.background_color).toBe("#F4F6F2");
+  expect(manifest.theme_color).toBe("#141517");
+  expect(manifest.background_color).toBe("#FFFFFF");
 
   for (const icon of [
     "/pwa-192x192.png",

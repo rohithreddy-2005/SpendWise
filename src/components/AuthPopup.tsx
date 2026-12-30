@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Loader2, Sparkles, User, AlertCircle } from "lucide-react";
+import { Loader2, User, AlertCircle } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import {
   Dialog,
   DialogContent,
@@ -99,10 +100,10 @@ export function AuthPopup() {
     >
       <DialogContent className="max-w-md p-6 sm:rounded-2xl">
         <DialogHeader className="space-y-2 text-center sm:text-center">
-          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
-            <Sparkles className="size-6" />
+          <div className="mx-auto">
+            <BrandMark size={48} />
           </div>
-          <DialogTitle className="font-display text-2xl font-semibold tracking-tight text-foreground">
+          <DialogTitle className="text-[22px] font-bold tracking-tight text-foreground">
             Welcome to SpendItWise
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">

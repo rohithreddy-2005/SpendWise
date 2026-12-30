@@ -227,28 +227,38 @@ function InvestmentsPage() {
       </div>
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="panel px-4 py-4">
-          <p className="label-meta text-muted-foreground">Complete net worth</p>
-          <p className="figure-md mt-1.5 text-2xl tabular-nums">{formatPaise(completeNetWorth)}</p>
-          <p className="mt-1 text-[10px] text-muted-foreground">Cash + inv + rec − debt</p>
+        <div className="pastel-blue flex min-h-[122px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Complete net worth</p>
+          <div>
+            <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
+              {formatPaise(completeNetWorth)}
+            </p>
+            <p className="pastel-sub mt-1 text-[12px]">Cash + inv + rec − debt</p>
+          </div>
         </div>
-        <div className="panel px-4 py-4">
-          <p className="label-meta text-muted-foreground">Portfolio value</p>
-          <p className="figure-md mt-1.5 text-2xl tabular-nums">{formatPaise(mvTotal)}</p>
-          <p className="mt-1 text-[10px] text-muted-foreground">Manual valuation</p>
+        <div className="pastel-lavender flex min-h-[122px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Portfolio value</p>
+          <div>
+            <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
+              {formatPaise(mvTotal)}
+            </p>
+            <p className="pastel-sub mt-1 text-[12px]">Manual valuation</p>
+          </div>
         </div>
-        <div className="panel px-4 py-4">
-          <p className="label-meta text-muted-foreground">Invested cost</p>
-          <p className="figure-md mt-1.5 text-2xl tabular-nums">{formatPaise(costTotal)}</p>
+        <div className="pastel-cream flex min-h-[122px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Invested cost</p>
+          <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
+            {formatPaise(costTotal)}
+          </p>
         </div>
-        <div className="panel px-4 py-4">
-          <p className="label-meta text-muted-foreground">Unrealized P&amp;L</p>
-          <p
-            className={cn(
-              "figure-md mt-1.5 text-2xl tabular-nums",
-              gainTotal > 0 ? "text-good" : gainTotal < 0 ? "text-bad" : "",
-            )}
-          >
+        <div
+          className={cn(
+            "flex min-h-[122px] flex-col justify-between rounded-[20px] p-4",
+            gainTotal < 0 ? "pastel-peach" : "pastel-mint",
+          )}
+        >
+          <p className="pastel-sub text-[13px] font-medium">Unrealized P&amp;L</p>
+          <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
             {gainTotal > 0 ? "+" : ""}
             {formatPaise(gainTotal)}
           </p>
@@ -279,7 +289,7 @@ function InvestmentsPage() {
           <div className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
             <TrendingUp className="size-6" />
           </div>
-          <h2 className="mt-4 font-display text-lg font-semibold">No holdings added yet</h2>
+          <h2 className="mt-4 text-lg font-semibold">No holdings added yet</h2>
           <p className="mt-1.5 max-w-sm text-xs text-muted-foreground">
             Add stocks, mutual funds, ETFs, gold, FDs, or PPF/EPF with manual valuations. Buying
             transfers cash instead of inflating expenses.
@@ -305,26 +315,24 @@ function InvestmentsPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">
+                      <span className="rounded bg-primary/10 px-2 py-0.5 tabular text-xs font-semibold text-primary">
                         {h.symbol}
                       </span>
                       <span className="text-[11px] text-muted-foreground">
                         {INVESTMENT_KIND_LABEL[(h.asset_kind as InvestmentAssetKind) ?? "other"]}
                       </span>
                     </div>
-                    <h3 className="mt-1 truncate font-display text-base font-semibold">{h.name}</h3>
-                    <p className="font-mono text-[11px] text-muted-foreground">
+                    <h3 className="mt-1 truncate text-base font-semibold">{h.name}</h3>
+                    <p className="tabular text-[11px] text-muted-foreground">
                       {formatMicrosToUnits(Number(h.quantity_micros ?? 0))} units · Price{" "}
                       {formatPaise(Number(h.current_price_paise ?? 0))}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="font-mono text-lg font-semibold tabular-nums">
-                      {formatPaise(mv)}
-                    </p>
+                    <p className="tabular text-lg font-semibold tabular-nums">{formatPaise(mv)}</p>
                     <p
                       className={cn(
-                        "font-mono text-[11px] tabular-nums",
+                        "tabular text-[11px] tabular-nums",
                         gain > 0 ? "text-good" : gain < 0 ? "text-bad" : "text-muted-foreground",
                       )}
                     >
@@ -409,7 +417,7 @@ function InvestmentsPage() {
                   placeholder="NIFTYBEES"
                   maxLength={32}
                   required
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm uppercase outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                 />
               </div>
               <div>
@@ -458,7 +466,7 @@ function InvestmentsPage() {
                   onChange={(e) => setQty(e.target.value)}
                   placeholder="100"
                   required
-                  className="w-full rounded-xl border border-input bg-surface px-2.5 py-2 font-mono text-sm outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-2.5 py-2 tabular text-sm outline-none"
                 />
               </div>
               <div>
@@ -473,7 +481,7 @@ function InvestmentsPage() {
                   onChange={(e) => setCost(e.target.value)}
                   placeholder="10000"
                   required
-                  className="w-full rounded-xl border border-input bg-surface px-2.5 py-2 font-mono text-sm outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-2.5 py-2 tabular text-sm outline-none"
                 />
               </div>
               <div>
@@ -488,7 +496,7 @@ function InvestmentsPage() {
                   onChange={(e) => setPrice(e.target.value)}
                   placeholder="100"
                   required
-                  className="w-full rounded-xl border border-input bg-surface px-2.5 py-2 font-mono text-sm outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-2.5 py-2 tabular text-sm outline-none"
                 />
               </div>
             </div>
@@ -601,7 +609,7 @@ function InvestmentsPage() {
                     value={actQty}
                     onChange={(e) => setActQty(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                   />
                 </div>
                 <div>
@@ -615,7 +623,7 @@ function InvestmentsPage() {
                     value={actAmt}
                     onChange={(e) => setActAmt(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                   />
                 </div>
               </div>
@@ -633,7 +641,7 @@ function InvestmentsPage() {
                   value={actAmt}
                   onChange={(e) => setActAmt(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                 />
               </div>
             ) : null}
@@ -650,7 +658,7 @@ function InvestmentsPage() {
                   value={actPrice}
                   onChange={(e) => setActPrice(e.target.value)}
                   required={actionKind === "valuation"}
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
                 />
               </div>
             ) : null}

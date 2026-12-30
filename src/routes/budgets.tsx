@@ -213,7 +213,7 @@ function Budgets() {
                       value={draft ?? (limit ? String(limit) : "")}
                       placeholder="0"
                       onChange={(e) => setDrafts((d) => ({ ...d, [c.id]: e.target.value }))}
-                      className="w-24 rounded-xl border border-input bg-elevated px-3 py-2 text-right font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                      className="w-24 rounded-xl border border-input bg-elevated px-3 py-2 text-right tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                     />
                     <button
                       onClick={() => saveLimit(c.id)}
@@ -233,7 +233,7 @@ function Budgets() {
                       style={{ width: `${limit > 0 ? Math.min(100, pct(spent, limit)) : 0}%` }}
                     />
                   </div>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="tabular text-[11px] text-muted-foreground">
                     {formatMoney(spent, currency)}
                     {limit > 0 ? ` / ${formatMoney(limit, currency)}` : ""}
                   </span>

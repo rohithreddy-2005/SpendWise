@@ -373,7 +373,7 @@ export function LoanDialog({
                     onChange={(e) => setPrincipal(e.target.value)}
                     placeholder="e.g. 100000"
                     required
-                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                   />
                 </div>
                 <div>
@@ -458,7 +458,7 @@ export function LoanDialog({
                         value={processingFee}
                         onChange={(e) => setProcessingFee(e.target.value)}
                         placeholder="0"
-                        className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                        className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                       />
                     </div>
                   </div>
@@ -477,7 +477,7 @@ export function LoanDialog({
                       value={openingOutstanding}
                       onChange={(e) => setOpeningOutstanding(e.target.value)}
                       placeholder="Same as principal if blank"
-                      className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                      className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                     />
                     <p className="mt-1 text-[11px] text-muted-foreground">
                       Opening balances do not affect bank cash, income, or expenses.
@@ -534,7 +534,7 @@ export function LoanDialog({
                         disabled={interestType === "none"}
                         value={interestType === "none" ? "0" : annualRate}
                         onChange={(e) => setAnnualRate(e.target.value)}
-                        className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none disabled:opacity-50"
+                        className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none disabled:opacity-50"
                       />
                     </div>
                   </div>
@@ -556,7 +556,7 @@ export function LoanDialog({
                           value={tenureMonths}
                           onChange={(e) => setTenureMonths(e.target.value)}
                           required
-                          className="w-full rounded-xl border border-input bg-surface px-2.5 py-2 font-mono text-sm outline-none"
+                          className="w-full rounded-xl border border-input bg-surface px-2.5 py-2 tabular text-sm outline-none"
                         />
                       </div>
                       <div>
@@ -590,7 +590,7 @@ export function LoanDialog({
                           max={31}
                           value={emiDay}
                           onChange={(e) => setEmiDay(e.target.value)}
-                          className="w-full rounded-xl border border-input bg-surface px-2.5 py-2 font-mono text-sm outline-none"
+                          className="w-full rounded-xl border border-input bg-surface px-2.5 py-2 tabular text-sm outline-none"
                         />
                       </div>
                     </div>
@@ -599,7 +599,7 @@ export function LoanDialog({
                   {emiPreview !== null && emiPreview > 0 ? (
                     <p className="rounded-lg bg-primary/5 px-3 py-2 text-[11px] text-foreground">
                       Estimated {frequency} installment:{" "}
-                      <strong className="font-mono">{formatPaise(emiPreview)}</strong> (never
+                      <strong className="tabular">{formatPaise(emiPreview)}</strong> (never
                       auto-posted — actual lender amounts take precedence).
                     </p>
                   ) : null}

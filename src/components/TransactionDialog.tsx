@@ -310,13 +310,13 @@ export function TransactionDialog({
             <div className="rounded-xl bg-muted/40 p-3 space-y-1">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Amount</span>
-                <span className="font-mono font-semibold tabular-nums">
+                <span className="tabular font-semibold tabular-nums">
                   {formatPaise(Number(transaction.amount_paise))}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Date</span>
-                <span className="font-mono text-xs">{transaction.occurred_on}</span>
+                <span className="tabular text-xs">{transaction.occurred_on}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Title</span>
@@ -384,10 +384,8 @@ export function TransactionDialog({
             {mode === "refund" ? (
               <p className="rounded-xl bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
                 Remaining refundable amount:{" "}
-                <strong className="font-mono text-foreground">
-                  {formatPaise(refundablePaise)}
-                </strong>
-                . Refunds increase your account balance and reduce net expenses.
+                <strong className="tabular text-foreground">{formatPaise(refundablePaise)}</strong>.
+                Refunds increase your account balance and reduce net expenses.
               </p>
             ) : null}
 
@@ -403,7 +401,7 @@ export function TransactionDialog({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </div>
               <div>

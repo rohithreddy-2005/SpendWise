@@ -130,13 +130,13 @@ export function ReceiptScanner() {
       />
       <button
         onClick={() => fileRef.current?.click()}
-        className="press flex w-full min-h-14 items-center gap-3 rounded-3xl border border-border bg-surface px-4 py-4 text-left shadow-jar"
+        className="press flex w-full min-h-14 items-center gap-3 rounded-3xl border border-border bg-surface px-4 py-4 text-left"
       >
         <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/12 text-primary">
           <ScanLine className="size-5" />
         </span>
         <span className="min-w-0">
-          <span className="block font-display text-[15px] font-semibold">Scan a receipt</span>
+          <span className="block text-[15px] font-semibold">Scan a receipt</span>
           <span className="block truncate text-sm text-muted-foreground">
             Snap a photo — store, amount, date and category fill themselves in
           </span>
@@ -154,9 +154,9 @@ export function ReceiptScanner() {
               reset();
             }}
           />
-          <div className="sheet-in relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-4 shadow-lift sm:max-w-md sm:rounded-3xl sm:pb-5">
+          <div className="sheet-in relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-4 sm:max-w-md sm:rounded-3xl sm:pb-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="font-display text-lg font-semibold">Receipt</h2>
+              <h2 className="text-lg font-semibold">Receipt</h2>
               <button
                 onClick={() => {
                   setOpen(false);
@@ -247,7 +247,7 @@ export function ReceiptScanner() {
                 <button
                   onClick={save}
                   disabled={addExpense.isPending}
-                  className="press min-h-14 w-full rounded-2xl bg-primary text-sm font-medium text-primary-foreground shadow-gold disabled:opacity-60"
+                  className="press min-h-14 w-full rounded-2xl bg-primary text-sm font-medium text-primary-foreground disabled:opacity-60"
                 >
                   {addExpense.isPending ? "Saving…" : "Save expense"}
                 </button>

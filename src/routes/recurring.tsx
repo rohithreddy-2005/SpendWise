@@ -320,7 +320,7 @@ function RecurringPage() {
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{r.title}</p>
-                      <p className="font-mono text-[11px] text-muted-foreground">
+                      <p className="tabular text-[11px] text-muted-foreground">
                         {r.next_due_date < today ? "Overdue · " : "Due · "}
                         {r.next_due_date} · {formatPaise(Number(r.amount_paise))}
                       </p>
@@ -371,7 +371,7 @@ function RecurringPage() {
               <div className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
                 <CalendarClock className="size-6" />
               </div>
-              <h2 className="mt-4 font-display text-lg font-semibold">No recurring rules yet</h2>
+              <h2 className="mt-4 text-lg font-semibold">No recurring rules yet</h2>
               <p className="mt-1.5 max-w-sm text-xs text-muted-foreground">
                 Add rent, broadband, salary, SIP transfers, or subscriptions. Choose reminders or
                 bounded auto-recording — never duplicated.
@@ -398,12 +398,12 @@ function RecurringPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate font-display text-base font-semibold">{r.title}</h3>
-                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
+                        <h3 className="truncate text-base font-semibold">{r.title}</h3>
+                        <span className="rounded bg-muted px-1.5 py-0.5 tabular text-[11px] text-muted-foreground">
                           {r.tx_type}
                         </span>
                         {r.auto_record ? (
-                          <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-primary">
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 tabular text-[11px] text-primary">
                             Auto
                           </span>
                         ) : null}
@@ -419,13 +419,13 @@ function RecurringPage() {
                     <div className="text-right">
                       <p
                         className={cn(
-                          "font-mono text-base font-semibold tabular-nums",
+                          "tabular text-base font-semibold tabular-nums",
                           r.tx_type === "income" && "text-good",
                         )}
                       >
                         {formatPaise(Number(r.amount_paise))}
                       </p>
-                      <p className="font-mono text-[10px] text-muted-foreground">
+                      <p className="tabular text-[11px] text-muted-foreground">
                         {r.status === "active" ? `Next ${r.next_due_date}` : r.status}
                       </p>
                     </div>
@@ -535,7 +535,7 @@ function RecurringPage() {
               >
                 <ChevronLeft className="size-4" />
               </button>
-              <h2 className="font-display text-base font-semibold">
+              <h2 className="text-base font-semibold">
                 {MONTH_NAMES[calMonth - 1]} {calYear}
               </h2>
               <button
@@ -548,7 +548,7 @@ function RecurringPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-7 gap-1 text-center font-mono text-[10px] uppercase text-muted-foreground">
+            <div className="grid grid-cols-7 gap-1 text-center tabular text-[11px] text-muted-foreground">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
                 <div key={d} className="py-1">
                   {d}
@@ -579,7 +579,7 @@ function RecurringPage() {
                       isToday && !isSel && "border-primary/40",
                     )}
                   >
-                    <span className="font-mono text-[11px]">{day}</span>
+                    <span className="tabular text-[11px]">{day}</span>
                     {dayEvents.length > 0 ? (
                       <span className="mt-1 flex flex-wrap justify-center gap-0.5">
                         {dayEvents.slice(0, 4).map((ev) => (
@@ -633,7 +633,7 @@ function RecurringPage() {
                     </div>
                     <span
                       className={cn(
-                        "shrink-0 font-mono text-sm font-semibold tabular-nums",
+                        "shrink-0 tabular text-sm font-semibold tabular-nums",
                         ev.kind === "recurring_income" && "text-good",
                       )}
                     >

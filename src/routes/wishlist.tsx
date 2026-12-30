@@ -207,33 +207,47 @@ function WishlistPage() {
 
       {/* Totals Header Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="panel rise-in p-4">
-          <p className="label-meta text-muted-foreground">Total Wishlist Value</p>
-          <p className="figure-xl mt-1 text-2xl">{formatMoney(totals.totalValue, currency)}</p>
-          <p className="mt-1 font-mono text-[11px] text-faint">
-            {plannedItems.length} planned {plannedItems.length === 1 ? "item" : "items"}
-          </p>
-        </div>
-        <div className="panel rise-in p-4" style={{ animationDelay: "50ms" }}>
-          <p className="label-meta text-muted-foreground">Total Saved</p>
-          <p className="figure-xl mt-1 text-2xl text-good">
-            {formatMoney(totals.totalSaved, currency)}
-          </p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="liquid-fill h-full rounded-full bg-good"
-              style={{ width: `${totals.overallPct}%` }}
-            />
+        <div className="pastel-lavender rise-in flex min-h-[118px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Total wishlist value</p>
+          <div>
+            <p className="figure-xl text-[clamp(22px,4vw,28px)] leading-tight">
+              {formatMoney(totals.totalValue, currency)}
+            </p>
+            <p className="pastel-sub mt-1 text-[12px]">
+              {plannedItems.length} planned {plannedItems.length === 1 ? "item" : "items"}
+            </p>
           </div>
         </div>
-        <div className="panel rise-in p-4" style={{ animationDelay: "100ms" }}>
-          <p className="label-meta text-muted-foreground">Still Needed</p>
-          <p className="figure-xl mt-1 text-2xl text-primary">
-            {formatMoney(totals.totalNeeded, currency)}
-          </p>
-          <p className="mt-1 font-mono text-[11px] text-faint">
-            {Math.round(totals.overallPct)}% funded overall
-          </p>
+        <div
+          className="pastel-mint rise-in flex min-h-[118px] flex-col justify-between rounded-[20px] p-4"
+          style={{ animationDelay: "40ms" }}
+        >
+          <p className="pastel-sub text-[13px] font-medium">Total saved</p>
+          <div>
+            <p className="figure-xl text-[clamp(22px,4vw,28px)] leading-tight">
+              {formatMoney(totals.totalSaved, currency)}
+            </p>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface/75">
+              <div
+                className="liquid-fill h-full rounded-full bg-good"
+                style={{ width: `${totals.overallPct}%` }}
+              />
+            </div>
+          </div>
+        </div>
+        <div
+          className="pastel-blue rise-in flex min-h-[118px] flex-col justify-between rounded-[20px] p-4"
+          style={{ animationDelay: "80ms" }}
+        >
+          <p className="pastel-sub text-[13px] font-medium">Still needed</p>
+          <div>
+            <p className="figure-xl text-[clamp(22px,4vw,28px)] leading-tight">
+              {formatMoney(totals.totalNeeded, currency)}
+            </p>
+            <p className="pastel-sub mt-1 text-[12px]">
+              {Math.round(totals.overallPct)}% funded overall
+            </p>
+          </div>
         </div>
       </div>
 
@@ -295,7 +309,7 @@ function WishlistPage() {
               <PiggyBank className="size-6 text-muted-foreground" />
             )}
           </div>
-          <h3 className="mt-4 font-display text-base font-semibold text-foreground">
+          <h3 className="mt-4 text-base font-semibold text-foreground">
             {activeFilter === "planned"
               ? "No planned purchases yet"
               : activeFilter === "bought"
@@ -333,7 +347,7 @@ function WishlistPage() {
             return (
               <div
                 key={item.id}
-                className="panel rise-in flex flex-col justify-between p-4 transition-shadow hover:shadow-card"
+                className="panel rise-in flex flex-col justify-between p-4 transition-shadow hover:"
                 style={{ animationDelay: `${idx * 40}ms` }}
               >
                 <div>
@@ -342,25 +356,25 @@ function WishlistPage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         className={cn(
-                          "rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider",
+                          "rounded-md border px-2 py-0.5 tabular text-[11px] font-medium",
                           priorityConfig.className,
                         )}
                       >
                         {priorityConfig.label}
                       </span>
                       {item.categories ? (
-                        <span className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                        <span className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 tabular text-[11px] text-muted-foreground">
                           <CategoryIcon name={item.categories.icon} className="size-3" />
                           <span>{item.categories.name}</span>
                         </span>
                       ) : null}
                       {item.status === "bought" ? (
-                        <span className="rounded-md bg-good/15 px-2 py-0.5 font-mono text-[10px] font-medium text-good">
+                        <span className="rounded-md bg-good/15 px-2 py-0.5 tabular text-[11px] font-medium text-good">
                           Bought
                         </span>
                       ) : null}
                       {item.status === "dropped" ? (
-                        <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                        <span className="rounded-md bg-muted px-2 py-0.5 tabular text-[11px] text-muted-foreground">
                           Dropped
                         </span>
                       ) : null}
@@ -417,9 +431,7 @@ function WishlistPage() {
                   {/* Name & Link */}
                   <div className="mt-2.5">
                     <div className="flex items-baseline gap-2">
-                      <h4 className="font-display text-base font-semibold text-foreground">
-                        {item.name}
-                      </h4>
+                      <h4 className="text-base font-semibold text-foreground">{item.name}</h4>
                       {item.url ? (
                         <a
                           href={item.url}
@@ -441,14 +453,14 @@ function WishlistPage() {
                   {/* Progress Bar & Amounts */}
                   <div className="mt-4 space-y-1.5">
                     <div className="flex items-baseline justify-between text-xs">
-                      <span className="font-mono font-medium text-foreground">
+                      <span className="tabular font-medium text-foreground">
                         {formatMoney(Number(item.saved_amount), currency)}
                         <span className="text-muted-foreground font-normal">
                           {" "}
                           of {formatMoney(Number(item.price), currency)}
                         </span>
                       </span>
-                      <span className="font-mono text-[11px] text-muted-foreground">
+                      <span className="tabular text-[11px] text-muted-foreground">
                         {Math.round(savings.progressPct)}%
                       </span>
                     </div>
@@ -466,23 +478,23 @@ function WishlistPage() {
                     {/* Still needed & monthly saving math */}
                     <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5 text-[11px]">
                       {savings.stillNeeded > 0 ? (
-                        <span className="font-mono text-muted-foreground">
+                        <span className="tabular text-muted-foreground">
                           {formatMoney(savings.stillNeeded, currency)} still needed
                         </span>
                       ) : (
-                        <span className="font-mono text-good font-medium">Ready to buy!</span>
+                        <span className="tabular text-good font-medium">Ready to buy!</span>
                       )}
 
                       {/* Target date calculation */}
                       {item.target_date ? (
                         savings.isPast ? (
-                          <span className="font-mono text-warn">Target date passed</span>
+                          <span className="tabular text-warn">Target date passed</span>
                         ) : savings.isLessThanOneMonth ? (
-                          <span className="font-mono text-primary font-medium">
+                          <span className="tabular text-primary font-medium">
                             Save {formatMoney(savings.monthlySaving ?? 0, currency)} this month
                           </span>
                         ) : savings.monthlySaving ? (
-                          <span className="font-mono text-primary font-medium">
+                          <span className="tabular text-primary font-medium">
                             Save {formatMoney(savings.monthlySaving, currency)} / mo (
                             {savings.monthsLeft} mo left)
                           </span>

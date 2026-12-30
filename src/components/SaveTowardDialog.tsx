@@ -76,11 +76,11 @@ export function SaveTowardDialog({
               <span>Saved: {formatMoney(Number(item.saved_amount), currency)}</span>
             </div>
             {stillNeeded > 0 ? (
-              <p className="mt-1 font-mono text-xs text-primary">
+              <p className="mt-1 tabular text-xs text-primary">
                 {formatMoney(stillNeeded, currency)} still needed
               </p>
             ) : (
-              <p className="mt-1 font-mono text-xs text-good">Goal reached!</p>
+              <p className="mt-1 tabular text-xs text-good">Goal reached!</p>
             )}
           </div>
 
@@ -97,7 +97,7 @@ export function SaveTowardDialog({
               placeholder="0"
               required
               autoFocus
-              className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 font-mono text-base text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
+              className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 tabular text-base text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -108,7 +108,7 @@ export function SaveTowardDialog({
                 key={q}
                 type="button"
                 onClick={() => setAmount(String(q))}
-                className="press rounded-lg border border-border bg-surface px-2.5 py-1 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="press rounded-lg border border-border bg-surface px-2.5 py-1 tabular text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 +{formatMoney(q, currency, true)}
               </button>
@@ -117,7 +117,7 @@ export function SaveTowardDialog({
               <button
                 type="button"
                 onClick={() => setAmount(String(stillNeeded))}
-                className="press rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 font-mono text-xs text-primary hover:bg-primary/20"
+                className="press rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 tabular text-xs text-primary hover:bg-primary/20"
               >
                 Full remaining ({formatMoney(stillNeeded, currency, true)})
               </button>

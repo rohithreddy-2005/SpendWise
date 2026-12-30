@@ -40,7 +40,7 @@ export function AiBudgetPanel({
           <Wand2 className="size-[17px]" strokeWidth={1.9} />
         </span>
         <div>
-          <h2 className="font-display text-[15px] font-semibold leading-tight">Auto-budget</h2>
+          <h2 className="text-[15px] font-semibold leading-tight">Auto-budget</h2>
           <p className="label-meta text-faint">Limits shaped by your last three months</p>
         </div>
       </div>

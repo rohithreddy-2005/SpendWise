@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { BrandMark } from "@/components/BrandMark";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/useSession";
 import { normalizeUsername, USERNAME_RE } from "@/lib/social";
@@ -24,12 +25,12 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Sign in or create a SpendItWise account to log expenses, track budgets and compete with friends.",
+          "Sign in or create a SpendItWise account to track accounts, budgets, cards, and goals.",
       },
       { property: "og:title", content: "Sign in — SpendItWise" },
       {
         property: "og:description",
-        content: "Log expenses in two taps and keep your budgets honest.",
+        content: "Your financial life, simplified.",
       },
     ],
   }),
@@ -68,11 +69,9 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [emailSent, setEmailSent] = useState<string | null>(null);
 
-  // Dialog state for guest session replacement warning
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => Promise<void>) | null>(null);
 
-  // Auto-switch to signup if user is a guest landing on auth page
   useEffect(() => {
     if (isGuest && mode !== "signup" && !emailSent) {
       setMode("signup");
@@ -101,14 +100,12 @@ function AuthPage() {
 
   function handleGoogleClick() {
     if (isGuest && mode === "signup") {
-      // Upgrade guest with Google OAuth link
-      upgradeWithGoogle();
+      void upgradeWithGoogle();
     } else if (isGuest && mode === "signin") {
-      // Signing in to an existing account replaces guest session
       setPendingAction(() => () => performGoogleSignIn());
       setShowConfirmDialog(true);
     } else {
-      performGoogleSignIn();
+      void performGoogleSignIn();
     }
   }
 
@@ -187,7 +184,6 @@ function AuthPage() {
 
     if (mode === "signin") {
       if (isGuest) {
-        // Warn guest about data replacement before logging in
         setPendingAction(
           () => () => performPasswordSignIn(parsed.data.email, parsed.data.password),
         );
@@ -198,11 +194,9 @@ function AuthPage() {
       return;
     }
 
-    // mode === "signup"
     setBusy(true);
     try {
       if (isGuest) {
-        // Upgrade current guest session
         const { data, error } = await supabase.auth.updateUser({
           email: parsed.data.email,
           password: parsed.data.password,
@@ -213,7 +207,6 @@ function AuthPage() {
         });
         if (error) throw error;
 
-        // Check if user is now non-anonymous or waiting for email confirmation
         if (data.user?.is_anonymous === false) {
           if (parsed.data.username) {
             try {
@@ -229,7 +222,6 @@ function AuthPage() {
           toast.info("Check your email to confirm and complete your account setup!");
         }
       } else {
-        // Brand-new registration
         const { error } = await supabase.auth.signUp({
           email: parsed.data.email,
           password: parsed.data.password,
@@ -254,52 +246,55 @@ function AuthPage() {
   }
 
   return (
-    <div className="grid min-h-screen bg-background lg:grid-cols-2">
-      <div className="hidden flex-col justify-between bg-sidebar p-12 lg:flex">
-        <span className="font-display text-2xl font-semibold">SpendItWise</span>
+    <div className="grid min-h-screen bg-sidebar lg:grid-cols-2">
+      <div className="hidden flex-col justify-between p-12 text-sidebar-foreground lg:flex">
+        <div className="flex items-center gap-3">
+          <BrandMark size={40} />
+          <span className="text-xl font-bold tracking-tight">SpendItWise</span>
+        </div>
         <div className="max-w-sm">
-          <h1 className="font-display text-[42px] font-semibold leading-[1.05]">
-            Two taps to log.
-            <br />
-            One glance to know.
+          <h1 className="text-[40px] font-bold leading-[1.08] tracking-tight">
+            Your financial life, simplified.
           </h1>
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Category budgets that fill like jars, weekly reports that actually change behaviour, and
-            a friends leaderboard that resets often enough to stay winnable.
+          <p className="mt-4 text-[15px] leading-relaxed text-sidebar-muted">
+            Exact balances across cash, bank accounts, credit cards, loans, and investments — with
+            private individual workspaces and zero ads.
           </p>
         </div>
-        <p className="label-meta text-faint">Essential · Discretionary · Health-risk</p>
+        <p className="text-[13px] text-sidebar-muted">Private · Free · Built for clarity</p>
       </div>
 
-      <div className="flex items-center justify-center px-6 py-14">
+      <div className="flex items-center justify-center bg-background px-6 py-14 lg:rounded-l-[28px]">
         <div className="w-full max-w-sm">
           <div className="flex items-center justify-between lg:hidden">
-            <span className="font-display text-2xl font-semibold">SpendItWise</span>
+            <div className="flex items-center gap-2.5">
+              <BrandMark size={34} />
+              <span className="text-lg font-bold tracking-tight">SpendItWise</span>
+            </div>
             {isGuest ? (
               <button
                 type="button"
                 onClick={() => navigate({ to: "/" })}
-                className="text-xs font-medium text-primary hover:underline"
+                className="text-[13px] font-medium text-foreground hover:underline"
               >
-                Back to dashboard →
+                Dashboard →
               </button>
             ) : null}
           </div>
 
           {isGuest && !emailSent ? (
-            <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/10 p-4 text-xs text-muted-foreground">
+            <div className="pastel-blue mt-4 rounded-2xl p-4 text-[13px]">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-semibold text-foreground">Guest session active</p>
-                  <p className="mt-0.5">
-                    Create an account to keep your logged expenses permanently and unlock friends &
-                    leaderboards.
+                  <p className="font-semibold">Guest session active</p>
+                  <p className="pastel-sub mt-0.5">
+                    Create an account to keep your logged records permanently across devices.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => navigate({ to: "/" })}
-                  className="hidden shrink-0 text-xs font-medium text-primary hover:underline lg:block"
+                  className="hidden shrink-0 text-[13px] font-medium underline lg:block"
                 >
                   Dashboard →
                 </button>
@@ -308,8 +303,8 @@ function AuthPage() {
           ) : null}
 
           {emailSent ? (
-            <div className="mt-6 space-y-4 rounded-2xl border border-border bg-card p-6 text-center">
-              <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <div className="panel mt-6 space-y-4 p-6 text-center">
+              <div className="pastel-mint mx-auto flex size-12 items-center justify-center rounded-full">
                 <svg className="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path
                     strokeLinecap="round"
@@ -320,10 +315,8 @@ function AuthPage() {
                 </svg>
               </div>
               <div>
-                <h3 className="font-display text-lg font-semibold text-foreground">
-                  Check your email
-                </h3>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <h3 className="text-lg font-bold text-foreground">Check your email</h3>
+                <p className="mt-1 text-[13px] text-muted-foreground">
                   We sent a confirmation link to{" "}
                   <span className="font-medium text-foreground">{emailSent}</span>. Click the link
                   to finalize your account and save all your data.
@@ -333,14 +326,14 @@ function AuthPage() {
                 <button
                   type="button"
                   onClick={() => navigate({ to: "/" })}
-                  className="w-full rounded-xl bg-primary px-4 py-2.5 text-xs font-medium text-primary-foreground transition hover:bg-primary/90"
+                  className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground"
                 >
                   Return to Dashboard as Guest
                 </button>
                 <button
                   type="button"
                   onClick={() => setEmailSent(null)}
-                  className="mt-2 text-xs text-muted-foreground hover:text-foreground hover:underline"
+                  className="mt-3 text-[13px] text-muted-foreground hover:text-foreground hover:underline"
                 >
                   Use a different email
                 </button>
@@ -348,7 +341,7 @@ function AuthPage() {
             </div>
           ) : (
             <>
-              <h2 className="mt-6 font-display text-[28px] font-semibold lg:mt-0">
+              <h2 className="mt-6 text-[26px] font-bold lg:mt-0">
                 {isGuest && mode === "signup"
                   ? "Save your account"
                   : mode === "signin"
@@ -357,17 +350,17 @@ function AuthPage() {
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {isGuest && mode === "signup"
-                  ? "Keep all your logged expenses and unlock social features."
+                  ? "Keep all your logged data and unlock sync across devices."
                   : mode === "signin"
-                    ? "Pick up where your budgets left off."
-                    : "Start with the ten default categories — customise later."}
+                    ? "Pick up right where you left off."
+                    : "Start simple and enable advanced modules anytime."}
               </p>
 
               <button
                 type="button"
                 onClick={handleGoogleClick}
                 disabled={busy}
-                className="mt-7 flex w-full items-center justify-center gap-2.5 rounded-xl border border-border bg-elevated px-4 py-3 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-60"
+                className="press mt-7 flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border border-border bg-surface px-4 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
               >
                 <GoogleMark />
                 {isGuest && mode === "signup" ? "Save account with Google" : "Continue with Google"}
@@ -375,7 +368,7 @@ function AuthPage() {
 
               <div className="my-6 flex items-center gap-3">
                 <div className="h-px flex-1 bg-border" />
-                <span className="label-meta text-faint">or</span>
+                <span className="text-[12px] text-faint">or</span>
                 <div className="h-px flex-1 bg-border" />
               </div>
 
@@ -385,7 +378,7 @@ function AuthPage() {
                     label="Display name"
                     value={displayName}
                     onChange={setDisplayName}
-                    placeholder="Maya"
+                    placeholder="Your name"
                     autoComplete="name"
                   />
                 ) : null}
@@ -417,7 +410,7 @@ function AuthPage() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary/90 active:translate-y-px disabled:opacity-60"
+                  className="press min-h-12 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60"
                 >
                   {isGuest && mode === "signup"
                     ? "Create account & save data"
@@ -432,7 +425,8 @@ function AuthPage() {
                   ? "New here or have a guest session?"
                   : "Already have an account?"}{" "}
                 <button
-                  className="font-medium text-primary underline-offset-4 hover:underline"
+                  type="button"
+                  className="font-medium text-foreground underline underline-offset-4"
                   onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
                 >
                   {mode === "signin"
@@ -449,7 +443,7 @@ function AuthPage() {
                     type="button"
                     onClick={continueAsGuest}
                     disabled={busy}
-                    className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-60"
+                    className="press flex min-h-12 w-full items-center justify-center rounded-full border border-dashed border-border bg-surface px-4 text-sm font-medium text-muted-foreground hover:text-foreground disabled:opacity-60"
                   >
                     Continue as guest
                   </button>
@@ -460,7 +454,6 @@ function AuthPage() {
         </div>
       </div>
 
-      {/* Confirmation modal when guest attempts to sign in to an existing account */}
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -509,14 +502,14 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="label-meta text-muted-foreground">{label}</span>
+      <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         autoComplete={autoComplete}
-        className="mt-1.5 w-full rounded-xl border border-input bg-elevated px-3.5 py-3 text-sm outline-none transition-shadow placeholder:text-faint focus:ring-2 focus:ring-ring/40"
+        className="mt-1.5 min-h-12 w-full rounded-xl border border-input bg-elevated px-3.5 text-sm outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/40"
       />
     </label>
   );

@@ -124,8 +124,8 @@ export function MarkBoughtDialog({
 
         <form onSubmit={handleConfirm} className="space-y-4 pt-2">
           <div className="rounded-2xl border border-border bg-surface-raised p-4">
-            <h4 className="font-display font-medium text-foreground">{item.name}</h4>
-            <p className="mt-1 font-mono text-sm text-primary">
+            <h4 className="font-medium text-foreground">{item.name}</h4>
+            <p className="mt-1 tabular text-sm text-primary">
               {formatMoney(Number(item.price), currency)}
             </p>
           </div>

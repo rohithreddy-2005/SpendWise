@@ -140,7 +140,7 @@ test.describe("SpendItWise Phase 2E E2E", () => {
 
     // Record ₹10,000 purchase
     await page
-      .getByRole("button", { name: /Purchase \/ fee/i })
+      .getByRole("button", { name: /^Purchase$/i })
       .first()
       .click();
     dlg = page.locator("[role='dialog']");
@@ -156,7 +156,7 @@ test.describe("SpendItWise Phase 2E E2E", () => {
 
     // Repay ₹4,000 from HDFC Bank
     await page
-      .getByRole("button", { name: /Pay bill/i })
+      .getByRole("button", { name: /Record payment/i })
       .first()
       .click();
     dlg = page.locator("[role='dialog']");

@@ -42,33 +42,45 @@ test.describe("SpendItWise Phase 2C E2E", () => {
     });
   });
 
-  test("Emerald/Obsidian themes, brand rename, onboarding modules, and refund-adjusted Reports", async ({
+  test("Pastel Light/Dark themes, brand rename, onboarding modules, and refund-adjusted Reports", async ({
     page,
   }) => {
     await page.goto("/");
     await page.waitForSelector("main", { timeout: 20000 });
     await ensureGuestSession(page);
 
-    // 1. Official brand name & theme colors
+    // 1. Official brand name & theme colors (slim dark desktop rail + rounded workspace)
     await expect(page).toHaveTitle(/SpendItWise/);
-    await expect(page.locator("aside")).toContainText("SpendItWise");
+    await expect(page.getByRole("link", { name: /SpendItWise/i }).first()).toBeVisible();
 
     await page.goto("/profile");
     await page.waitForSelector("main", { timeout: 15000 });
     await page.getByRole("button", { name: "Light", exact: true }).click();
     await expect
-      .poll(async () => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
-      .toBe("rgb(244, 246, 242)"); // #F4F6F2 Emerald Light
+      .poll(async () =>
+        page.evaluate(() =>
+          getComputedStyle(document.documentElement)
+            .getPropertyValue("--background")
+            .trim()
+            .toLowerCase(),
+        ),
+      )
+      .toBe("#ffffff");
 
     await page.getByRole("button", { name: "Dark", exact: true }).click();
     await expect
-      .poll(async () => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
-      .toBe("rgb(16, 16, 16)"); // #101010 Obsidian Dark
+      .poll(async () =>
+        page.evaluate(() =>
+          getComputedStyle(document.documentElement)
+            .getPropertyValue("--background")
+            .trim()
+            .toLowerCase(),
+        ),
+      )
+      .toBe("#16181c");
 
-    // 2. Onboarding personalization & toggleable modules (zero permanent locks)
-    await page.goto("/");
-    await page.waitForSelector("main", { timeout: 15000 });
-    const personalizeBtn = page.getByRole("button", { name: "Personalize", exact: true });
+    // 2. Onboarding personalization from Profile & toggleable modules (zero permanent locks)
+    const personalizeBtn = page.getByRole("button", { name: /Personalize setup|Re-run setup/i });
     await expect(personalizeBtn).toBeVisible({ timeout: 10000 });
     await personalizeBtn.click();
 
@@ -90,10 +102,10 @@ test.describe("SpendItWise Phase 2C E2E", () => {
     // Re-enable Friends in Profile
     await page.goto("/profile");
     await page.waitForSelector("main", { timeout: 15000 });
-    const friendsToggle = page.getByLabel("Toggle Friends & leaderboard");
+    const friendsToggle = page.getByRole("switch", { name: "Toggle Friends & leaderboard" });
     await expect(friendsToggle).not.toBeChecked();
-    await friendsToggle.check();
-    await expect(page.locator("aside nav").getByText("Friends")).toBeVisible({ timeout: 10000 });
+    await friendsToggle.click();
+    await expect(friendsToggle).toBeChecked({ timeout: 10000 });
 
     // 3. Refund-adjusted Reports & Ledger CSV
     await page.goto("/accounts");

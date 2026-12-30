@@ -48,7 +48,7 @@ function Friends() {
           <div className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Trophy className="size-7" />
           </div>
-          <h2 className="mt-4 font-display text-xl font-semibold text-foreground">
+          <h2 className="mt-4 text-xl font-semibold text-foreground">
             Friends & Leaderboard require an account
           </h2>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -78,7 +78,7 @@ function Friends() {
           <div className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Trophy className="size-7" />
           </div>
-          <h2 className="mt-4 font-display text-xl font-semibold text-foreground">
+          <h2 className="mt-4 text-xl font-semibold text-foreground">
             Friends & Leaderboard are locked for guests
           </h2>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -152,7 +152,7 @@ function FriendsContent() {
       {/* Leaderboard */}
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-[17px] font-semibold">Leaderboard</h2>
+          <h2 className="text-[17px] font-semibold">Leaderboard</h2>
           <div className="flex rounded-full border border-border bg-surface p-1">
             {(["weekly", "monthly"] as const).map((p) => (
               <button
@@ -180,14 +180,14 @@ function FriendsContent() {
                 key={row.user_id}
                 className={cn("flex items-center gap-3 px-4 py-3", row.is_self && "bg-primary/6")}
               >
-                <span className="w-6 font-mono text-xs text-faint">{i + 1}</span>
+                <span className="w-6 tabular text-xs text-faint">{i + 1}</span>
                 <Avatar name={row.display_name ?? "Saver"} url={row.avatar_url} />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">
                   {row.display_name ?? "Saver"}
                   {row.is_self ? <span className="ml-1.5 text-faint">(you)</span> : null}
                 </span>
                 {i === 0 ? <Crown className="size-4 text-warn" /> : null}
-                <span className="font-mono text-sm tabular-nums">{row.points ?? 0}</span>
+                <span className="tabular text-sm tabular-nums">{row.points ?? 0}</span>
                 {!row.is_self ? (
                   <button
                     aria-label="Send a cheer"
@@ -218,7 +218,7 @@ function FriendsContent() {
 
       {/* Find people */}
       <section>
-        <h2 className="mb-3 font-display text-[17px] font-semibold">Find people</h2>
+        <h2 className="mb-3 text-[17px] font-semibold">Find people</h2>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faint" />
           <input
@@ -247,13 +247,13 @@ function FriendsContent() {
                   <Avatar name={p.display_name} url={p.avatar_url} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{p.display_name}</span>
-                    <span className="block truncate font-mono text-[11px] text-faint">
+                    <span className="block truncate tabular text-[11px] text-faint">
                       @{p.username}
                       {p.privacy !== "public" ? " · private" : ""}
                     </span>
                   </span>
                   {knownIds.has(p.id) || p.friend_status !== "none" ? (
-                    <span className="font-mono text-[11px] text-faint">
+                    <span className="tabular text-[11px] text-faint">
                       {p.friend_status === "friends" ? "friends" : "pending"}
                     </span>
                   ) : (
@@ -293,11 +293,11 @@ function FriendsContent() {
       {/* Blocked */}
       {blocked.length > 0 ? (
         <section>
-          <h2 className="mb-3 font-display text-[17px] font-semibold">Blocked</h2>
+          <h2 className="mb-3 text-[17px] font-semibold">Blocked</h2>
           <ul className="divide-y divide-border/60 overflow-hidden panel">
             {blocked.map((b) => (
               <li key={b.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 truncate tabular text-xs text-muted-foreground">
                   Blocked account
                 </span>
                 <button
@@ -308,7 +308,7 @@ function FriendsContent() {
                         toast.error(err instanceof Error ? err.message : "Could not unblock user"),
                     })
                   }
-                  className="min-h-11 font-mono text-[10px] uppercase tracking-[0.14em] text-faint hover:text-primary"
+                  className="min-h-11 tabular text-[11px] text-faint hover:text-primary"
                 >
                   Unblock
                 </button>
@@ -321,7 +321,7 @@ function FriendsContent() {
       {/* Requests */}
       {pending.length > 0 ? (
         <section>
-          <h2 className="mb-3 font-display text-[17px] font-semibold">Requests for you</h2>
+          <h2 className="mb-3 text-[17px] font-semibold">Requests for you</h2>
           <ul className="divide-y divide-border/60 overflow-hidden panel">
             {pending.map((f) => (
               <li key={f.id} className="flex items-center gap-3 px-4 py-3">
@@ -371,10 +371,10 @@ function FriendsContent() {
 
       {/* Your circle */}
       <section>
-        <h2 className="mb-3 font-display text-[17px] font-semibold">Your circle</h2>
+        <h2 className="mb-3 text-[17px] font-semibold">Your circle</h2>
         {accepted.length === 0 && sent.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-surface px-5 py-8 text-center">
-            <p className="font-display text-base font-semibold">No friends yet</p>
+            <p className="text-base font-semibold">No friends yet</p>
             <p className="mx-auto mt-1.5 max-w-xs text-sm text-muted-foreground">
               Search above to send your first request. Friends only ever see what you allow.
             </p>
@@ -398,7 +398,7 @@ function FriendsContent() {
                           ),
                       })
                     }
-                    className="min-h-11 px-1 font-mono text-[10px] uppercase tracking-[0.14em] text-faint hover:text-bad"
+                    className="min-h-11 px-1 tabular text-[11px] text-faint hover:text-bad"
                   >
                     Remove
                   </button>
@@ -456,9 +456,7 @@ function FriendsContent() {
                 <span className="min-w-0 flex-1 truncate text-sm">
                   {f.profile?.display_name ?? "Saver"}
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
-                  Pending
-                </span>
+                <span className="tabular text-[11px] text-faint">Pending</span>
               </li>
             ))}
           </ul>
@@ -473,7 +471,7 @@ function Avatar({ name, url }: { name: string; url?: string | null | undefined }
     return <img src={url} alt="" className="size-9 shrink-0 rounded-full object-cover" />;
   }
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted font-display text-sm font-semibold text-muted-foreground">
+    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
       {name.slice(0, 1).toUpperCase()}
     </span>
   );

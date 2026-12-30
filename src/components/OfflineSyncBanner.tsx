@@ -119,7 +119,7 @@ export function OfflineSyncBanner() {
     <>
       <div
         role="status"
-        className="no-print fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-warn/40 bg-surface px-4 py-1.5 text-xs font-medium text-foreground shadow-lift lg:bottom-5"
+        className="no-print fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-warn/40 bg-surface px-4 py-1.5 text-xs font-medium text-foreground lg:bottom-5"
       >
         <WifiOff className="size-3.5 shrink-0 text-warn" />
         <button
@@ -174,7 +174,7 @@ export function OfflineSyncBanner() {
               <li key={d.clientRequestId} className="flex items-center justify-between gap-3 p-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{d.title}</p>
-                  <p className="font-mono text-[11px] text-muted-foreground">
+                  <p className="tabular text-[11px] text-muted-foreground">
                     {d.txType} · {d.occurredOn} · {formatPaise(d.amountPaise)}
                   </p>
                 </div>

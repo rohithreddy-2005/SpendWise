@@ -1,15 +1,18 @@
 // SpendItWise app-shell Service Worker (Phase 3E / Mobile Readiness)
 // SECURITY: NEVER caches Supabase auth, REST API responses, server functions,
 // OAuth callback URLs, private headers, or authenticated SSR route payloads.
-const CACHE_NAME = "spenditwise-shell-v3";
+const CACHE_NAME = "spenditwise-shell-v4";
 const SHELL_ASSETS = [
   "/",
   "/manifest.webmanifest",
-  "/favicon.svg",
+  "/spenditwise-icon.svg",
+  "/favicon.ico",
   "/pwa-192x192.png",
   "/pwa-512x512.png",
   "/pwa-maskable-512x512.png",
   "/apple-touch-icon.png",
+  "/fonts/inter-latin-wght.woff2",
+  "/fonts/inter-latin-ext-wght.woff2",
 ];
 
 const STATIC_EXT_RE = /\.(?:js|mjs|css|png|svg|ico|webp|woff2?|webmanifest)$/i;
@@ -42,7 +45,11 @@ function isSafeToCacheResponse(res) {
 }
 
 function isStaticAssetPath(pathname) {
-  return pathname.startsWith("/assets/") || STATIC_EXT_RE.test(pathname);
+  return (
+    pathname.startsWith("/assets/") ||
+    pathname.startsWith("/fonts/") ||
+    STATIC_EXT_RE.test(pathname)
+  );
 }
 
 self.addEventListener("install", (event) => {

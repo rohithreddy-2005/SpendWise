@@ -116,7 +116,7 @@ export function EditExpenseDialog({
           <div className="flex items-center gap-2">
             <DialogTitle>Edit expense</DialogTitle>
             {isDemo ? (
-              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="rounded bg-muted px-1.5 py-0.5 tabular text-[11px] text-muted-foreground">
                 demo
               </span>
             ) : null}
@@ -128,7 +128,7 @@ export function EditExpenseDialog({
           <div>
             <label className="label-meta mb-1.5 block text-muted-foreground">Amount</label>
             <div className="relative flex items-center">
-              <span className="pointer-events-none absolute left-3.5 font-display text-lg text-muted-foreground">
+              <span className="pointer-events-none absolute left-3.5 text-lg text-muted-foreground">
                 {symbol}
               </span>
               <input
@@ -138,7 +138,7 @@ export function EditExpenseDialog({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="w-full rounded-xl border border-input bg-elevated py-2.5 pl-9 pr-3.5 font-mono text-base outline-none focus:ring-2 focus:ring-ring/40"
+                className="w-full rounded-xl border border-input bg-elevated py-2.5 pl-9 pr-3.5 tabular text-base outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
           </div>
@@ -185,7 +185,7 @@ export function EditExpenseDialog({
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label className="label-meta text-muted-foreground">Note (optional)</label>
-              <span className="font-mono text-[11px] text-faint">{note.length}/140</span>
+              <span className="tabular text-[11px] text-faint">{note.length}/140</span>
             </div>
             <input
               type="text"

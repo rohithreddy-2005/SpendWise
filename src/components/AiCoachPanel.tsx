@@ -27,7 +27,7 @@ export function AiCoachPanel() {
             <Sparkles className="size-[17px]" strokeWidth={1.9} />
           </span>
           <div>
-            <h2 className="font-display text-[15px] font-semibold leading-tight">Your AI coach</h2>
+            <h2 className="text-[15px] font-semibold leading-tight">Your AI coach</h2>
             <p className="label-meta text-faint">Reads your real spending — nothing generic</p>
           </div>
         </div>
@@ -67,7 +67,7 @@ export function AiCoachPanel() {
       {briefing && !coach.isPending ? (
         <div className="rise-in mt-4 space-y-4">
           <div>
-            <h3 className="font-display text-lg leading-snug">{briefing.headline}</h3>
+            <h3 className="text-lg leading-snug">{briefing.headline}</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
               {briefing.summary}
             </p>

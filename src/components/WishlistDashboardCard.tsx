@@ -16,45 +16,46 @@ interface WishlistDashboardCardProps {
 }
 
 const PRIORITY_BADGE: Record<WishlistPriority, { label: string; className: string }> = {
-  high: { label: "High", className: "bg-warn/15 text-warn border-warn/30" },
-  medium: { label: "Medium", className: "bg-primary/10 text-primary border-primary/25" },
-  low: { label: "Low", className: "bg-muted text-muted-foreground border-border" },
+  high: { label: "High", className: "pastel-peach" },
+  medium: { label: "Medium", className: "pastel-blue" },
+  low: { label: "Low", className: "bg-muted text-muted-foreground" },
 };
 
 export function WishlistDashboardCard({ userId, currency = "INR" }: WishlistDashboardCardProps) {
-  const { data: allItems = [], isLoading } = useWishlistItems(userId, "planned");
-
+  const { data: allItems = [] } = useWishlistItems(userId, "planned");
   const topItem = sortWishlistItems(allItems)[0];
 
   if (!topItem) {
     return (
       <section>
-        <div className="flex items-baseline justify-between px-1 mb-2">
-          <span className="label-meta text-muted-foreground">Plan to buy</span>
+        <div className="mb-2.5 flex items-center justify-between px-0.5">
+          <span className="text-[15px] font-semibold">Plan to buy</span>
           <Link
             to="/wishlist"
-            className="flex items-center gap-1 font-mono text-xs text-primary hover:underline"
+            className="flex items-center gap-1 text-[13px] font-medium text-muted-foreground hover:text-foreground"
           >
             <span>Start a list</span>
-            <ArrowRight className="size-3" />
+            <ArrowRight className="size-3.5" />
           </Link>
         </div>
         <Link
           to="/wishlist"
-          className="panel rise-in flex items-center justify-between p-4 transition-colors hover:bg-muted/40"
+          className="panel rise-in flex items-center justify-between gap-3 p-4 transition-colors hover:bg-muted/50"
         >
-          <div className="flex items-center gap-3">
-            <div className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="pastel-lavender grid size-10 shrink-0 place-items-center rounded-xl">
               <Sparkles className="size-4" />
             </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">Save for future purchases</p>
-              <p className="font-mono text-[11px] text-faint">
+            <div className="min-w-0">
+              <p className="truncate text-[14px] font-medium text-foreground">
+                Save for future purchases
+              </p>
+              <p className="truncate text-[12px] text-muted-foreground">
                 Track big goals, stash savings, and buy guilt-free.
               </p>
             </div>
           </div>
-          <ArrowRight className="size-4 text-muted-foreground" />
+          <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
         </Link>
       </section>
     );
@@ -70,56 +71,52 @@ export function WishlistDashboardCard({ userId, currency = "INR" }: WishlistDash
 
   return (
     <section>
-      <div className="flex items-baseline justify-between px-1 mb-2">
-        <div className="flex items-center gap-1.5">
-          <Sparkles className="size-3.5 text-primary" />
-          <span className="label-meta text-muted-foreground">Plan to buy · Top priority</span>
-        </div>
+      <div className="mb-2.5 flex items-center justify-between px-0.5">
+        <span className="text-[15px] font-semibold">Plan to buy</span>
         <Link
           to="/wishlist"
-          className="flex items-center gap-1 font-mono text-xs text-primary hover:underline"
+          className="flex items-center gap-1 text-[13px] font-medium text-muted-foreground hover:text-foreground"
         >
           <span>View all ({allItems.length})</span>
-          <ArrowRight className="size-3" />
+          <ArrowRight className="size-3.5" />
         </Link>
       </div>
 
-      <Link to="/wishlist" className="panel rise-in block p-4 transition-colors hover:bg-muted/30">
-        <div className="flex items-start justify-between gap-2">
+      <Link to="/wishlist" className="panel rise-in block p-4 transition-colors hover:bg-muted/40">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span
                 className={cn(
-                  "rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wider",
+                  "rounded-full px-2.5 py-0.5 text-[11px] font-medium",
                   priorityConfig.className,
                 )}
               >
                 {priorityConfig.label}
               </span>
               {topItem.categories ? (
-                <span className="flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground">
-                  <CategoryIcon name={topItem.categories.icon} className="size-2.5" />
+                <span className="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground">
+                  <CategoryIcon name={topItem.categories.icon} className="size-3" />
                   <span className="truncate">{topItem.categories.name}</span>
                 </span>
               ) : null}
             </div>
-            <h4 className="mt-1.5 truncate font-display text-sm font-semibold text-foreground">
+            <h4 className="mt-2 truncate text-[15px] font-semibold text-foreground">
               {topItem.name}
             </h4>
           </div>
 
-          <div className="text-right">
-            <span className="font-mono text-sm font-medium tabular-nums text-foreground">
+          <div className="shrink-0 text-right">
+            <span className="figure-md block text-[15px] tabular text-foreground">
               {formatMoney(Number(topItem.saved_amount), currency)}
             </span>
-            <span className="block font-mono text-[10px] text-muted-foreground">
+            <span className="block text-[12px] text-muted-foreground tabular">
               of {formatMoney(Number(topItem.price), currency)}
             </span>
           </div>
         </div>
 
-        {/* Progress Bar */}
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
           <div
             className={cn(
               "liquid-fill h-full rounded-full transition-all",
@@ -129,19 +126,18 @@ export function WishlistDashboardCard({ userId, currency = "INR" }: WishlistDash
           />
         </div>
 
-        {/* Subtext */}
-        <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
+        <div className="mt-2 flex items-center justify-between text-[12px] text-muted-foreground tabular">
           <span>{Math.round(savings.progressPct)}% funded</span>
           {savings.stillNeeded > 0 ? (
             topItem.target_date && savings.monthlySaving && !savings.isPast ? (
-              <span className="text-primary font-medium">
+              <span className="font-medium text-foreground">
                 Save {formatMoney(savings.monthlySaving, currency)} / mo
               </span>
             ) : (
               <span>{formatMoney(savings.stillNeeded, currency)} to go</span>
             )
           ) : (
-            <span className="text-good font-medium">Ready to buy!</span>
+            <span className="font-medium text-good">Ready to buy</span>
           )}
         </div>
       </Link>

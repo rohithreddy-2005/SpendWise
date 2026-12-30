@@ -189,7 +189,7 @@ export function WishlistDialog({
                 onChange={(e) => setPrice(e.target.value)}
                 placeholder="0"
                 required
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 tabular text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
               />
             </div>
             <div>
@@ -203,7 +203,7 @@ export function WishlistDialog({
                 value={savedAmount}
                 onChange={(e) => setSavedAmount(e.target.value)}
                 placeholder="0"
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 font-mono text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 tabular text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
               />
             </div>
           </div>

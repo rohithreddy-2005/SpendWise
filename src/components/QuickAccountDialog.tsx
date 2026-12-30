@@ -214,7 +214,7 @@ export function QuickAccountDialog({
                 disabled={hasPostings}
                 onChange={(e) => setOpeningBalance(e.target.value)}
                 placeholder="0"
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2.5 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-60"
+                className="w-full rounded-xl border border-input bg-surface px-3 py-2.5 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-60"
               />
             </div>
 

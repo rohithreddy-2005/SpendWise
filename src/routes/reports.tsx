@@ -66,12 +66,12 @@ export const Route = createFileRoute("/reports")({
 });
 
 const PIE_COLORS = [
-  "var(--color-primary)",
-  "var(--color-good)",
-  "var(--color-warn)",
-  "var(--color-bad)",
-  "var(--color-chart-4)",
-  "var(--color-muted-foreground)",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
 ];
 
 type Period = "weekly" | "monthly";
@@ -177,7 +177,6 @@ function Reports() {
         byDay.set(e.spent_on, (byDay.get(e.spent_on) ?? 0) + Number(e.amount));
       }
     }
-    // Deduct refunds from the refund date (or original expense date when in range)
     for (const r of filteredRefunds) {
       const targetDay = byDay.has(r.occurred_on)
         ? r.occurred_on
@@ -302,23 +301,22 @@ function Reports() {
     selectedDate.getMonth() === new Date().getMonth();
 
   return (
-    <div>
+    <div className="space-y-5 pb-8">
       <PageTitle
         title="Reports"
-        subtitle={`${range.label} · ${view.rows.length} expenses logged`}
+        subtitle={`${range.label} · ${view.rows.length} expense${view.rows.length === 1 ? "" : "s"}`}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
-        <div className="flex rounded-full border border-border bg-surface p-1">
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <div className="flex rounded-full bg-muted p-1">
           {(["weekly", "monthly"] as Period[]).map((p) => (
             <button
               key={p}
+              type="button"
               onClick={() => setPeriod(p)}
               className={cn(
-                "press rounded-full px-4 py-1.5 text-xs font-medium capitalize",
-                period === p
-                  ? "bg-primary text-primary-foreground shadow-jar"
-                  : "text-muted-foreground",
+                "press min-h-10 rounded-full px-4 text-[13px] font-medium capitalize",
+                period === p ? "bg-primary text-primary-foreground" : "text-muted-foreground",
               )}
             >
               {p}
@@ -327,12 +325,12 @@ function Reports() {
         </div>
 
         {period === "monthly" ? (
-          <div className="flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-1">
+          <div className="flex min-h-11 items-center gap-1 rounded-full border border-border bg-surface px-2">
             <button
               type="button"
               onClick={() => setSelectedDate((d) => addMonths(d, -1))}
               aria-label="Previous month"
-              className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -351,85 +349,88 @@ function Reports() {
                 }
               }}
               max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`}
-              className="bg-transparent px-1 text-xs font-medium cursor-pointer outline-none"
+              className="cursor-pointer bg-transparent px-1 text-[13px] font-medium outline-none"
             />
             <button
               type="button"
               disabled={isCurrentMonth}
               onClick={() => setSelectedDate((d) => addMonths(d, 1))}
               aria-label="Next month"
-              className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 transition-colors"
+              className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
             >
               <ChevronRight className="size-4" />
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-1">
+          <div className="flex min-h-11 items-center gap-1 rounded-full border border-border bg-surface px-2">
             <button
               type="button"
               onClick={() => setSelectedDate((d) => addDays(d, -7))}
               aria-label="Previous week"
-              className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <ChevronLeft className="size-4" />
             </button>
-            <span className="px-2 text-xs font-medium text-foreground">{range.label}</span>
+            <span className="px-2 text-[13px] font-medium text-foreground">{range.label}</span>
             <button
               type="button"
               disabled={addDays(weekStart(selectedDate), 7) > new Date()}
               onClick={() => setSelectedDate((d) => addDays(d, 7))}
               aria-label="Next week"
-              className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 transition-colors"
+              className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
             >
               <ChevronRight className="size-4" />
             </button>
           </div>
         )}
 
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 sm:ml-auto">
           <button
+            type="button"
             onClick={exportCsv}
             disabled={view.rows.length === 0}
-            className="press inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3.5 py-2 text-xs font-medium shadow-jar disabled:opacity-40"
+            className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-surface px-4 text-[13px] font-medium hover:bg-muted disabled:opacity-40"
           >
             <Download className="size-3.5" />
             CSV
           </button>
           <button
+            type="button"
             onClick={exportLedgerCsv}
             disabled={ledgerRows.length === 0}
-            className="press inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3.5 py-2 text-xs font-medium shadow-jar disabled:opacity-40"
+            className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-surface px-4 text-[13px] font-medium hover:bg-muted disabled:opacity-40"
           >
             <Download className="size-3.5" />
             Ledger CSV
           </button>
           <button
+            type="button"
             onClick={() => window.print()}
-            className="press inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3.5 py-2 text-xs font-medium shadow-jar"
+            className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-surface px-4 text-[13px] font-medium hover:bg-muted"
           >
             <Printer className="size-3.5" />
-            Print / PDF
+            Print
           </button>
         </div>
       </div>
 
       {/* Search and Category filter */}
-      <div className="mb-5 flex flex-wrap items-center gap-2.5 print:hidden">
-        <div className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+      <div className="flex flex-wrap items-center gap-2.5 print:hidden">
+        <div className="relative min-w-[180px] flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faint" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notes or categories…"
-            className="w-full rounded-xl border border-input bg-surface py-2 pl-9 pr-3 text-xs outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/40"
+            className="min-h-11 w-full rounded-full border border-input bg-surface pl-10 pr-4 text-[13px] outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/40"
           />
         </div>
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
           aria-label="Filter by category"
-          className="rounded-xl border border-input bg-surface px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-ring/40"
+          className="min-h-11 rounded-full border border-input bg-surface px-4 text-[13px] outline-none focus:ring-2 focus:ring-ring/40"
         >
           <option value="all">All categories</option>
           {allCategories.map((c) => (
@@ -440,126 +441,161 @@ function Reports() {
         </select>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Stat
-          label="Total spent (net)"
-          value={formatMoney(view.total, currency)}
-          {...(view.refunds > 0
-            ? {
-                hint: `Gross ${formatMoney(view.grossTotal, currency)} − Refunds ${formatMoney(view.refunds, currency)}`,
-              }
-            : {})}
-        />
-        <Stat label="Daily average" value={formatMoney(view.average, currency)} />
-        <Stat
-          label="Top category"
-          value={view.categories[0]?.name ?? "—"}
-          hint={
-            view.categories[0] ? formatMoney(view.categories[0].value, currency) : "Nothing logged"
-          }
-        />
+      {/* Pastel summary cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="pastel-peach flex min-h-[118px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Total spent (net)</p>
+          <div>
+            <p className="figure-xl text-[clamp(22px,4vw,28px)] leading-tight tabular">
+              {formatMoney(view.total, currency)}
+            </p>
+            {view.refunds > 0 ? (
+              <p className="pastel-sub mt-1 text-[12px]">
+                Gross {formatMoney(view.grossTotal, currency)} − Refunds{" "}
+                {formatMoney(view.refunds, currency)}
+              </p>
+            ) : null}
+          </div>
+        </div>
+        <div className="pastel-blue flex min-h-[118px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Daily average</p>
+          <p className="figure-xl text-[clamp(22px,4vw,28px)] leading-tight tabular">
+            {formatMoney(view.average, currency)}
+          </p>
+        </div>
+        <div className="pastel-lavender flex min-h-[118px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Top category</p>
+          <div>
+            <p className="truncate text-[22px] font-bold leading-tight">
+              {view.categories[0]?.name ?? "—"}
+            </p>
+            <p className="pastel-sub mt-1 text-[12px] tabular">
+              {view.categories[0]
+                ? formatMoney(view.categories[0].value, currency)
+                : "Nothing logged"}
+            </p>
+          </div>
+        </div>
       </div>
 
-      <section className="panel rise-in mt-5 p-4">
-        <h2 className="label-meta mb-4 text-muted-foreground">Daily trend</h2>
-        <div className="h-56">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={view.trend} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="var(--color-border)" />
-              <XAxis
-                dataKey="day"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                width={56}
-                tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
-                tickFormatter={(v: number) => formatMoney(v, currency, true)}
-              />
-              <Tooltip
-                cursor={{ fill: "var(--color-muted)" }}
-                contentStyle={{
-                  background: "var(--color-elevated)",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: 12,
-                  fontSize: 12,
-                }}
-                formatter={(v: number) => formatMoney(v, currency)}
-              />
-              <Bar
-                dataKey="amount"
-                fill="var(--color-primary)"
-                radius={[6, 6, 0, 0]}
-                isAnimationActive={!reduced}
-                animationBegin={120}
-                animationDuration={900}
-                animationEasing="ease-out"
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div className="panel p-4">
-          <h2 className="label-meta mb-2 text-muted-foreground">Where it went</h2>
+      <section className="panel rise-in p-5">
+        <h2 className="mb-4 text-[16px] font-bold">Daily spending trend</h2>
+        {view.rows.length === 0 ? (
+          <div className="grid h-44 place-items-center rounded-2xl bg-muted/50 px-4 text-center text-[13px] text-muted-foreground">
+            No spending logged in {range.label} yet.
+          </div>
+        ) : (
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={view.categories}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={52}
-                  outerRadius={82}
-                  paddingAngle={2}
-                  stroke="none"
-                  isAnimationActive={!reduced}
-                  animationBegin={200}
-                  animationDuration={900}
-                  animationEasing="ease-out"
-                >
-                  {view.categories.map((_, i) => (
-                    <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    background: "var(--color-elevated)",
-                    border: "1px solid var(--color-border)",
-                    borderRadius: 12,
+              <BarChart data={view.trend} margin={{ top: 4, right: 4, left: -12, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="var(--color-border)" />
+                <XAxis
+                  dataKey="day"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{
                     fontSize: 12,
+                    fill: "var(--color-muted-foreground)",
+                    fontFamily: "var(--font-family-sans)",
+                  }}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  width={56}
+                  tick={{
+                    fontSize: 12,
+                    fill: "var(--color-muted-foreground)",
+                    fontFamily: "var(--font-family-sans)",
+                  }}
+                  tickFormatter={(v: number) => formatMoney(v, currency, true)}
+                />
+                <Tooltip
+                  cursor={{ fill: "var(--color-muted)" }}
+                  contentStyle={{
+                    background: "var(--color-popover)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: 14,
+                    fontSize: 13,
+                    fontFamily: "var(--font-family-sans)",
                   }}
                   formatter={(v: number) => formatMoney(v, currency)}
                 />
-              </PieChart>
+                <Bar
+                  dataKey="amount"
+                  fill="var(--chart-1)"
+                  radius={[6, 6, 0, 0]}
+                  isAnimationActive={!reduced}
+                  animationDuration={320}
+                />
+              </BarChart>
             </ResponsiveContainer>
           </div>
+        )}
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="panel p-5">
+          <h2 className="mb-3 text-[16px] font-bold">Where it went</h2>
+          {view.categories.length === 0 ? (
+            <div className="grid h-44 place-items-center rounded-2xl bg-muted/50 px-4 text-center text-[13px] text-muted-foreground">
+              Add expenses to see your category mix.
+            </div>
+          ) : (
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={view.categories}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={54}
+                    outerRadius={84}
+                    paddingAngle={2}
+                    stroke="none"
+                    isAnimationActive={!reduced}
+                    animationDuration={320}
+                  >
+                    {view.categories.map((_, i) => (
+                      <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      background: "var(--color-popover)",
+                      border: "1px solid var(--color-border)",
+                      borderRadius: 14,
+                      fontSize: 13,
+                      fontFamily: "var(--font-family-sans)",
+                    }}
+                    formatter={(v: number) => formatMoney(v, currency)}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
 
-        <div className="panel p-4">
-          <h2 className="label-meta mb-3 text-muted-foreground">By category</h2>
+        <div className="panel p-5">
+          <h2 className="mb-3 text-[16px] font-bold">By category</h2>
           {view.categories.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
+            <p className="py-8 text-center text-[13px] text-muted-foreground">
               Nothing logged in this period yet.
             </p>
           ) : (
-            <ul className="space-y-2.5">
+            <ul className="space-y-3">
               {view.categories.map((c, i) => (
                 <li key={c.name} className="flex items-center gap-3">
                   <span
-                    className="size-2.5 shrink-0 rounded-full"
+                    className="size-3 shrink-0 rounded-full"
                     style={{ background: PIE_COLORS[i % PIE_COLORS.length] }}
                   />
-                  <CategoryIcon name={c.icon} className="size-4 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate text-sm">{c.name}</span>
-                  <span className="font-mono text-[11px] text-faint">
+                  <CategoryIcon name={c.icon} className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{c.name}</span>
+                  <span className="text-[12px] text-muted-foreground tabular">
                     {Math.round((c.value / (view.total || 1)) * 100)}%
                   </span>
-                  <span className="font-mono text-sm tabular-nums">
+                  <span className="text-[14px] font-semibold tabular">
                     {formatMoney(c.value, currency)}
                   </span>
                 </li>
@@ -569,8 +605,8 @@ function Reports() {
         </div>
       </section>
 
-      <section className="mt-4">
-        <h2 className="label-meta mb-3 text-muted-foreground">All expenses in this period</h2>
+      <section className="space-y-3">
+        <h2 className="px-0.5 text-[16px] font-bold">All expenses in this period</h2>
         {expensesError ? (
           <QueryErrorBanner
             message="Couldn't load expenses for this period. Check your connection and retry."
@@ -579,9 +615,9 @@ function Reports() {
         ) : expensesLoading ? (
           <PanelSkeleton rows={4} />
         ) : (
-          <ul className="panel divide-y divide-border/60 overflow-hidden">
+          <ul className="panel divide-y divide-border/70 overflow-hidden">
             {view.rows.length === 0 ? (
-              <li className="px-4 py-8 text-center text-sm text-muted-foreground">
+              <li className="px-4 py-8 text-center text-[13px] text-muted-foreground">
                 {search || categoryFilter !== "all"
                   ? "No expenses matching your filters."
                   : "No expenses yet — log one and it will show up here."}
@@ -599,28 +635,28 @@ function Reports() {
                       setEditingExpense(e);
                     }
                   }}
-                  className="group flex cursor-pointer items-center gap-3.5 px-4 py-3 transition-colors hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
+                  className="group flex min-h-[60px] cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus:bg-muted/50 focus:outline-none"
                 >
-                  <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
+                  <div className="dark-icon-tile grid size-10 shrink-0 place-items-center rounded-xl">
                     <CategoryIcon name={e.categories?.icon ?? "CircleDashed"} className="size-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="truncate text-sm font-medium">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-[14px] font-medium">
                         {e.categories?.name ?? "Other"}
                       </p>
                       {e.is_demo ? (
-                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                          demo
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          Demo
                         </span>
                       ) : null}
                     </div>
-                    <p className="truncate font-mono text-[11px] text-faint">
+                    <p className="truncate text-[12px] text-muted-foreground tabular">
                       {e.spent_on}
                       {e.note ? ` · ${e.note}` : ""}
                     </p>
                   </div>
-                  <span className="font-mono text-sm tabular-nums">
+                  <span className="shrink-0 text-[14px] font-semibold tabular">
                     {formatMoney(Number(e.amount), currency)}
                   </span>
                   <button
@@ -636,7 +672,7 @@ function Reports() {
                       });
                     }}
                     aria-label="Delete expense"
-                    className="rounded-lg p-1.5 text-faint transition-colors hover:text-bad print:hidden"
+                    className="grid size-10 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-muted hover:text-bad print:hidden"
                   >
                     <Trash2 className="size-4" />
                   </button>
@@ -647,23 +683,12 @@ function Reports() {
         )}
       </section>
 
-      {/* Edit Expense Dialog */}
       <EditExpenseDialog
         expense={editingExpense}
         open={!!editingExpense}
         onOpenChange={(open) => !open && setEditingExpense(null)}
         currency={currency}
       />
-    </div>
-  );
-}
-
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="panel p-4">
-      <p className="label-meta text-muted-foreground">{label}</p>
-      <p className="figure-xl mt-1.5 text-2xl">{value}</p>
-      {hint ? <p className="mt-0.5 font-mono text-[11px] text-faint">{hint}</p> : null}
     </div>
   );
 }

@@ -41,15 +41,15 @@ export function BadgeShelf({ earned }: { earned: { code: string; earned_on: stri
   const ordered = [...unlocked, ...locked];
 
   return (
-    <div className="panel rise-in px-4 py-4">
+    <div className="panel rise-in p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="label-meta text-muted-foreground">Achievements</span>
-        <span className="font-mono text-[11px] tabular-nums text-faint">
+        <span className="text-[15px] font-semibold">Achievements</span>
+        <span className="text-[13px] font-medium text-muted-foreground tabular">
           {unlocked.length}/{BADGES.length}
         </span>
       </div>
 
-      <ul className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-6">
+      <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
         {ordered.map((b, i) => {
           const on = map.get(b.code);
           const Icon = BADGE_ICONS[b.icon] ?? Award;
@@ -59,11 +59,9 @@ export function BadgeShelf({ earned }: { earned: { code: string; earned_on: stri
                 title={on ? `${b.name} · earned ${on}` : `Locked — ${b.hint}`}
                 className={cn(
                   "grid size-12 place-items-center rounded-2xl transition-colors",
-                  on
-                    ? "bg-gold/15 text-gold shadow-jar ring-1 ring-gold/35 check-pop"
-                    : "bg-muted text-faint/70",
+                  on ? "pastel-cream check-pop" : "bg-muted text-faint",
                 )}
-                style={on ? { animationDelay: `${i * 45}ms` } : undefined}
+                style={on ? { animationDelay: `${i * 35}ms` } : undefined}
               >
                 {on ? (
                   <Icon className="size-5" strokeWidth={1.9} aria-hidden />
@@ -73,8 +71,8 @@ export function BadgeShelf({ earned }: { earned: { code: string; earned_on: stri
               </span>
               <span
                 className={cn(
-                  "text-[10px] leading-tight",
-                  on ? "text-foreground" : "text-muted-foreground",
+                  "text-[12px] leading-tight",
+                  on ? "font-medium text-foreground" : "text-muted-foreground",
                 )}
               >
                 {on ? b.name : b.hint}

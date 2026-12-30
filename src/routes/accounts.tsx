@@ -5,16 +5,19 @@ import {
   ArrowRight,
   Banknote,
   Building2,
+  CreditCard,
+  HandCoins,
   Landmark,
   Pencil,
   Plus,
   RotateCcw,
   Scale,
   Smartphone,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AppShell, PageTitle } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { QuickAccountDialog } from "@/components/QuickAccountDialog";
 import { PanelSkeleton, QueryErrorBanner } from "@/components/QueryState";
 import {
@@ -26,9 +29,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSession } from "@/hooks/useSession";
+import { useCompleteNetWorth } from "@/lib/investments";
 import {
   ACCOUNT_TYPE_LABEL,
   useAccounts,
+  useNetWorthSummary,
   useReconcileAccount,
   useSetAccountStatus,
   type AccountBalanceRow,
@@ -42,6 +47,7 @@ import {
   sumPaise,
   todayIST,
 } from "@/lib/money";
+import { useUserPreferences, DEFAULT_USER_PREFERENCES } from "@/lib/preferences";
 
 export const Route = createFileRoute("/accounts")({
   ssr: false,
@@ -80,6 +86,11 @@ function accountIcon(type: AccountType) {
 function AccountsPage() {
   const { user, openAuthModal } = useSession();
   const { data: accounts = [], isLoading, isError, refetch } = useAccounts(user?.id);
+  const { data: netWorth } = useNetWorthSummary(user?.id);
+  const { data: completeNetWorth } = useCompleteNetWorth(user?.id);
+  const { data: prefs } = useUserPreferences(user?.id);
+  const modules = (prefs ?? DEFAULT_USER_PREFERENCES).enabled_modules;
+
   const setStatus = useSetAccountStatus();
   const reconcile = useReconcileAccount();
 
@@ -100,15 +111,20 @@ function AccountsPage() {
       const assets = accounts.filter((a) => a.account_class === "asset");
       const active = assets.filter((a) => a.status === "active");
       const archived = assets.filter((a) => a.status === "archived");
-      const activeSum = sumPaise(active.map((a) => Number(a.current_balance_paise ?? 0)));
-      const archivedSum = sumPaise(archived.map((a) => Number(a.current_balance_paise ?? 0)));
       return {
         activeAccounts: active,
         archivedAccounts: archived,
-        activeTotalPaise: activeSum,
-        archivedNonZeroPaise: archivedSum,
+        activeTotalPaise: sumPaise(active.map((a) => Number(a.current_balance_paise ?? 0))),
+        archivedNonZeroPaise: sumPaise(archived.map((a) => Number(a.current_balance_paise ?? 0))),
       };
     }, [accounts]);
+
+  const invMV = Number(completeNetWorth?.investment_market_value_paise ?? 0);
+  const cardOwed =
+    Number(netWorth?.card_owed_paise ?? 0) + Number(netWorth?.archived_card_owed_paise ?? 0);
+  const trackedNet = Number(netWorth?.tracked_net_position_paise ?? activeTotalPaise);
+  const headlineNet =
+    invMV > 0 ? Number(completeNetWorth?.complete_net_worth_paise ?? trackedNet) : trackedNet;
 
   function openCreate() {
     if (!user) {
@@ -179,37 +195,64 @@ function AccountsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageTitle
-          title="Accounts"
-          subtitle="Track cash, bank accounts, and wallets. Balances are calculated strictly from your ledger."
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[14px] text-muted-foreground">
+          Calculated strictly from opening balances and posted ledger transactions.
+        </p>
         <button
           type="button"
           onClick={openCreate}
-          className="press inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+          className="press inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground"
         >
           <Plus className="size-4" />
           Add account
         </button>
       </div>
 
-      {/* Available money summary */}
-      <div className="panel p-5">
-        <p className="label-meta text-muted-foreground">Available money (active accounts)</p>
-        <p className="figure-xl mt-1.5 text-3xl tabular-nums">{formatPaise(activeTotalPaise)}</p>
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          Calculated from each active account&apos;s opening balance plus all posted income,
-          expenses, transfers, refunds, and adjustments.
-        </p>
-        {archivedNonZeroPaise !== 0 ? (
-          <div className="mt-3 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs text-foreground">
-            Archived accounts currently hold{" "}
-            <strong className="font-mono tabular-nums">{formatPaise(archivedNonZeroPaise)}</strong>{" "}
-            (excluded from active total above so balances never disappear silently).
-          </div>
-        ) : null}
+      {/* Pastel summary cards */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="pastel-blue rounded-[22px] p-5">
+          <p className="pastel-sub text-[13px] font-medium">Available liquid balance</p>
+          <p className="figure-xl mt-1.5 text-[28px] tabular-nums lg:text-[32px]">
+            {formatPaise(activeTotalPaise)}
+          </p>
+          <p className="pastel-sub mt-1 text-[13px]">
+            {activeAccounts.length} active account{activeAccounts.length === 1 ? "" : "s"}
+          </p>
+        </div>
+
+        <div className="pastel-lavender rounded-[22px] p-5">
+          <p className="pastel-sub text-[13px] font-medium">
+            {invMV > 0 ? "Complete net worth" : "Tracked net position"}
+          </p>
+          <p className="figure-xl mt-1.5 text-[28px] tabular-nums lg:text-[32px]">
+            {formatPaise(headlineNet)}
+          </p>
+          <p className="pastel-sub mt-1 text-[13px]">
+            {invMV > 0
+              ? `Includes ${formatPaise(invMV)} investments`
+              : "Excludes credit limits & reward points"}
+          </p>
+        </div>
+
+        <div className="pastel-peach rounded-[22px] p-5 sm:col-span-2 lg:col-span-1">
+          <p className="pastel-sub text-[13px] font-medium">Card outstanding</p>
+          <p className="figure-xl mt-1.5 text-[28px] tabular-nums lg:text-[32px]">
+            {formatPaise(cardOwed)}
+          </p>
+          <p className="pastel-sub mt-1 text-[13px]">Kept separate from available cash</p>
+        </div>
       </div>
+
+      {archivedNonZeroPaise !== 0 ? (
+        <div className="pastel-cream rounded-2xl px-4 py-3 text-[13px]">
+          Archived accounts currently hold{" "}
+          <strong className="font-semibold tabular-nums">
+            {formatPaise(archivedNonZeroPaise)}
+          </strong>{" "}
+          (excluded from active total above so balances never disappear silently).
+        </div>
+      ) : null}
 
       {isError ? (
         <QueryErrorBanner
@@ -221,100 +264,101 @@ function AccountsPage() {
       {isLoading ? (
         <PanelSkeleton rows={3} />
       ) : !user ? (
-        <div className="panel p-8 text-center">
-          <p className="text-sm text-muted-foreground">
+        <div className="rounded-2xl bg-muted/50 p-8 text-center">
+          <p className="text-[15px] text-muted-foreground">
             Sign in or continue as a guest to set up your cash, bank, and wallet accounts.
           </p>
           <button
             type="button"
             onClick={() => openAuthModal("Sign in to create and manage your accounts.")}
-            className="press mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+            className="press mt-4 min-h-11 rounded-full bg-primary px-6 text-[14px] font-medium text-primary-foreground"
           >
             Sign in
           </button>
         </div>
       ) : activeAccounts.length === 0 ? (
-        <div className="panel flex flex-col items-center p-10 text-center">
-          <div className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+        <div className="flex flex-col items-center rounded-2xl bg-muted/50 p-10 text-center">
+          <span className="pastel-blue grid size-12 place-items-center rounded-2xl">
             <Landmark className="size-6" />
-          </div>
-          <h2 className="mt-4 font-display text-lg font-semibold">Add your first account</h2>
-          <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
+          </span>
+          <h2 className="mt-4 text-[18px] font-semibold">Add your first account</h2>
+          <p className="mt-1.5 max-w-sm text-[14px] text-muted-foreground">
             Start with Cash, a Savings bank account, or a digital wallet. Opening balances set your
             starting amount and never count as income.
           </p>
           <button
             type="button"
             onClick={openCreate}
-            className="press mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+            className="press mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-[14px] font-medium text-primary-foreground"
           >
             <Plus className="size-4" />
             Create account
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="divide-y divide-border rounded-[20px] bg-muted/35 px-2 sm:px-4">
           {activeAccounts.map((acct) => {
             const Icon = accountIcon((acct.account_type as AccountType) ?? "custom");
             const bal = Number(acct.current_balance_paise ?? 0);
             return (
-              <div key={acct.id} className="panel flex flex-col gap-4 p-5">
-                <div className="flex items-start gap-3">
-                  <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                    <Icon className="size-5" strokeWidth={1.75} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-display text-base font-semibold">{acct.name}</h3>
-                    <p className="text-xs text-muted-foreground">
+              <div
+                key={acct.id}
+                className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <span className="dark-icon-tile grid size-11 shrink-0 place-items-center rounded-[13px]">
+                    <Icon className="size-5" strokeWidth={1.85} />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-[16px] font-semibold">{acct.name}</h3>
+                    <p className="truncate text-[13px] text-muted-foreground">
                       {ACCOUNT_TYPE_LABEL[(acct.account_type as AccountType) ?? "custom"]}
                       {acct.institution_name ? ` · ${acct.institution_name}` : ""}
+                      {" · Opening "}
+                      {formatPaise(Number(acct.opening_balance_paise ?? 0))}
                     </p>
                   </div>
-                  <p className="font-mono text-lg font-semibold tabular-nums">{formatPaise(bal)}</p>
                 </div>
 
-                <div className="rounded-xl bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
-                  Opening balance: {formatPaise(Number(acct.opening_balance_paise ?? 0))} as of{" "}
-                  {acct.opening_balance_date}
-                  {acct.description ? ` · ${acct.description}` : ""}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <Link
-                    to="/transactions"
-                    search={{ account: acct.id! }}
-                    className="press inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-muted"
-                  >
-                    Transactions
-                    <ArrowRight className="size-3" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => openReconcile(acct)}
-                    className="press inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-muted"
-                  >
-                    <Scale className="size-3" />
-                    Reconcile
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditing(acct);
-                      setCreateOpen(true);
-                    }}
-                    className="press inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-muted"
-                  >
-                    <Pencil className="size-3" />
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleArchive(acct)}
-                    className="press ml-auto inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    <Archive className="size-3" />
-                    Archive
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                  <p className="text-[18px] font-semibold tabular-nums">{formatPaise(bal)}</p>
+                  <div className="flex items-center gap-1.5">
+                    <Link
+                      to="/transactions"
+                      search={{ account: acct.id! }}
+                      className="press inline-flex min-h-10 items-center gap-1 rounded-full border border-border bg-background px-3 text-[13px] font-medium hover:bg-muted"
+                    >
+                      Activity
+                      <ArrowRight className="size-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => openReconcile(acct)}
+                      aria-label={`Reconcile ${acct.name}`}
+                      className="press grid size-10 place-items-center rounded-full border border-border bg-background hover:bg-muted"
+                    >
+                      <Scale className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditing(acct);
+                        setCreateOpen(true);
+                      }}
+                      aria-label={`Edit ${acct.name}`}
+                      className="press grid size-10 place-items-center rounded-full border border-border bg-background hover:bg-muted"
+                    >
+                      <Pencil className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleArchive(acct)}
+                      aria-label={`Archive ${acct.name}`}
+                      className="press grid size-10 place-items-center rounded-full border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      <Archive className="size-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -322,31 +366,79 @@ function AccountsPage() {
         </div>
       )}
 
+      {/* Quick shortcuts to extended account modules */}
+      {modules.cards || modules.loans || modules.investments ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {modules.cards ? (
+            <Link
+              to="/cards"
+              className="pastel-cream press flex items-center justify-between gap-3 rounded-2xl p-4"
+            >
+              <span className="flex items-center gap-3">
+                <span className="white-icon-tile grid size-10 place-items-center rounded-xl">
+                  <CreditCard className="size-4" />
+                </span>
+                <span className="text-[15px] font-semibold">Credit cards</span>
+              </span>
+              <ArrowRight className="size-4 opacity-70" />
+            </Link>
+          ) : null}
+          {modules.loans ? (
+            <Link
+              to="/loans"
+              className="pastel-peach press flex items-center justify-between gap-3 rounded-2xl p-4"
+            >
+              <span className="flex items-center gap-3">
+                <span className="white-icon-tile grid size-10 place-items-center rounded-xl">
+                  <HandCoins className="size-4" />
+                </span>
+                <span className="text-[15px] font-semibold">Loans &amp; EMIs</span>
+              </span>
+              <ArrowRight className="size-4 opacity-70" />
+            </Link>
+          ) : null}
+          {modules.investments ? (
+            <Link
+              to="/investments"
+              className="pastel-lavender press flex items-center justify-between gap-3 rounded-2xl p-4"
+            >
+              <span className="flex items-center gap-3">
+                <span className="white-icon-tile grid size-10 place-items-center rounded-xl">
+                  <TrendingUp className="size-4" />
+                </span>
+                <span className="text-[15px] font-semibold">Investments</span>
+              </span>
+              <ArrowRight className="size-4 opacity-70" />
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+
       {archivedAccounts.length > 0 ? (
-        <section className="pt-2">
+        <section>
           <button
             type="button"
             onClick={() => setShowArchived((s) => !s)}
-            className="text-xs font-medium text-muted-foreground hover:text-foreground"
+            className="min-h-10 text-[13px] font-medium text-muted-foreground hover:text-foreground"
           >
             {showArchived ? "Hide" : "Show"} archived accounts ({archivedAccounts.length})
           </button>
           {showArchived ? (
-            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="mt-2 divide-y divide-border rounded-2xl bg-muted/40 px-4">
               {archivedAccounts.map((acct) => (
-                <div key={acct.id} className="panel flex items-center gap-3 p-4 opacity-80">
+                <div key={acct.id} className="flex items-center gap-3 py-3.5 opacity-85">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{acct.name}</p>
-                    <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                    <p className="truncate text-[15px] font-medium">{acct.name}</p>
+                    <p className="text-[13px] text-muted-foreground tabular-nums">
                       Balance: {formatPaise(Number(acct.current_balance_paise ?? 0))}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void handleToggleArchive(acct)}
-                    className="press inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                    className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-[13px] font-medium hover:bg-muted"
                   >
-                    <RotateCcw className="size-3" />
+                    <RotateCcw className="size-3.5" />
                     Restore
                   </button>
                 </div>
@@ -377,19 +469,19 @@ function AccountsPage() {
             {reconcileErr ? (
               <div
                 role="alert"
-                className="rounded-xl border border-bad/40 bg-bad/5 px-3 py-2 text-xs text-bad"
+                className="rounded-xl border border-bad/40 bg-bad/5 px-3 py-2 text-[13px] text-bad"
               >
                 {reconcileErr}
               </div>
             ) : null}
-            <div className="rounded-xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <div className="rounded-xl bg-muted/60 px-3.5 py-2.5 text-[13px] text-muted-foreground">
               Current recorded balance:{" "}
-              <strong className="font-mono text-foreground tabular-nums">
+              <strong className="font-semibold text-foreground tabular-nums">
                 {formatPaise(Number(reconciling?.current_balance_paise ?? 0))}
               </strong>
             </div>
             <div>
-              <label htmlFor="rec-actual" className="label-meta mb-1 block text-muted-foreground">
+              <label htmlFor="rec-actual" className="label-meta mb-1.5 block text-muted-foreground">
                 Actual balance (₹)
               </label>
               <input
@@ -399,11 +491,11 @@ function AccountsPage() {
                 value={actualInput}
                 onChange={(e) => setActualInput(e.target.value)}
                 required
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2.5 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                className="min-h-12 w-full rounded-xl border border-input bg-background px-3.5 text-[15px] tabular-nums outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
             <div>
-              <label htmlFor="rec-date" className="label-meta mb-1 block text-muted-foreground">
+              <label htmlFor="rec-date" className="label-meta mb-1.5 block text-muted-foreground">
                 Date (IST)
               </label>
               <input
@@ -412,11 +504,11 @@ function AccountsPage() {
                 value={reconcileDate}
                 onChange={(e) => setReconcileDate(e.target.value)}
                 required
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                className="min-h-12 w-full rounded-xl border border-input bg-background px-3.5 text-[15px] outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
             <div>
-              <label htmlFor="rec-note" className="label-meta mb-1 block text-muted-foreground">
+              <label htmlFor="rec-note" className="label-meta mb-1.5 block text-muted-foreground">
                 Note (optional)
               </label>
               <input
@@ -426,21 +518,21 @@ function AccountsPage() {
                 onChange={(e) => setReconcileNote(e.target.value)}
                 placeholder="e.g. Counted wallet notes"
                 maxLength={240}
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                className="min-h-12 w-full rounded-xl border border-input bg-background px-3.5 text-[15px] outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
             <DialogFooter className="pt-2">
               <button
                 type="button"
                 onClick={() => setReconciling(null)}
-                className="press rounded-xl border border-border px-4 py-2 text-sm text-muted-foreground hover:bg-muted"
+                className="press min-h-11 rounded-full border border-border px-5 text-[14px] text-muted-foreground hover:bg-muted"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={reconcileBusy}
-                className="press rounded-xl bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                className="press min-h-11 rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground disabled:opacity-50"
               >
                 {reconcileBusy ? "Saving..." : "Save adjustment"}
               </button>

@@ -237,8 +237,8 @@ export function CardActionsDialog({
       desc: "Records an expense on this card once (works for purchases, annual fees, interest, and late charges).",
     },
     repayment: {
-      title: `Pay card · ${card.name}`,
-      desc: "Moves money from a bank/cash account to this card. Never counts as a duplicate expense. Overpayments stay as a credit balance.",
+      title: `Record card payment · ${card.name}`,
+      desc: "Logs a transfer from a bank or cash account to this card after you pay in your bank app. Never counts as a duplicate expense. Overpayments stay as a credit balance.",
     },
     cashback: {
       title: `Cashback & rewards · ${card.name}`,
@@ -339,7 +339,7 @@ export function CardActionsDialog({
                 onChange={(e) => setAmount(e.target.value)}
                 required={mode !== "statement"}
                 placeholder="e.g. 4000"
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
 
@@ -355,7 +355,7 @@ export function CardActionsDialog({
                   value={minDue}
                   onChange={(e) => setMinDue(e.target.value)}
                   placeholder="Optional"
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </div>
             ) : (

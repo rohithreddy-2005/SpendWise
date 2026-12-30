@@ -87,29 +87,44 @@ SpendItWise is a **completely free, privacy-first, comprehensive personal financ
 
 ---
 
-## 6. Approved Design Direction (Deferred to Phase 2C)
+## 6. Approved Design Direction (Implemented — Reference-Refined Soft Pastel System)
 
-Premium minimalist fintech UI/UX with accessible semantic colors, consistent typography, tabular financial numerals (`font-variant-numeric: tabular-nums`), subtle transitions, refined spacing, and responsive mobile-first layouts.
+Premium minimalist fintech UI/UX with self-hosted **Inter Variable** (100% offline, tabular lining numerals, zero serif/monospace/uppercase noise), slim dark desktop rail framing a `28px`-rounded workspace, native Android 5-tab bottom bar (**Home | Activity | Add | Accounts | More**), soft pastel financial summary cards, minimal borders/shadows, and independently crafted Light and Dark tonal surfaces.
 
-### Emerald Light Theme
+### Light Mode (Workspace inside `#141517` slim desktop rail)
 
-| Token      | Hex       |
-| :--------- | :-------- |
-| Background | `#F4F6F2` |
-| Surface    | `#FFFFFF` |
-| Primary    | `#174C3B` |
-| Accent     | `#68B391` |
-| Text       | `#18251E` |
+| Token          | Hex       |
+| :------------- | :-------- |
+| Workspace bg   | `#FFFFFF` |
+| Elevated       | `#F4F5F7` |
+| Desktop rail   | `#141517` |
+| Primary text   | `#141517` |
+| Secondary text | `#5F646D` |
+| Divider        | `#EDEEF0` |
+| Pastel Blue    | `#E3EFFB` |
+| Pastel Lavender| `#ECE5F6` |
+| Pastel Mint    | `#DFF3E4` |
+| Pastel Cream   | `#F7F1D9` |
+| Pastel Peach   | `#F8E4DC` |
+| Feature Card   | `#16171A` |
 
-### Obsidian Dark Theme
+### Dark Mode (Workspace inside `#0A0B0D` slim desktop rail)
 
-| Token            | Hex       |
-| :--------------- | :-------- |
-| Background       | `#101010` |
-| Surface          | `#1D1D1D` |
-| Elevated surface | `#292929` |
-| Accent           | `#C6E8A0` |
-| Text             | `#F5F5F5` |
+| Token          | Hex       |
+| :------------- | :-------- |
+| Workspace bg   | `#16181C` |
+| Surface        | `#1D2026` |
+| Elevated       | `#252830` |
+| Desktop rail   | `#0A0B0D` |
+| Primary text   | `#F3F4F6` |
+| Secondary text | `#A2A7B1` |
+| Divider        | `#2A2D35` |
+| Muted Blue     | `#223547` |
+| Muted Lavender | `#312940` |
+| Muted Mint     | `#1F362B` |
+| Muted Cream    | `#383323` |
+| Muted Peach    | `#422D27` |
+| Feature Card   | `#24272E` |
 
 ---
 

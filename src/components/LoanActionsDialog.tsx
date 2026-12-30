@@ -235,7 +235,7 @@ export function LoanActionsDialog({
                   <button
                     type="button"
                     onClick={() => setPrincipal(paiseToInputString(remaining))}
-                    className="text-[10px] font-medium text-primary hover:underline"
+                    className="text-[11px] font-medium text-primary hover:underline"
                   >
                     Foreclose full
                   </button>
@@ -248,7 +248,7 @@ export function LoanActionsDialog({
                 value={principal}
                 onChange={(e) => setPrincipal(e.target.value)}
                 required={mode !== "payment"}
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
             <div>
@@ -278,7 +278,7 @@ export function LoanActionsDialog({
                   inputMode="decimal"
                   value={interest}
                   onChange={(e) => setInterest(e.target.value)}
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </div>
               <div>
@@ -291,7 +291,7 @@ export function LoanActionsDialog({
                   inputMode="decimal"
                   value={fee}
                   onChange={(e) => setFee(e.target.value)}
-                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                  className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </div>
             </div>

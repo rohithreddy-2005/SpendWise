@@ -191,7 +191,7 @@ function Insights() {
               >
                 <div>
                   <p className="text-sm font-medium">{r.name}</p>
-                  <p className="font-mono text-[11px] text-muted-foreground">
+                  <p className="tabular text-[11px] text-muted-foreground">
                     {formatMoney(r.spent, currency)} of {formatMoney(r.limit, currency)}
                   </p>
                 </div>
@@ -222,7 +222,7 @@ function Insights() {
                   strokeWidth={1.9}
                 />
                 <div>
-                  <h3 className="font-display text-[15px] font-semibold leading-snug">{i.title}</h3>
+                  <h3 className="text-[15px] font-semibold leading-snug">{i.title}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{i.body}</p>
                 </div>
               </div>

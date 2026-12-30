@@ -71,9 +71,7 @@ export function AiChatPanel() {
             <MessageCircle className="size-[17px]" strokeWidth={1.9} />
           </span>
           <div>
-            <h2 className="font-display text-[15px] font-semibold leading-tight">
-              Ask about your money
-            </h2>
+            <h2 className="text-[15px] font-semibold leading-tight">Ask about your money</h2>
             <p className="label-meta text-faint">Answers built from what you actually spent</p>
           </div>
         </div>
@@ -111,7 +109,7 @@ export function AiChatPanel() {
           />
           <div className="sheet-in flex max-h-[86vh] flex-col rounded-t-3xl border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
             <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-              <h3 className="font-display text-[15px] font-semibold">Your money coach</h3>
+              <h3 className="text-[15px] font-semibold">Your money coach</h3>
               <div className="flex items-center gap-1">
                 {turns.length ? (
                   <button
@@ -138,7 +136,7 @@ export function AiChatPanel() {
             <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
               {turns.length === 0 && !chat.isPending ? (
                 <div className="space-y-2 py-6 text-center">
-                  <p className="font-display text-lg">What would you like to know?</p>
+                  <p className="text-lg">What would you like to know?</p>
                   <p className="text-sm text-muted-foreground">
                     Ask anything about your spending this month.
                   </p>

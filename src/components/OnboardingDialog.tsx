@@ -102,11 +102,11 @@ function OnboardingForm({
   return (
     <>
       <DialogHeader>
-        <div className="mb-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-accent-foreground">
+        <div className="mb-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground">
           <Sparkles className="size-3" />
           Step {step} of 2
         </div>
-        <DialogTitle className="font-display text-2xl font-semibold">
+        <DialogTitle className="text-2xl font-semibold">
           {step === 1 ? "Personalize SpendItWise" : "Choose your visible modules"}
         </DialogTitle>
         <DialogDescription>
@@ -175,7 +175,7 @@ function OnboardingForm({
                     )}
                   >
                     <span className="block text-xs font-semibold text-foreground">{opt.label}</span>
-                    <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground">
+                    <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
                       {opt.hint}
                     </span>
                   </button>

@@ -1,10 +1,22 @@
 # SpendItWise Development Status & Session Log
 
-**Last Updated:** 2026-12-30 (Phases 3A–3E Complete — Full Product Roadmap Implemented on Localhost Dev DB)  
+**Last Updated:** 2026-12-30 (Reference-Refined Soft Pastel + Slim Dark Rail + Inter Variable Redesign Complete)  
 **Branch:** `phase1a-security` (authenticated exclusively as `rohithreddy-2005` via repo-local `.git/spendwise-gh-cred.ps1`)  
-**Active Pre-Launch Dev Supabase Ref:** `oxsnubephyhdpjrldzqz` (restored `ACTIVE_HEALTHY`; localhost only, single user, test data only, free tier)  
-**Prior Checkpoint Commit:** `cda2f78` (Phase 3A pushed; Phases 3B–3E commit follows)  
-**Status:** **Phases 1A, 1B, 2A, 2B, 2C, 2D, 2E, 3A, 3B, 3C, 3D & 3E COMPLETE** — **41/41** migrations applied, **16/16** Phase 3A/3B rolled-back PostgreSQL checks passed, **90/90** Vitest unit tests passed (`8` guarded HTTP DB tests skipped), **Phase 3A & 3B–3E Playwright E2E passed** (`0` console/page errors, `0` overflow at `360px`), zero security/performance errors, live dev server running at **`http://localhost:8080`**. Postponed items remain live AI API integration, Vercel deployment, and merge into `main`.
+**Active Pre-Launch Dev Supabase Ref:** `oxsnubephyhdpjrldzqz` (`ACTIVE_HEALTHY`; localhost only, single user, test data only, free tier)  
+**Prior Checkpoint Commit:** `51c92d7` (Mobile App Readiness & PWA Verification pushed; full redesign commit follows)  
+**Status:** **Phases 1A–3E + Full Reference-Refined UI/UX Redesign COMPLETE** — **41/41** migrations intact, **0** TypeScript errors, **0** ESLint errors/warnings, **93/93** Vitest unit tests passed (`8` guarded HTTP DB tests skipped), **`e2e/pwa-mobile.spec.ts` PASSED** on prod build `4173` (`SW` v4 activated, `47` safe static cached URLs), **`e2e/redesign-audit.spec.ts` PASSED** (`OVERFLOWS: []` across `320/360/390/430/768/1024/1440/1920px`, Light & Dark, `0` page errors), live production preview running at **`http://localhost:4173`**. Postponed: live AI API integration, Vercel deployment, merge into `main`, and deleting tracked synthetic Playwright guest users.
+
+---
+
+## 0. Latest Completed Run (Full Redesign Rollout, 2026-12-30)
+
+- **Visual System:** Self-hosted offline **Inter Variable** (`public/fonts/inter-latin-wght.woff2` + `inter-latin-ext-wght.woff2` covering `₹`), slim `#141517` / `#0A0B0D` expandable desktop icon rail framing a `28px`-rounded workspace, native Android 5-tab bottom bar (**Home | Activity | Add | Accounts | More**), soft pastel cards (Blue / Lavender / Mint / Cream / Peach + muted Dark tonal equivalents), dark `#16171A` action card (`"Review & record payment"`), zero legacy `font-display` / `font-mono` / `shadow-jar` / `uppercase` / `tracking-*` classes across all app routes & components.
+- **Branding & PWA:** New cream/obsidian stacked-chevron `<BrandMark />`, `public/spenditwise-icon.svg`, regenerated `favicon.ico`, `pwa-192x192.png`, `pwa-512x512.png`, `pwa-maskable-512x512.png`, `apple-touch-icon.png`, updated `manifest.webmanifest` (`#141517` / `#FFFFFF`), and `sw.js` bumped to **`spenditwise-shell-v4`** precaching self-hosted fonts & brand icons while preserving strict auth/API privacy.
+- **Complete Route Coverage:** Redesigned/harmonized `/`, `/transactions`, `/accounts`, `/add`, `/cards`, `/reports`, `/profile` (Material 3 `role="switch"` toggles + Achievements/Streaks moved cleanly off Home), `/auth`, `/loans`, `/investments`, `/budgets`, `/wishlist`, `/recurring`, `/import`, `/simulator`, `/friends`, `/insights`, and shared dialogs/components.
+- **Icons & Polish:** Added missing Lucide icon mappings (`Briefcase`, `Percent`, `FileMinus2`, `TrendingDown`, `TrendingUp`, `Coins`, `Wallet`, `Laptop`, `Store`, `CircleDollarSign`, `Award`) in `categoryIcons.ts`; eliminated duplicate `PageTitle` headings and duplicate header `"Sign in"` pill; moved toasts to `bottom-center` above bottom nav bar; fixed `320px` `"Clear"` clipping; made Accounts action buttons symmetrical; softened selected card ring.
+- **Live Preview Gallery:** [redesign_preview_gallery.md](file:///C:/Users/andem/.gemini/antigravity/brain/cd78deb0-4945-43c5-9ec4-5ad46a601158/redesign_preview_gallery.md)
+- **Honest Test Coverage Note:** `tests/db-security.test.ts` (8 HTTP tests) remains skipped by the prod-ref safety guard; legacy Playwright specs (`smoke.spec.ts`, `ledger.spec.ts`, `phase2c.spec.ts`, `phase2e.spec.ts`, `phase3a.spec.ts`, `phase3_all.spec.ts` targeting `localhost:8080`) were NOT re-run in this pass (selectors in `phase2c.spec.ts` and `phase2e.spec.ts` were updated to match the new design).
+- **Tracked Synthetic Playwright Guest Users (`scratch/.playwright_created_users.json`):** `15` anonymous guest UUIDs tracked, **not deleted** awaiting explicit user approval; all `13` pre-existing accounts untouched.
 
 ---
 

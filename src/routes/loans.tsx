@@ -170,25 +170,29 @@ function LoansPage() {
 
       {/* Summary strip */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="panel px-4 py-4">
-          <p className="label-meta text-muted-foreground">Loan principal owed</p>
-          <p className="figure-md mt-1.5 text-2xl tabular-nums">{formatPaise(totals.loanOwed)}</p>
+        <div className="pastel-peach flex min-h-[118px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Loan principal owed</p>
+          <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
+            {formatPaise(totals.loanOwed)}
+          </p>
         </div>
-        <div className="panel px-4 py-4">
-          <p className="label-meta text-muted-foreground">Personal debts owed</p>
-          <p className="figure-md mt-1.5 text-2xl tabular-nums">
+        <div className="pastel-cream flex min-h-[118px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Personal debts owed</p>
+          <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
             {formatPaise(totals.otherPayable)}
           </p>
         </div>
-        <div className="panel px-4 py-4">
-          <p className="label-meta text-muted-foreground">Owed to you</p>
-          <p className="figure-md mt-1.5 text-2xl text-good tabular-nums">
+        <div className="pastel-mint flex min-h-[118px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Owed to you</p>
+          <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
             {formatPaise(totals.receivables)}
           </p>
         </div>
-        <div className="panel px-4 py-4">
-          <p className="label-meta text-muted-foreground">Total interest paid</p>
-          <p className="figure-md mt-1.5 text-2xl tabular-nums">{formatPaise(totals.intPaid)}</p>
+        <div className="pastel-blue flex min-h-[118px] flex-col justify-between rounded-[20px] p-4">
+          <p className="pastel-sub text-[13px] font-medium">Total interest paid</p>
+          <p className="figure-xl text-[clamp(20px,4vw,26px)] leading-tight tabular-nums">
+            {formatPaise(totals.intPaid)}
+          </p>
         </div>
       </section>
 
@@ -242,9 +246,7 @@ function LoansPage() {
           <div className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
             <HandCoins className="size-6" />
           </div>
-          <h2 className="mt-4 font-display text-lg font-semibold">
-            Nothing tracked in this tab yet
-          </h2>
+          <h2 className="mt-4 text-lg font-semibold">Nothing tracked in this tab yet</h2>
           <p className="mt-1.5 max-w-sm text-xs text-muted-foreground">
             {tab === "receivables"
               ? "Record money lent to friends or family — creating a receivable is never counted as an expense."
@@ -288,7 +290,7 @@ function LoansPage() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="truncate font-display text-base font-semibold">{l.name}</h3>
+                      <h3 className="truncate text-base font-semibold">{l.name}</h3>
                       <p className="text-xs text-muted-foreground">
                         {l.counterparty_name} ·{" "}
                         {LOAN_CATEGORY_LABEL[(l.loan_category as LoanCategory) ?? "custom"]}
@@ -300,13 +302,13 @@ function LoansPage() {
                     <div className="text-right">
                       <p
                         className={cn(
-                          "font-mono text-lg font-semibold tabular-nums",
+                          "tabular text-lg font-semibold tabular-nums",
                           isLent ? "text-good" : "text-foreground",
                         )}
                       >
                         {formatPaise(rem)}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground">
                         {l.loan_status === "closed"
                           ? "Closed / settled"
                           : isLent
@@ -333,7 +335,7 @@ function LoansPage() {
                     <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                       <CalendarClock className="size-3.5 text-primary" />
                       Next due:{" "}
-                      <strong className="font-mono text-foreground">{l.next_due_date}</strong>
+                      <strong className="tabular text-foreground">{l.next_due_date}</strong>
                       {l.next_installment_paise
                         ? ` · Est. ${formatPaise(Number(l.next_installment_paise))}`
                         : ""}
@@ -413,9 +415,7 @@ function LoansPage() {
             <section className="panel space-y-5 p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-lg font-semibold">
-                    {selectedLoan.name} details
-                  </h2>
+                  <h2 className="text-lg font-semibold">{selectedLoan.name} details</h2>
                   <p className="text-xs text-muted-foreground">
                     Principal repaid:{" "}
                     {formatPaise(Number(selectedLoan.principal_repaid_paise ?? 0))} ·{" "}
@@ -428,7 +428,7 @@ function LoansPage() {
                   </p>
                 </div>
                 {selectedLoan.computed_emi_paise ? (
-                  <span className="rounded-xl bg-primary/10 px-3 py-1 font-mono text-xs font-medium text-primary">
+                  <span className="rounded-xl bg-primary/10 px-3 py-1 tabular text-xs font-medium text-primary">
                     Est. EMI: {formatPaise(Number(selectedLoan.computed_emi_paise))}
                   </span>
                 ) : null}
@@ -460,21 +460,21 @@ function LoansPage() {
                       <tbody className="divide-y divide-border/60">
                         {installments.map((inst) => (
                           <tr key={inst.id}>
-                            <td className="py-2 pr-2 font-mono">{inst.installment_no}</td>
-                            <td className="py-2 pr-2 font-mono">{inst.due_date}</td>
-                            <td className="py-2 pr-2 text-right font-mono tabular-nums">
+                            <td className="py-2 pr-2 tabular">{inst.installment_no}</td>
+                            <td className="py-2 pr-2 tabular">{inst.due_date}</td>
+                            <td className="py-2 pr-2 text-right tabular-nums">
                               {formatPaise(Number(inst.estimated_principal_paise))}
                             </td>
-                            <td className="py-2 pr-2 text-right font-mono tabular-nums">
+                            <td className="py-2 pr-2 text-right tabular-nums">
                               {formatPaise(Number(inst.estimated_interest_paise))}
                             </td>
-                            <td className="py-2 pr-2 text-right font-mono font-semibold tabular-nums">
+                            <td className="py-2 pr-2 text-right tabular font-semibold tabular-nums">
                               {formatPaise(Number(inst.estimated_total_paise))}
                             </td>
                             <td className="py-2 pr-2">
                               <span
                                 className={cn(
-                                  "rounded-full px-2 py-0.5 text-[10px] font-medium capitalize",
+                                  "rounded-full px-2 py-0.5 text-[11px] font-medium capitalize",
                                   inst.status === "paid"
                                     ? "bg-good/15 text-good"
                                     : inst.status === "partial"
@@ -499,7 +499,7 @@ function LoansPage() {
                                   Record actual
                                 </button>
                               ) : inst.actual_paid_on ? (
-                                <span className="font-mono text-[10px] text-muted-foreground">
+                                <span className="tabular text-[11px] text-muted-foreground">
                                   Paid {inst.actual_paid_on}
                                 </span>
                               ) : (
@@ -539,7 +539,7 @@ function LoansPage() {
                             {g.group_kind.replace(/_/g, " ")}
                             {g.status === "voided" ? " · Voided" : ""}
                           </p>
-                          <p className="font-mono text-[11px] text-muted-foreground">
+                          <p className="tabular text-[11px] text-muted-foreground">
                             {g.occurred_on} · Prin {formatPaise(Number(g.principal_paise))}
                             {Number(g.interest_paise) > 0
                               ? ` · Int ${formatPaise(Number(g.interest_paise))}`

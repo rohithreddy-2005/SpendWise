@@ -245,7 +245,7 @@ export function CreditCardDialog({ open, onOpenChange, editing }: CreditCardDial
                 onChange={(e) => setLimit(e.target.value)}
                 placeholder="e.g. 125000"
                 required
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
           </div>
@@ -263,7 +263,7 @@ export function CreditCardDialog({ open, onOpenChange, editing }: CreditCardDial
                 value={statementDay}
                 onChange={(e) => setStatementDay(e.target.value)}
                 required
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
             <div>
@@ -295,7 +295,7 @@ export function CreditCardDialog({ open, onOpenChange, editing }: CreditCardDial
                 value={dueDay}
                 onChange={(e) => setDueDay(e.target.value)}
                 required
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
           ) : (
@@ -314,7 +314,7 @@ export function CreditCardDialog({ open, onOpenChange, editing }: CreditCardDial
                 value={dueOffsetDays}
                 onChange={(e) => setDueOffsetDays(e.target.value)}
                 required
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
           )}
@@ -336,7 +336,7 @@ export function CreditCardDialog({ open, onOpenChange, editing }: CreditCardDial
                     value={openingInput}
                     onChange={(e) => setOpeningInput(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                   />
                 </div>
                 <div>
@@ -399,7 +399,7 @@ export function CreditCardDialog({ open, onOpenChange, editing }: CreditCardDial
                     value={last4}
                     onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
                     placeholder="1234"
-                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                   />
                 </div>
                 <div>
@@ -436,7 +436,7 @@ export function CreditCardDialog({ open, onOpenChange, editing }: CreditCardDial
                     value={annualFee}
                     onChange={(e) => setAnnualFee(e.target.value)}
                     placeholder="0"
-                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                    className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
                   />
                 </div>
                 <div>

@@ -280,7 +280,7 @@ export function RecurringRuleDialog({
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="999"
                 required
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
           </div>
@@ -314,7 +314,7 @@ export function RecurringRuleDialog({
                 value={intervalCount}
                 onChange={(e) => setIntervalCount(e.target.value)}
                 required
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
               />
             </div>
           </div>
@@ -461,7 +461,7 @@ export function RecurringRuleDialog({
                 max={30}
                 value={reminderDays}
                 onChange={(e) => setReminderDays(e.target.value)}
-                className="w-full rounded-xl border border-input bg-surface px-3 py-2 font-mono text-sm outline-none"
+                className="w-full rounded-xl border border-input bg-surface px-3 py-2 tabular text-sm outline-none"
               />
             </div>
             <label className="flex items-center gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs">

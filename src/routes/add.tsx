@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   Check,
+  ChevronDown,
   ChevronLeft,
   Delete,
   Landmark,
@@ -108,6 +109,7 @@ function QuickAdd() {
   const [quick, setQuick] = useState("");
   const [date, setDate] = useState(() => todayIST());
   const [showDate, setShowDate] = useState(false);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [clientRequestId, setClientRequestId] = useState(() => newClientRequestId());
@@ -122,8 +124,6 @@ function QuickAdd() {
   const isDateValid = date >= minDate && date <= maxDate;
   const isOlderThanTwoDays = isDateValid && date < twoDaysAgo;
 
-  // Initialize preferred account cleanly without overriding explicit selection.
-  // Never picks a credit card or liability account when logging ordinary cash income!
   useEffect(() => {
     if (modeAccounts.length === 0) {
       setAccountId("");
@@ -520,8 +520,8 @@ function QuickAdd() {
   if (confirmed) {
     return (
       <div className="mx-auto grid min-h-[50vh] max-w-md place-items-center">
-        <div className="check-pop grid size-20 place-items-center rounded-full bg-good/15 text-good shadow-lift">
-          <Check className="size-9" strokeWidth={2} />
+        <div className="check-pop pastel-mint grid size-20 place-items-center rounded-full">
+          <Check className="size-9" strokeWidth={2.2} />
         </div>
       </div>
     );
@@ -530,9 +530,9 @@ function QuickAdd() {
   const needsFirstAccount = Boolean(user && !accountsLoading && activeAccounts.length === 0);
 
   return (
-    <div className="mx-auto max-w-md space-y-4">
-      {/* Mode switcher */}
-      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-surface p-1">
+    <div className="mx-auto max-w-lg space-y-4 pb-6">
+      {/* Segmented mode switcher */}
+      <div className="grid grid-cols-3 gap-1 rounded-full bg-muted p-1">
         {(
           [
             { key: "expense", label: "Expense", icon: ArrowUpRight },
@@ -549,28 +549,30 @@ function QuickAdd() {
               setClientRequestId(newClientRequestId());
             }}
             className={cn(
-              "press inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition-colors",
+              "press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-medium transition-colors",
               mode === m.key
-                ? "bg-primary text-primary-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <m.icon className="size-3.5" />
-            {m.label}
+            <m.icon className="size-4 shrink-0" />
+            <span>{m.label}</span>
           </button>
         ))}
       </div>
 
-      {/* Inline first-account creation prompt (never auto-creates behind user's back) */}
+      {/* Inline first-account prompt */}
       {needsFirstAccount ? (
-        <div className="panel space-y-3 border-primary/30 bg-primary/5 p-4">
-          <div className="flex items-start gap-2.5">
-            <Landmark className="mt-0.5 size-5 shrink-0 text-primary" />
+        <div className="pastel-blue space-y-3 rounded-[20px] p-5">
+          <div className="flex items-start gap-3">
+            <span className="white-icon-tile grid size-10 shrink-0 place-items-center rounded-xl">
+              <Landmark className="size-5" />
+            </span>
             <div>
-              <p className="text-sm font-semibold">Create your first account</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Pick where your money lives so balances stay exact. You can enter ₹0 or your real
-                starting balance — opening balances never count as income.
+              <p className="text-[15px] font-semibold">Create your first account</p>
+              <p className="pastel-sub mt-0.5 text-[13px] leading-snug">
+                Pick where your money lives so balances stay exact. Opening balances never count as
+                income.
               </p>
             </div>
           </div>
@@ -578,21 +580,21 @@ function QuickAdd() {
             <button
               type="button"
               onClick={() => openNewAccount("Cash", "cash")}
-              className="press rounded-xl bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground"
+              className="press min-h-11 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground"
             >
               + Add Cash
             </button>
             <button
               type="button"
               onClick={() => openNewAccount("Primary Bank", "savings_bank")}
-              className="press rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium hover:bg-muted"
+              className="press min-h-11 rounded-full bg-surface px-4 text-sm font-medium text-foreground"
             >
               + Add Bank account
             </button>
             <button
               type="button"
               onClick={() => openNewAccount("", "digital_wallet")}
-              className="press rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium hover:bg-muted"
+              className="press min-h-11 rounded-full bg-surface px-4 text-sm font-medium text-foreground"
             >
               + Custom
             </button>
@@ -601,253 +603,295 @@ function QuickAdd() {
       ) : null}
 
       {formError ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-bad/40 bg-bad/5 px-3.5 py-2.5 text-xs text-bad"
-        >
+        <div role="alert" className="pastel-peach rounded-2xl px-4 py-3 text-[13px] font-medium">
           {formError}
         </div>
       ) : null}
 
-      {/* Compact account pill strip for Expense & Income */}
+      {/* Account pill strip */}
       {activeAccounts.length > 0 && mode !== "transfer" ? (
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <span className="label-meta text-muted-foreground">
+          <div className="mb-2 flex items-center justify-between px-0.5">
+            <span className="text-[13px] font-medium text-muted-foreground">
               {mode === "income" ? "To account" : "Paid from"}
             </span>
             <button
               type="button"
               onClick={() => openNewAccount("", "savings_bank")}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+              className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-[13px] font-medium text-foreground hover:bg-muted"
             >
-              <Plus className="size-3" />
+              <Plus className="size-3.5" />
               New
             </button>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {activeAccounts.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => {
-                  setAccountId(a.id!);
-                  setPreferredAccountId(user?.id, a.id!);
-                }}
-                className={cn(
-                  "press shrink-0 rounded-xl border px-3 py-2 text-left text-xs transition-colors",
-                  accountId === a.id
-                    ? "border-primary bg-primary/10 font-medium text-primary"
-                    : "border-border bg-surface text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <span className="block">{a.name}</span>
-                <span className="font-mono text-[10px] opacity-80">
-                  {a.account_type === "credit_card"
-                    ? `${Number(a.current_balance_paise ?? 0) < 0 ? `${formatPaise(-Number(a.current_balance_paise ?? 0))} owed` : Number(a.current_balance_paise ?? 0) > 0 ? `${formatPaise(Number(a.current_balance_paise ?? 0))} credit` : "₹0 owed"} · Credit card`
-                    : `${formatPaise(Number(a.current_balance_paise ?? 0))} · ${ACCOUNT_TYPE_LABEL[(a.account_type as AccountType) ?? "custom"]}`}
-                </span>
-              </button>
-            ))}
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {activeAccounts.map((a) => {
+              const bal = Number(a.current_balance_paise ?? 0);
+              const isSelected = accountId === a.id;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => {
+                    setAccountId(a.id!);
+                    setPreferredAccountId(user?.id, a.id!);
+                  }}
+                  className={cn(
+                    "press flex min-h-12 shrink-0 flex-col justify-center rounded-2xl px-4 py-2 text-left transition-colors",
+                    isSelected
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border bg-surface text-foreground hover:bg-muted",
+                  )}
+                >
+                  <span className="text-sm font-medium leading-tight">{a.name}</span>
+                  <span
+                    className={cn(
+                      "mt-0.5 text-[12px] tabular leading-tight",
+                      isSelected ? "opacity-80" : "text-muted-foreground",
+                    )}
+                  >
+                    {a.account_type === "credit_card"
+                      ? `${bal < 0 ? `${formatPaise(-bal)} owed` : bal > 0 ? `${formatPaise(bal)} credit` : "₹0 owed"} · Card`
+                      : `${formatPaise(bal)} · ${ACCOUNT_TYPE_LABEL[(a.account_type as AccountType) ?? "custom"]}`}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : null}
 
-      {/* INCOME FORM */}
+      {/* INCOME MODE */}
       {mode === "income" ? (
-        <form onSubmit={logIncome} className="panel space-y-4 p-5">
-          <h1 className="font-display text-xl font-normal">Record income</h1>
-          <div>
-            <label htmlFor="inc-amount" className="label-meta mb-1 block text-muted-foreground">
-              Amount (₹)
+        <form onSubmit={logIncome} className="space-y-4">
+          <div className="pastel-mint rounded-[22px] p-5">
+            <label htmlFor="inc-amount" className="pastel-sub block text-[13px] font-medium">
+              Income amount
             </label>
-            <input
-              id="inc-amount"
-              type="text"
-              inputMode="decimal"
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-              placeholder="e.g. 30000"
-              required
-              className="w-full rounded-2xl border border-input bg-elevated px-4 py-3 font-mono text-2xl outline-none focus:ring-2 focus:ring-ring/40"
-            />
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-semibold opacity-75">
+                {getCurrencySymbol(currency)}
+              </span>
+              <input
+                id="inc-amount"
+                type="text"
+                inputMode="decimal"
+                value={raw}
+                onChange={(e) => setRaw(e.target.value)}
+                placeholder="0"
+                required
+                className="figure-xl w-full min-w-0 bg-transparent text-[38px] leading-none outline-none placeholder:opacity-35"
+              />
+            </div>
           </div>
-          <div>
-            <label htmlFor="inc-source" className="label-meta mb-1 block text-muted-foreground">
-              Income source
-            </label>
-            <select
-              id="inc-source"
-              value={incomeSourceId}
-              onChange={(e) => setIncomeSourceId(e.target.value)}
-              required
-              className="w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
-            >
-              {incomeSources.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+
+          <div className="panel space-y-4 p-5">
+            <div>
+              <label
+                htmlFor="inc-source"
+                className="mb-1.5 block text-[13px] font-medium text-muted-foreground"
+              >
+                Income source
+              </label>
+              <select
+                id="inc-source"
+                value={incomeSourceId}
+                onChange={(e) => setIncomeSourceId(e.target.value)}
+                required
+                className="min-h-12 w-full rounded-xl border border-input bg-elevated px-3.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              >
+                {incomeSources.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="inc-date"
+                className="mb-1.5 block text-[13px] font-medium text-muted-foreground"
+              >
+                Date (IST)
+              </label>
+              <input
+                id="inc-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+                className="min-h-12 w-full rounded-xl border border-input bg-elevated px-3.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="inc-note"
+                className="mb-1.5 block text-[13px] font-medium text-muted-foreground"
+              >
+                Description / note (optional)
+              </label>
+              <input
+                id="inc-note"
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="e.g. Monthly salary"
+                maxLength={140}
+                className="min-h-12 w-full rounded-xl border border-input bg-elevated px-3.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              />
+            </div>
           </div>
-          <div>
-            <label htmlFor="inc-date" className="label-meta mb-1 block text-muted-foreground">
-              Date (IST)
-            </label>
-            <input
-              id="inc-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-              className="w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
-            />
-          </div>
-          <div>
-            <label htmlFor="inc-note" className="label-meta mb-1 block text-muted-foreground">
-              Description / note (optional)
-            </label>
-            <input
-              id="inc-note"
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. December salary"
-              maxLength={140}
-              className="w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
-            />
-          </div>
+
           <button
             type="submit"
             disabled={recordTx.isPending || needsFirstAccount}
-            className="press-deep w-full rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground disabled:opacity-40"
+            className="press-deep min-h-[52px] w-full rounded-full bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-40"
           >
             {recordTx.isPending ? "Saving..." : "Save income"}
           </button>
         </form>
       ) : null}
 
-      {/* TRANSFER FORM */}
+      {/* TRANSFER MODE */}
       {mode === "transfer" ? (
-        <form onSubmit={logTransfer} className="panel space-y-4 p-5">
-          <div>
-            <h1 className="font-display text-xl font-normal">Transfer money</h1>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Moves money between your accounts without counting as income or expense.
+        <form onSubmit={logTransfer} className="space-y-4">
+          <div className="pastel-blue rounded-[22px] p-5">
+            <label htmlFor="xfer-amount" className="pastel-sub block text-[13px] font-medium">
+              Transfer amount
+            </label>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-semibold opacity-75">
+                {getCurrencySymbol(currency)}
+              </span>
+              <input
+                id="xfer-amount"
+                type="text"
+                inputMode="decimal"
+                value={raw}
+                onChange={(e) => setRaw(e.target.value)}
+                placeholder="0"
+                required
+                className="figure-xl w-full min-w-0 bg-transparent text-[38px] leading-none outline-none placeholder:opacity-35"
+              />
+            </div>
+            <p className="pastel-sub mt-2 text-[12px]">
+              Moves money between accounts without counting as income or expense.
             </p>
           </div>
+
           {activeAccounts.length < 2 ? (
-            <div className="rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
+            <div className="panel p-4 text-[13px] text-muted-foreground">
               You need at least 2 active accounts to record a transfer.{" "}
               <button
                 type="button"
                 onClick={() => openNewAccount("", "cash")}
-                className="font-medium text-primary underline"
+                className="font-medium text-foreground underline underline-offset-4"
               >
                 Add another account
               </button>
             </div>
           ) : null}
-          <div>
-            <label htmlFor="xfer-amount" className="label-meta mb-1 block text-muted-foreground">
-              Amount (₹)
-            </label>
-            <input
-              id="xfer-amount"
-              type="text"
-              inputMode="decimal"
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-              placeholder="e.g. 2000"
-              required
-              className="w-full rounded-2xl border border-input bg-elevated px-4 py-3 font-mono text-2xl outline-none focus:ring-2 focus:ring-ring/40"
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="xfer-from" className="label-meta mb-1 block text-muted-foreground">
-                From account
-              </label>
-              <select
-                id="xfer-from"
-                value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                required
-                className="w-full rounded-xl border border-input bg-elevated px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
-              >
-                <option value="">Select…</option>
-                {activeAccounts.map((a) => (
-                  <option key={a.id} value={a.id!}>
-                    {a.name} ({formatPaise(Number(a.current_balance_paise ?? 0))})
-                  </option>
-                ))}
-              </select>
+
+          <div className="panel space-y-4 p-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="xfer-from"
+                  className="mb-1.5 block text-[13px] font-medium text-muted-foreground"
+                >
+                  From account
+                </label>
+                <select
+                  id="xfer-from"
+                  value={accountId}
+                  onChange={(e) => setAccountId(e.target.value)}
+                  required
+                  className="min-h-12 w-full rounded-xl border border-input bg-elevated px-3 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                >
+                  <option value="">Select…</option>
+                  {activeAccounts.map((a) => (
+                    <option key={a.id} value={a.id!}>
+                      {a.name} ({formatPaise(Number(a.current_balance_paise ?? 0))})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="xfer-to"
+                  className="mb-1.5 block text-[13px] font-medium text-muted-foreground"
+                >
+                  To account
+                </label>
+                <select
+                  id="xfer-to"
+                  value={toAccountId}
+                  onChange={(e) => setToAccountId(e.target.value)}
+                  required
+                  className="min-h-12 w-full rounded-xl border border-input bg-elevated px-3 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                >
+                  <option value="">Select…</option>
+                  {activeAccounts.map((a) => (
+                    <option key={a.id} value={a.id!}>
+                      {a.name} ({formatPaise(Number(a.current_balance_paise ?? 0))})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div>
-              <label htmlFor="xfer-to" className="label-meta mb-1 block text-muted-foreground">
-                To account
-              </label>
-              <select
-                id="xfer-to"
-                value={toAccountId}
-                onChange={(e) => setToAccountId(e.target.value)}
-                required
-                className="w-full rounded-xl border border-input bg-elevated px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              <label
+                htmlFor="xfer-date"
+                className="mb-1.5 block text-[13px] font-medium text-muted-foreground"
               >
-                <option value="">Select…</option>
-                {activeAccounts.map((a) => (
-                  <option key={a.id} value={a.id!}>
-                    {a.name} ({formatPaise(Number(a.current_balance_paise ?? 0))})
-                  </option>
-                ))}
-              </select>
+                Date (IST)
+              </label>
+              <input
+                id="xfer-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+                className="min-h-12 w-full rounded-xl border border-input bg-elevated px-3.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="xfer-note"
+                className="mb-1.5 block text-[13px] font-medium text-muted-foreground"
+              >
+                Note (optional)
+              </label>
+              <input
+                id="xfer-note"
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="e.g. ATM withdrawal"
+                maxLength={140}
+                className="min-h-12 w-full rounded-xl border border-input bg-elevated px-3.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+              />
             </div>
           </div>
-          <div>
-            <label htmlFor="xfer-date" className="label-meta mb-1 block text-muted-foreground">
-              Date (IST)
-            </label>
-            <input
-              id="xfer-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-              className="w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
-            />
-          </div>
-          <div>
-            <label htmlFor="xfer-note" className="label-meta mb-1 block text-muted-foreground">
-              Note (optional)
-            </label>
-            <input
-              id="xfer-note"
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. ATM withdrawal"
-              maxLength={140}
-              className="w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/40"
-            />
-          </div>
+
           <button
             type="submit"
             disabled={recordTx.isPending || activeAccounts.length < 2}
-            className="press-deep w-full rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground disabled:opacity-40"
+            className="press-deep min-h-[52px] w-full rounded-full bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-40"
           >
             {recordTx.isPending ? "Saving..." : "Save transfer"}
           </button>
         </form>
       ) : null}
 
-      {/* EXPENSE MODE (preserves rapid category + quick-text + keypad UX) */}
+      {/* EXPENSE MODE */}
       {mode === "expense" ? (
         <>
           {selected ? (
             <button
               type="button"
               onClick={() => setCategoryId(null)}
-              className="press inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground"
+              className="press inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm font-medium text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft className="size-4" />
               Change category
@@ -855,10 +899,45 @@ function QuickAdd() {
           ) : null}
 
           {!selected ? (
-            <div className="rise-in">
-              <h1 className="font-display text-[27px] font-normal leading-tight">
-                What did you spend on?
-              </h1>
+            <div className="rise-in space-y-4">
+              <div className="px-0.5">
+                <h1 className="text-[22px] font-bold tracking-tight">What did you spend on?</h1>
+                <p className="mt-0.5 text-[13px] text-muted-foreground">
+                  Tap a category or type a quick note with an amount.
+                </p>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!parsed.amount || !parsed.categoryId) return;
+                  void logExpense({
+                    amountStr: String(parsed.amount),
+                    category_id: parsed.categoryId,
+                    note: parsed.note,
+                    spent_on: todayIST(),
+                  });
+                }}
+              >
+                <input
+                  value={quick}
+                  onChange={(e) => setQuick(e.target.value)}
+                  placeholder='Quick entry: "lunch 180" or "groceries 1800"'
+                  aria-label="Quick add by typing"
+                  className="min-h-12 w-full rounded-2xl border border-input bg-elevated px-4 text-sm outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/35"
+                />
+                {quick.trim() ? (
+                  <button
+                    type="submit"
+                    disabled={!parsed.amount || !parsed.categoryId || recordTx.isPending}
+                    className="press mt-2 min-h-12 w-full rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-40"
+                  >
+                    {parsed.amount && parsedCategory
+                      ? `Log ${formatMoney(parsed.amount, currency)} to ${parsedCategory.name}`
+                      : "Add an amount and a category word"}
+                  </button>
+                ) : null}
+              </form>
 
               {last ? (
                 <button
@@ -872,59 +951,28 @@ function QuickAdd() {
                     })
                   }
                   disabled={recordTx.isPending}
-                  className="press-deep mt-4 flex w-full items-center gap-3 rounded-2xl border border-gold/30 bg-surface px-4 py-3.5 text-left"
+                  className="pastel-cream press-deep flex min-h-16 w-full items-center gap-3 rounded-[18px] px-4 py-3 text-left"
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gold/15 text-gold">
-                    <RotateCcw className="size-4.5" strokeWidth={1.75} />
+                  <span className="white-icon-tile grid size-10 shrink-0 place-items-center rounded-xl">
+                    <RotateCcw className="size-4" strokeWidth={2} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">Repeat last</span>
-                    <span className="block truncate font-mono text-[11px] text-faint">
+                    <span className="block text-sm font-semibold">Repeat last expense</span>
+                    <span className="pastel-sub block truncate text-[12px] tabular">
                       {last.categories?.name ?? "Expense"} ·{" "}
                       {formatMoney(Number(last.amount), currency)}
                     </span>
                   </span>
-                  <Sparkles className="size-4 text-gold" />
+                  <Sparkles className="size-4 shrink-0 opacity-70" />
                 </button>
               ) : null}
 
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!parsed.amount || !parsed.categoryId) return;
-                  void logExpense({
-                    amountStr: String(parsed.amount),
-                    category_id: parsed.categoryId,
-                    note: parsed.note,
-                    spent_on: todayIST(),
-                  });
-                }}
-                className="mt-3"
-              >
-                <input
-                  value={quick}
-                  onChange={(e) => setQuick(e.target.value)}
-                  placeholder='Type it: "lunch 180" or "groceries 1800"'
-                  aria-label="Quick add by typing"
-                  className="min-h-12 w-full rounded-2xl border border-input bg-elevated px-4 py-3 text-sm shadow-jar outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/35"
-                />
-                {quick.trim() ? (
-                  <button
-                    type="submit"
-                    disabled={!parsed.amount || !parsed.categoryId || recordTx.isPending}
-                    className="press mt-2 min-h-11 w-full rounded-2xl bg-primary py-3 text-sm font-medium text-primary-foreground shadow-jar disabled:opacity-40"
-                  >
-                    {parsed.amount && parsedCategory
-                      ? `Log ${formatMoney(parsed.amount, currency)} to ${parsedCategory.name}`
-                      : "Add an amount and a category word"}
-                  </button>
-                ) : null}
-              </form>
-
               {timeChips.length > 0 ? (
-                <>
-                  <p className="label-meta mt-6 text-muted-foreground">Likely right now</p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
+                <div>
+                  <p className="mb-2 text-[13px] font-medium text-muted-foreground">
+                    Likely right now
+                  </p>
+                  <div className="flex gap-2 overflow-x-auto pb-1">
                     {timeChips.map((c) => (
                       <button
                         key={c.id}
@@ -933,134 +981,174 @@ function QuickAdd() {
                           haptic();
                           setCategoryId(c.id);
                         }}
-                        className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-border/70 bg-surface px-4 py-2 text-xs font-medium shadow-jar"
+                        className="press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-surface px-4 text-[13px] font-medium hover:bg-muted"
                       >
-                        <CategoryIcon name={c.icon} className="size-4 text-primary" />
+                        <CategoryIcon name={c.icon} className="size-4 text-foreground" />
                         {c.name}
                       </button>
                     ))}
                   </div>
-                </>
+                </div>
               ) : null}
 
               {ordered.pinned.length > 0 ? (
-                <>
-                  <p className="label-meta mt-6 text-muted-foreground">Recent</p>
-                  <div className="mt-2.5 grid grid-cols-4 gap-2.5">
+                <div>
+                  <p className="mb-2 text-[13px] font-medium text-muted-foreground">Recent</p>
+                  <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                     {ordered.pinned.map((c) => (
                       <CategoryTile key={c.id} category={c} onPick={setCategoryId} />
                     ))}
                   </div>
-                </>
+                </div>
               ) : null}
 
-              <p className="label-meta mt-6 text-muted-foreground">All categories</p>
-              <div className="mt-2.5 grid grid-cols-4 gap-2.5">
-                {ordered.rest.map((c) => (
-                  <CategoryTile key={c.id} category={c} onPick={setCategoryId} />
-                ))}
+              <div>
+                <p className="mb-2 text-[13px] font-medium text-muted-foreground">All categories</p>
+                <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                  {ordered.rest.map((c) => (
+                    <CategoryTile key={c.id} category={c} onPick={setCategoryId} />
+                  ))}
+                </div>
               </div>
             </div>
           ) : (
-            <div className="expand-in panel-lift p-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="grid size-9 place-items-center rounded-xl bg-primary/12 text-primary">
-                    <CategoryIcon name={selected.icon} className="size-4" />
+            <div className="expand-in space-y-4">
+              {/* Prominent pastel-blue amount hero */}
+              <div className="pastel-blue rounded-[22px] p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="white-icon-tile grid size-10 place-items-center rounded-xl">
+                      <CategoryIcon name={selected.icon} className="size-5" />
+                    </span>
+                    <div>
+                      <span className="block text-[15px] font-semibold leading-tight">
+                        {selected.name}
+                      </span>
+                      <span className="pastel-sub text-[12px]">Expense amount</span>
+                    </div>
                   </div>
-                  <span className="text-sm font-medium">{selected.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowDate((v) => !v)}
+                    className="press inline-flex min-h-10 items-center rounded-full bg-surface px-3.5 text-[12px] font-medium text-foreground"
+                  >
+                    {date === todayIST() ? "Today" : date}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowDate((v) => !v)}
-                  className="press min-h-11 font-mono text-[11px] text-muted-foreground underline-offset-4 hover:underline"
-                >
-                  {date === todayIST() ? "Today" : date}
-                </button>
+
+                {showDate ? (
+                  <div className="mt-3">
+                    <input
+                      type="date"
+                      value={date}
+                      min={minDate}
+                      max={maxDate}
+                      onChange={(e) => setDate(e.target.value)}
+                      className="min-h-11 w-full rounded-xl border border-input bg-surface px-3.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/35"
+                    />
+                    {!isDateValid ? (
+                      <p className="mt-1 text-[12px] font-medium text-bad">
+                        Date must be within the last year.
+                      </p>
+                    ) : isOlderThanTwoDays ? (
+                      <p className="pastel-sub mt-1 text-[12px]">
+                        Expenses older than 2 days won&apos;t count toward points or streaks.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <div className="mt-5 flex items-baseline justify-center overflow-hidden">
+                  <span className="text-2xl font-semibold opacity-75">
+                    {getCurrencySymbol(currency)}
+                  </span>
+                  <span className="figure-xl ml-1 truncate text-[clamp(36px,11vw,52px)] leading-none">
+                    {raw || "0"}
+                  </span>
+                </div>
+
+                {amountChips.length > 0 ? (
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    {amountChips.map((a) => (
+                      <button
+                        key={a}
+                        type="button"
+                        onClick={() => {
+                          haptic();
+                          setRaw(String(a));
+                        }}
+                        className="press min-h-10 rounded-full bg-surface px-3.5 text-[13px] font-medium text-foreground tabular"
+                      >
+                        {formatMoney(a, currency)}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
 
-              {showDate ? (
-                <div className="mt-3">
+              {/* Note & optional details */}
+              <div className="space-y-2">
+                <input
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  maxLength={140}
+                  placeholder="Add a note (optional)"
+                  className="min-h-12 w-full rounded-2xl border border-input bg-elevated px-4 text-sm outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/35"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowMoreDetails((v) => !v)}
+                  className="inline-flex min-h-9 items-center gap-1 px-1 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+                >
+                  <ChevronDown
+                    className={cn("size-4 transition-transform", showMoreDetails && "rotate-180")}
+                  />
+                  {showMoreDetails ? "Hide details" : "More details (date)"}
+                </button>
+                {showMoreDetails && !showDate ? (
                   <input
                     type="date"
                     value={date}
                     min={minDate}
                     max={maxDate}
                     onChange={(e) => setDate(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring/35"
+                    className="min-h-12 w-full rounded-2xl border border-input bg-elevated px-4 text-sm outline-none focus:ring-2 focus:ring-ring/35"
                   />
-                  {!isDateValid ? (
-                    <p className="mt-1 text-xs text-bad">Date must be within the last year.</p>
-                  ) : isOlderThanTwoDays ? (
-                    <p className="mt-1 text-xs text-amber-500/90 dark:text-amber-400">
-                      Expenses older than 2 days won&apos;t count toward points or streaks.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="mt-6 flex items-baseline justify-center">
-                <span className="font-display text-2xl text-muted-foreground">
-                  {getCurrencySymbol(currency)}
-                </span>
-                <span className="figure-xl ml-1 text-[54px] leading-none">{raw || "0"}</span>
+                ) : null}
               </div>
 
-              {amountChips.length > 0 ? (
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {amountChips.map((a) => (
-                    <button
-                      key={a}
-                      type="button"
-                      onClick={() => {
-                        haptic();
-                        setRaw(String(a));
-                      }}
-                      className="press min-h-9 rounded-full border border-border/70 bg-elevated px-3.5 py-1.5 font-mono text-[11px] tabular-nums"
-                    >
-                      {formatMoney(a, currency)}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-
-              <input
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                maxLength={140}
-                placeholder="Add a note (optional)"
-                className="mt-5 min-h-11 w-full rounded-xl border border-input bg-elevated px-3.5 py-2.5 text-center text-sm outline-none placeholder:text-faint focus:ring-2 focus:ring-ring/35"
-              />
-
-              <div className="mt-4 grid grid-cols-3 gap-2">
+              {/* Tactile keypad */}
+              <div className="grid grid-cols-3 gap-2">
                 {KEYS.map((k) => (
                   <button
                     key={k}
                     type="button"
                     onClick={() => press(k)}
                     aria-label={k === "del" ? "Delete digit" : undefined}
-                    className="press-deep grid h-14 place-items-center rounded-2xl bg-elevated font-mono text-xl active:bg-accent"
+                    className="press-deep grid h-14 place-items-center rounded-2xl bg-elevated text-xl font-semibold tabular hover:bg-accent"
                   >
-                    {k === "del" ? <Delete className="size-5" strokeWidth={1.75} /> : k}
+                    {k === "del" ? <Delete className="size-5" strokeWidth={1.9} /> : k}
                   </button>
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  void logExpense({
-                    amountStr: raw,
-                    category_id: selected.id,
-                    note: note.trim() ? note.trim().slice(0, 140) : null,
-                    spent_on: date,
-                  })
-                }
-                disabled={numericAmount <= 0 || !isDateValid || recordTx.isPending}
-                className="press-deep mt-3 w-full rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground disabled:opacity-40"
-              >
-                {recordTx.isPending ? "Saving..." : "Save expense"}
-              </button>
+              <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] pt-1 lg:static">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void logExpense({
+                      amountStr: raw,
+                      category_id: selected.id,
+                      note: note.trim() ? note.trim().slice(0, 140) : null,
+                      spent_on: date,
+                    })
+                  }
+                  disabled={numericAmount <= 0 || !isDateValid || recordTx.isPending}
+                  className="press-deep min-h-[52px] w-full rounded-full bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-40"
+                >
+                  {recordTx.isPending ? "Saving..." : "Save expense"}
+                </button>
+              </div>
             </div>
           )}
         </>
@@ -1095,13 +1183,12 @@ function CategoryTile({
         haptic();
         onPick(category.id);
       }}
-      className={cn(
-        "press-deep flex min-h-11 flex-col items-center gap-2 rounded-2xl border border-border/70 bg-surface px-1 py-3.5",
-        "active:bg-accent",
-      )}
+      className="press-deep flex min-h-[82px] flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-surface px-1.5 py-3 hover:bg-muted"
     >
-      <CategoryIcon name={category.icon} className="size-5 text-primary" />
-      <span className="w-full truncate px-1 text-center text-[11px] font-medium">
+      <span className="dark-icon-tile grid size-9 place-items-center rounded-xl">
+        <CategoryIcon name={category.icon} className="size-4" />
+      </span>
+      <span className="w-full truncate px-0.5 text-center text-[12px] font-medium">
         {category.name}
       </span>
     </button>

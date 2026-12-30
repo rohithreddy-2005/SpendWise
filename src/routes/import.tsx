@@ -423,22 +423,22 @@ function ImportCsvPage() {
                         }}
                         className="size-3.5 rounded border-border text-primary"
                       />
-                      <span className="w-20 shrink-0 font-mono text-[11px] text-muted-foreground">
+                      <span className="w-20 shrink-0 tabular text-[11px] text-muted-foreground">
                         {row.date}
                       </span>
                       <span className="min-w-0 flex-1 truncate">{row.title}</span>
                       {isDup ? (
-                        <span className="rounded bg-warn/15 px-1.5 py-0.5 font-mono text-[10px] text-warn">
+                        <span className="rounded bg-warn/15 px-1.5 py-0.5 tabular text-[11px] text-warn">
                           Duplicate
                         </span>
                       ) : blockedCardInc ? (
-                        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]">
+                        <span className="rounded bg-muted px-1.5 py-0.5 tabular text-[11px]">
                           Use cashback
                         </span>
                       ) : null}
                       <span
                         className={cn(
-                          "shrink-0 font-mono font-semibold tabular-nums",
+                          "shrink-0 tabular font-semibold tabular-nums",
                           row.txType === "income" && "text-good",
                         )}
                       >
